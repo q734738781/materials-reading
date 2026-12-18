@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SkillContour 怎样把智能体的失败经验合并成可复用技能 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">一个成功的修复，怎样变成规则</a><a href="#section-3">从修复记录走到新版本</a><a href="#section-4">两种检验分别回答什么</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>SkillContour 怎样把智能体的失败经验合并成可复用技能</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-12-11</span><span>4 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.10097" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Yu He、Weikai Yang，<em>SkillContour: Steering Agent Skill Consolidation with Behavioral Evidence</em>，arXiv，2026 年 12 月 6 日。<a href="https://arxiv.org/abs/2612.10097" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>能够自我演化的智能体会把针对单个实例的修复归并成可复用技能，让后续任务能够沿用从过去失败中学到的操作方法。但自动分组与综合可能生成无法准确反映原始修复的技能，导致下游表现下降。我们提出 SkillContour，一套由人和系统共同参与、用于审阅和引导技能合并的系统。它的核心思路是将有证据支撑的问题诊断，与由审阅者指导的迭代修订接起来。SkillContour 通过逐层展开的比较，将原始修复、技能说明和执行行为对齐，帮助审阅者定位合并在哪一步出了问题。审阅者可以修改分组成员，说明应当改动和保留的内容，重新生成技能，并回放该版本的执行过程，重复这一循环，直到证据支持提交新版本。对 14 名参与者的受控研究表明，与文本审阅相比，参与者认为该系统对诊断与修订的支持更强。补充的技术评估表明，使用 SkillContour 得到的技能在下游任务中优于自动合并和文本审阅得到的技能。</p>
+<h2 id="section-2">一个成功的修复，怎样变成规则</h2>
+<p>假设智能体曾在审查一笔 NBA 球员签约时算错工资帽。针对这次失败，它可以记下一段修复说明，包括先算哪些钱、最后和什么上限比较。遇到数条看似相近的修复时，自动合并器容易把它们拼成一条通用技能。有时两次失败只在一个触发条件上不同。把这个条件合并错了，即使部分回放恰好通过，下一道不同合同的题仍会做错。</p>
+<p>作者因此让审阅者同时看到<strong>原始案例教了什么、合并后的技能写了什么、再执行时智能体实际做了什么</strong>。这三份信息对在一起，才有办法判断该改分组、改规则，还是保留文字并进一步检查执行。</p>
+<p><img src="../assets/20261211-95e5d3f5/fig01.png" alt="自动合并与诊断" loading="lazy" width="1028" height="484" /></p>
+<p><em>图 1｜测试失败可能来自成员合并、技能综合或执行步骤。</em></p>
+<p><img src="../assets/20261211-95e5d3f5/fig02.png" alt="审阅设计" loading="lazy" width="1028" height="318" /></p>
+<p><em>图 2｜审阅流程从选择技能开始，经过定位问题、缩放规则范围和验证，最后决定是否提交。</em></p>
+<h2 id="section-3">从修复记录走到新版本</h2>
+<p>系统以有源案例可追溯的修复记录为输入。先判断成对案例的局部经验是否兼容，形成候选组，再把每组写成技能。每个候选都保留组内原始例子和回放结果。审阅时分四个角度看差异，即规则何时适用、应执行哪些操作、预期产生什么效果，以及例外在哪里。</p>
+<p><img src="../assets/20261211-95e5d3f5/fig03.png" alt="技能整理和再验证" loading="lazy" width="1028" height="386" /></p>
+<p><em>图 3｜原始修复经分组生成技能，随后由比较、修订与回放组成一轮迭代。</em></p>
+<p>以工资计算为例，若多个合同共用一笔特例额度，就要把所有相关合同的第一年工资加总。原始修复里有这一步，合并后的版本却逐条检查各个合同。审阅者可选中相关原文，让系统改成合计工资，同时明确保留上限检查。这样重新生成时既有要改的目标，也有保留项。</p>
+<p><img src="../assets/20261211-95e5d3f5/fig04.png" alt="累计工资修改示例" loading="lazy" width="1028" height="416" /></p>
+<p><em>图 4｜把逐份合同判断改为合计判断，同时保留上限检查。</em></p>
+<p><img src="../assets/20261211-95e5d3f5/fig05.png" alt="审阅工作区" loading="lazy" width="1028" height="662" /></p>
+<p><em>图 5｜工作区将技能版本、源案例、比较结果与修订操作放在一起。</em></p>
+<p>另一种情况是 NBA 普通续约与先签后换的涨薪上限分别可为 8% 和 5%。如果综合时把后者的 5% 写成所有续约的约束，一条复述得很流畅的技能也会被用错。界面按同一个案例对齐不同版本，审阅者可以展开原始条款和回放步骤，要求系统为两类合同恢复不同分支。新版本生成后先比较变化，再让智能体带着该版本重做源案例。源案例回放能说明某次修订有没有破坏旧行为，最终提交由审阅者决定。</p>
+<p><img src="../assets/20261211-95e5d3f5/fig06.png" alt="版本横向比较" loading="lazy" width="1028" height="576" /></p>
+<p><em>图 6｜同一案例在不同版本里的组员身份、规则覆盖和回放状态。</em></p>
+<p><img src="../assets/20261211-95e5d3f5/fig07.png" alt="从依据到修订" loading="lazy" width="1028" height="526" /></p>
+<p><em>图 7｜选中具体证据后，分别表达要更改和保留的条件，并对照生成的新版本。</em></p>
+<h2 id="section-4">两种检验分别回答什么</h2>
+<p>14 名参与者在两种条件下审阅技能。文本界面也能检查内容、修订并回放，SkillContour 额外给出对齐的行为证据和有目标的修订操作。参与者在七点量表上认为后者更容易找到问题、说清修改意图，平均心智负担从 6.00 降至 2.29。</p>
+<p><img src="../assets/20261211-95e5d3f5/fig08.png" alt="参与者评分" loading="lazy" width="1028" height="498" /></p>
+<p><em>图 8｜两种审阅条件下，参与者对诊断、修改支持和工作负担的评价。</em></p>
+<p>作者再冻结执行模型、检索策略与上下文预算，把这两组参与者提交的技能库交给同一个 DeepSeek-V4-Flash，在 45 道未用于审阅的 NBA 规则任务上评估。无技能时正确率为 28.89%，自动合并为 44.44%，文本审阅平均 49.21%，证据辅助审阅平均 72.70%。相对无技能的基线，后者平均纠正 23.43 道原本做错的题，同时让 3.71 道原本正确的题转错，新增收益主要来自修复了更多旧错误。</p>
+<p><img src="../assets/20261211-95e5d3f5/fig09.png" alt="技能库部署结果" loading="lazy" width="1028" height="258" /></p>
+<p><em>图 9｜两种审阅得到的技能库，在未见任务上的准确率、纠错数和新错误数。</em></p>
+<p>这项工作把“失败经验能否复用”变成可以沿案例追查的判断。原始修复承担来源证据，技能文本表达适用条件，回放让人看见条件有没有实际进入执行，留出任务再检验这些规则能否带到新情境。同一句经验能应用到哪些任务，因而有了比文本相似性更具体的判断依据。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

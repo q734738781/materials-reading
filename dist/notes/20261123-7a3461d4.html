@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>新晶体，还是已知无序材料的另一种排列？用有序—无序家族树重新判断新颖性 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">“数据库里没有”为什么可能高估材料发现？</a><a href="#section-2">从 Cu₂GeS₃ 出发，怎样找到它的“亲属”？</a><a href="#section-3">先用 A-Lab 的真实合成案例验证</a><a href="#section-4">怎样评价数据库和生成模型？</a><a href="#section-5">这套方法改变了什么？</a><a href="#section-6">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T1</div><h1>新晶体，还是已知无序材料的另一种排列？用有序—无序家族树重新判断新颖性</h1><div class="article-meta"><span>材料生成与逆向设计</span><span>收录 2026-11-23</span><span>5 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s41524-026-02386-2" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>Navigating order-disorder family trees via group-subgroup transitions</strong><br />
+Shuya Yamazaki、Yuyao Huang、Martin Hoffmann Petersen、Wei Nong、Kedar Hippalgaonkar，npj Computational Materials，2026。<br />
+<a href="https://doi.org/10.1038/s41524-026-02386-2" target="_blank" rel="noopener noreferrer">论文</a> · <a href="https://github.com/shuyayamazaki/order-disorder-family-trees" target="_blank" rel="noopener noreferrer">代码</a> · </p>
+<h2 id="section-1">“数据库里没有”为什么可能高估材料发现？</h2>
+<p>生成模型通常输出一个完全有序的晶体：每个位置明确放一种元素。实验晶体却经常存在占位无序，例如 Cu 和 Ge 在同一类晶格位置上按概率分布。模型若把这些位置排成某一种具体顺序，就可能生成一个数据库没有收录的低对称结构，而实验最终得到的仍是已知无序相。</p>
+<p>本文把比较单位从单个结构提升到有序—无序家族。作者利用空间群之间的群—子群关系，寻找有序结构可能对应的高对称无序母相，以及共享母相的其他有序结构，再据此评估生成模型的新颖性。</p>
+<h2 id="section-2">从 Cu₂GeS₃ 出发，怎样找到它的“亲属”？</h2>
+<p>先理解两个概念。空间群描述能保持晶体不变的旋转、平移等对称操作；Wyckoff 位置把能被这些操作相互变换的原子位置归为一组。在高对称无序平均结构中，某一组位置可以由多种元素共同占据。发生有序化后，这组等价位置可能拆成几组，分别由不同元素占据，晶体对称性随之降低。</p>
+<p>这种降对称过程可以用群—子群关系组织。若保持原有平移周期、减少点对称操作，位置可在同一晶胞中分裂；若形成更大的有序超结构，则还会改变平移对称性。反向考虑这些关系，就能从一个有序候选提出可能的高对称母结构。</p>
+<p><img src="../assets/20261123-7a3461d4/fig01.png" alt="Cu₂GeS₃家族树" loading="lazy" width="733" height="462" /></p>
+<p><em>图1：以 Imm2 型 Cu₂GeS₃ 为查询结构，连接高对称无序母相和其他有序分支。</em></p>
+<p>作者用 SWORD 表示结构，把空间群、Wyckoff 位置和元素占位写进同一套标签。例如图中母相的标签记录空间群 216，并表示一组位置由 S 占据，另一组由 Cu、Ge 混合占据。这样，有序和无序结构都能进入同一个匹配系统。</p>
+<p>实际输入是一份有序结构。程序从它生成候选高对称母描述，追踪位置的合并和分裂，再在实验数据库中寻找对应结构。最高对称母型称为 aristotype，用来定义结构家族；元素集合进一步限定化学体系。共享这一母型的有序结构是同一家族的不同分支，各自保留不同占位和空间群。</p>
+<p>因此，输出比一个相似度分数更具体：候选可能对应哪个已知无序相，与哪些已知有序结构同属一个家族，它的新变化发生在家族内部还是家族之间。</p>
+<h2 id="section-3">先用 A-Lab 的真实合成案例验证</h2>
+<p>A-Lab 曾报告成功合成 35 个 GNoME 目标，其中部分有序目标后来被认为更接近已知无序相。作者把这些预测结构作为查询输入，框架为 21 个找到实验数据库中的无序母相，对应比例 60%。</p>
+<p>在此前已有明确母相指认的案例中，框架恢复了 16 个相同指认；对于 K₂TiCr(PO₄)₃、KPr₉(Si₃O₁₃)₂ 和 Mn₂VPO₇，还补出了此前只被推测存在、未明确给出的母相。这个比较说明，家族匹配能把原来需要逐个手工分析的问题变成可批量执行的结构查询。</p>
+<p><img src="../assets/20261123-7a3461d4/fig02.png" alt="三组有序目标与无序母相" loading="lazy" width="1160" height="555" /></p>
+<p><em>图2：三种 A-Lab 目标结构与找到的实验无序母相，虚线框标出混合占位元素。</em></p>
+<h2 id="section-4">怎样评价数据库和生成模型？</h2>
+<p>作者定义两个指标。FTdisorder 是待评结构中，能连接到已知实验无序母相的比例；FTorder 是能与另一个已知实验有序结构共享母型的比例。两者分别刻画与已知无序相、已知有序亲属的家族重叠。</p>
+<p>在常用的 MP-20 训练与验证数据中，约 23.27% 的有序结构能够找到已知无序母相。因此，这类关系同时存在于训练数据和生成结果中。对于化学空间更广的计算数据库，作者将匹配比例与实验参考库的覆盖一起解释：指标首先描述找到了哪些已知亲属。</p>
+<p>进一步比较十种晶体生成模型时，全原子模型 MiAD、ADiT 的 FTdisorder 分别为 14.24% 和 12.61%，而显式使用空间群或 Wyckoff 表示的 WyFormer 为 3.40%。在 Alex-MP-20 训练条件下，MatterGen 为 3.67%，WyFormer 为 0.96%。这些比较支持摘要强调的结论：对称性约束模型产生已知无序母相之有序衍生物的倾向，较代表性的全原子模型低约 2–4 倍。</p>
+<p><img src="../assets/20261123-7a3461d4/fig03.png" alt="生成模型的家族重叠" loading="lazy" width="1144" height="405" /></p>
+<p><em>图3：FTdisorder 按生成结构空间群分解，红色表示 P1；右侧给出一个 P1 子结构与高对称母相实例。</em></p>
+<p>P1 是只保留恒等操作和平移的最低对称空间群。部分全原子模型产生很多 P1 结构；家族分析发现，在那些已找到无序母相的生成结构中，P1 占据很大比例。对其中代表样本做 DFT 弛豫后，约 80–90% 仍处于凸包上方 100 meV/atom 以内。因而，计算上能保留一个低能有序结构，与实验上发现一个新的材料家族，是两个需要分别判断的问题。</p>
+<h2 id="section-5">这套方法改变了什么？</h2>
+<p>家族树把生成评估接回晶体化学：不只比较原子坐标是否一一相同，还比较占位有序化连接的母相和兄弟结构。它适合作为生成候选进入热力学、合成选择性和实验验证之前的一步整理，帮助研究者说明目标究竟新增了哪一层结构变化。</p>
+<p>同一家族内部的有序结构也可以具有不同性质。论文还发现，实验已知多晶型体系中约 40% 包含至少一对通过这类占位群—子群关系连接的结构。因此，家族树既用于识别重复发现，也提供探索可控制有序化和相关多晶型的结构线索。</p>
+<h2 id="section-6">原始摘要完整中文翻译</h2>
+<p>材料发现中的新颖性通常通过与有序晶体结构数据库比较来评估，然而，一个预测的有序结构可能只是某个已知无序化合物的一种特定排列，使其表面上的新颖性具有误导性。我们将这类情况称为无序母相的有序子结构。</p>
+<p>为解决这一问题，我们提出有序—无序家族树：一种以对称性为基础的框架，通过群—子群关系组织有序与无序结构，并使新颖性得到显式评估。利用高通量家族匹配流程，我们为给定有序结构识别候选无序母相及对称性相关的有序亲属。</p>
+<p>我们用 A-Lab 中面向合成的案例验证该框架，成功恢复了目标有序结构的已知无序母相。随后，我们将家族树分析扩展到实验结构数据库 ICSD、计算数据集 MP-20、Alex-MP-20 和 GNoME，以及晶体生成模型，发现许多单独看来具有新颖性的有序结构，更适合被理解为实验已知有序—无序家族的成员。</p>
+<p>这种现象在不显式考虑对称性的全原子生成模型中尤其突出：它们更频繁地产生源自已知无序母相的有序结构，而施加对称性约束的模型发生这种情况的倾向低 2–4 倍。我们的结果表明，有序—无序家族树是数据驱动材料发现实现真正新颖性的一项关键要求。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

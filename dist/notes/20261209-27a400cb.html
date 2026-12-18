@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SpeedForce 怎样让四十万个原子的能量和力装进一张 GPU · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">一次力计算为何要搬运这么多数据</a><a href="#section-3">从原子坐标到能量和力</a><a href="#section-4">单张 H100 上，速度和体系规模各增加了多少</a><a href="#section-5">速度究竟来自更小的网络，还是更少的数据搬运</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T7</div><h1>SpeedForce 怎样让四十万个原子的能量和力装进一张 GPU</h1><div class="article-meta"><span>采样与高性能原子模拟</span><span>收录 2026-12-09</span><span>5 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.04770" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Matthew Raffel、Alex Mote、Aaron Goyal、Lizhong Chen，<em>SpeedForce: Hardware-Aligned Message Passing for Neural Network Interatomic Potentials</em>，arXiv 预印本，2026 年 12 月 3 日。<a href="https://arxiv.org/abs/2612.04770" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>我们提出 SpeedForce，一种用于分子动力学的高效神经网络原子间势。它计算能量与原子力的速度最高可达领先神经网络势的 72.7 倍，同时具有相当或更好的精度。分子动力学广泛用于化学、材料科学和生物物理学。由于需要反复计算能量和力，每次求值的成本至关重要。在神经网络原子间势中，消息传递主导了这一成本，并且往往会为每条边生成庞大的中间张量。为汇总邻居信息而将这些张量写入全局显存、随后再次读出，可能形成严重的存储瓶颈。SpeedForce 通过减少消息传递和求导时的全局显存访问来解决这个问题。它的消息传递模块对每个原子只做一次稠密特征投影，每条消息只需要简单的原子对运算。这样可以直接在片上寄存器中累加消息，省去在全局显存中存储中间消息。在单张 NVIDIA H100 GPU 上，SpeedForce 的加速幅度最高接近两个数量级，可以处理含 412,776 个原子的体系，是所有对照方法中最大可处理体系的 8.8 倍。它只使用 94 万个参数，在所评估的缺陷双层石墨烯、甲酸根分解和沸石数据集上，能量与力的预测精度整体与最佳对照相当或更好。这些改进让此前难以实际开展的体系规模和时间尺度的分子动力学模拟成为可能。</p>
+<h2 id="section-2">一次力计算为何要搬运这么多数据</h2>
+<p>取一个由 98 个原子的 BPH 沸石晶胞周期复制而成的大体系。按 5 Å 截断，每个原子平均有 30.4 个邻居。图神经网络中的一条“消息”描述某个邻居对中心原子的贡献。如果先为每一对相邻原子写出一个高维向量，再逐原子读回来求和，那么每保存一份原子状态，就可能伴随约三十份边上的中间量。体系越大，这些短命的中间量越容易先占满显存。作者由此反过来设计势模型：让昂贵的矩阵计算发生在每个原子上，让相邻原子之间传递的信息足够简单，可以边算边累加。</p>
+<h2 id="section-3">从原子坐标到能量和力</h2>
+<p>输入是原子种类、坐标和邻接关系。每个原子携带两类特征。标量记录局部化学信息，旋转晶体后数值保持不变；三维向量携带方向信息，随晶体一起转动。在每一层，模型先从原子的标量特征算出查询、键和值三组投影。同一个邻居向多个中心原子发送消息时可以反复使用自己的投影。每条边上，只需把中心原子的查询与邻居的键作点积，再结合原子间距形成权重。这个权重逐边独立计算，因此新增一个邻居不会通过归一化分母直接削弱已有邻居的权重。</p>
+<p>方向从哪里来？模型一方面沿两原子的连线发送贡献，另一方面传递邻居已经从上一层积累的方向特征。经过多层，远近邻居的方向信息可以汇入同一原子，同时保持旋转对称性。门控模块再更新原子的标量与向量状态，最后汇总原子能量得到体系总势能，对坐标求负梯度给出原子力。</p>
+<p><img src="../assets/20261209-27a400cb/fig01.png" alt="一层标量和方向特征的更新" loading="lazy" width="679" height="253" /></p>
+<p><em>图 1｜左侧输入原子的标量和方向特征。邻居消息先更新方向状态，右侧门控模块进一步更新两类特征。</em></p>
+<p>硬件实现顺着这个求和顺序走。程序将同一中心原子的所有邻居连续存放，一个 GPU 线程块在片上寄存器里保留中心原子的查询和累加值，逐批读取邻居，当场算出消息并加进去，最后只写回汇总结果。算力时需要反向求导，训练力标签时还要对力误差求参数梯度。作者为正向、一阶反向和二阶反向分别实现了融合计算核，让临时量在求导时按需重算。用几次简单的算术换掉大张量反复进出显存，这才把架构上的简化变成实际加速。</p>
+<h2 id="section-4">单张 H100 上，速度和体系规模各增加了多少</h2>
+<p>作者在同一张 80 GB H100 上逐步放大沸石超胞，固定构型、复用已建好的邻居图，计时每次计算总能量和全部原子力所用的时间。<strong>72.7 倍</strong>出现在 16,464 个原子的 SpeedForce 与 NequIP 比较中。另一个更便于选模型的对照是 47,040 个原子时所有基线中最快的 AlphaNet。它每次需要 412 ms，SpeedForce 需要 48 ms，差 <strong>8.6 倍</strong>。继续扩大，SpeedForce 在约 402 ms 内处理 412,776 个原子。这组计时对应 MD 中反复调用的势能求值环节，建邻居表和积分更新另计。</p>
+<p><img src="../assets/20261209-27a400cb/fig02.png" alt="随原子数增长的时间与显存" loading="lazy" width="1393" height="438" /></p>
+<p><em>图 2｜左图比较相同原子数下的能量和力计算耗时，右图比较峰值预留显存。红叉标出显存耗尽的位置。</em></p>
+<p>算得快还要看算得准不准。沸石上，SpeedForce 与 AlphaNet 的力平均绝对误差同为 15.9 meV/Å，每个结构的能量误差分别为 15.7 和 17.1 meV。SpeedForce 的峰值吞吐量约 103 万原子/秒，是 AlphaNet 峰值的 9.0 倍。甲酸根分解数据上，两者的能量误差均为 0.23 meV/原子，力误差则由 AlphaNet 的 42.5 降至 34.8 meV/Å。缺陷石墨烯上的结果有一点不同：SpeedForce 的能量误差最低，力误差 30.8 meV/Å，略高于 MatterSim 的 28.3 meV/Å。</p>
+<p><img src="../assets/20261209-27a400cb/fig03.png" alt="沸石测试误差与峰值吞吐量" loading="lazy" width="1393" height="485" /></p>
+<p><em>图 3｜横轴越靠右代表吞吐量越大。左图纵轴为力误差，右图为能量误差，气泡大小表示参数量。</em></p>
+<h2 id="section-5">速度究竟来自更小的网络，还是更少的数据搬运</h2>
+<p>作者把同一套 SpeedForce 消息公式分别写成融合和未融合版本，在 RTX 5090 上用全连接图比较。这样的图里原子数翻倍，边数接近增加到四倍，能放大逐边暂存的开销。保持模型计算相同，在 1,024 个原子上，融合使正向和一阶反向的峰值分配显存分别缩小 <strong>117.7 倍和 69.2 倍</strong>，两个过程的吞吐量分别提高 <strong>38.7 倍和 13.1 倍</strong>。前面的沸石实测说明整套势能达到什么速度，这个对照进一步解释了速度的来源。</p>
+<p><img src="../assets/20261209-27a400cb/fig04.png" alt="融合前后的显存" loading="lazy" width="1393" height="614" /></p>
+<p><em>图 4｜在边数迅速增加的全连接图上，深蓝色为融合版 SpeedForce。边消息直接累加后，显存随规模增长得更慢。</em></p>
+<p><img src="../assets/20261209-27a400cb/fig05.png" alt="融合前后的吞吐量" loading="lazy" width="1393" height="653" /></p>
+<p><em>图 5｜左右分别比较正向求值和一阶反向求导，横轴最右端是 1,024 个原子的测试。</em></p>
+<p>对大规模原子模拟，这项工作的启发在于选择一个合适的计算单位。模型依然需要知道每个邻居是谁、在什么方向、距离多远；可以共享的是同一原子为几十个邻居重复做的投影，可以省下的是汇总之后立即失去用途的逐边中间量。按这两点共同设计网络和求导程序，才使提高可模拟规模与保持能量、力的精度兼容。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

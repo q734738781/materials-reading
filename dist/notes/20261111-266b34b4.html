@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cu/ZnO 催化 CO₂ 制甲醇时，短暂出现的 Cu/Zn 界面为何重要 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">两种起始表面会形成相近的含锌小集合体</a><a href="#section-2">反应走到不同中间体，锌旁边稳定的羟基数也会变</a><a href="#section-3">甲酸根大多待在 Zn 上，少量迁移就能改变位点贡献</a><a href="#section-4">原始摘要中文译文</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T10</div><h1>Cu/ZnO 催化 CO₂ 制甲醇时，短暂出现的 Cu/Zn 界面为何重要</h1><div class="article-meta"><span>跨尺度催化</span><span>收录 2026-11-11</span><span>3 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acscatal.6c06468" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>工业 Cu/ZnO/Al₂O₃ 催化剂制甲醇时，Zn 究竟以什么结构发挥作用？常见的两种图像分别是 Cu 表面形成 CuZn 合金，以及 ZnO 在 Cu 上形成反相氧化物—金属界面。两种图像都解释了部分实验现象，但反应中间体会改变锌的配位，实际参与反应的结构也会随时间改变。这篇工作把两种结构都作为起点，看表面怎样演化，再把演化产生的位点接到 CO₂ 加氢势垒上。</p>
+<h2 id="section-1">两种起始表面会形成相近的含锌小集合体</h2>
+<p>作者先用 Cu、Zn、C、H、O 五元素神经网络势做分子动力学。一个起点是 Cu(111) 上有台阶的 CuZn 合金层。550 K 模拟中，干净合金层的 Zn 基本不移动。预吸附 OH 或 HCOO 后，吸附物向台阶富集，台阶 Zn 被多个含氧物种配位，部分 Zn 离开合金，和吸附物一起在 Cu 上形成分离的小集合体。</p>
+<p><img src="../assets/20261111-266b34b4/fig01.png" alt="图1" loading="lazy" width="893" height="421" /></p>
+<p><em>图1｜台阶 CuZn 合金在干净、OH 覆盖和甲酸根覆盖条件下的演化。</em></p>
+<p>另一个起点是放在 Cu 上的 ZnO 岛。作者先在 550 K 平衡大小不同的 ZnO 岛，再将暴露氧的约一半羟基化。原先保留三维形貌的大岛和已经部分铺展的小岛都进一步在 Cu 上铺开，形成一层富 Zn 和 OH 的小片。把甲酸根 HCOO 放在离界面有距离的 Cu 位点，它也会在模拟中迁向 Zn。这样，合金台阶和氧化物岛两种起始结构，都给出了能够结合反应物种的 Cu 负载含锌集合体。</p>
+<p><img src="../assets/20261111-266b34b4/fig02.png" alt="图2" loading="lazy" width="541" height="512" /></p>
+<p><em>图2｜羟基化促进 ZnO 在 Cu 上铺展，甲酸根向含锌片段迁移。</em></p>
+<h2 id="section-2">反应走到不同中间体，锌旁边稳定的羟基数也会变</h2>
+<p>接下来，作者在较小的 Cu(111) 晶胞上系统比较以 Zn₃ 为代表的集合体。Zn₃ 是每个表面晶胞内的 Zn 数量。在固定 Zn 数量的同时，改变氧和羟基数，以及所结合的反应中间体。神经网络势先搜索低能结构，再用 PBE-D3 的 DFT 优化和计算能量。比较不同组成时，用气相化学势计入从反应气氛取得氢或与气相交换氧所付出的自由能，这就是文中的巨正则热力学比较。</p>
+<p>计算中，CO₂ 初始活化走向甲酸根 HCOO* 比走向 COOH* 或 CO* 更有利。再顺着甲酸根加氢路线向下，HCOO* 和甲氧基 CH₃O* 都出现在自由能低谷，对应容易积累的表面物种。中间体也在反过来选择结构：反应开始前较多的是含两个或三个羟基的集合体，结合 HCOO* 或 CH₃O* 后，自由能较低的结构通常羟基更少。</p>
+<p><img src="../assets/20261111-266b34b4/fig03.png" alt="图3" loading="lazy" width="1058" height="533" /></p>
+<p><em>图3｜甲酸根路线的自由能变化，以及各反应阶段不同羟基数的集合体占比。</em></p>
+<h2 id="section-3">甲酸根大多待在 Zn 上，少量迁移就能改变位点贡献</h2>
+<p>作者在 550 K 做了 1 ns 的分子动力学，统计甲酸根有多少时间待在集合体内部的 Zn 位点、Cu/Zn 交界处或裸 Cu 上，再分别计算各位置的加氢势垒。以 Zn₃(OH)₂(HCOO) 为例，甲酸根在 Zn 位点的占比为 95.5%，在 Cu/Zn 界面的占比为 4.3% ± 1.7%。界面上的甲酸根生成 H₂COO* 的计算势垒约为 0.29 eV，内部 Zn 位点则为 1.43 eV。把每种位点的时间占比与相应的速率常数相乘后，低占比的 Cu/Zn 界面反而给出高出数个数量级的速率贡献。这是作者连接原子运动和反应动力学的关键一步。作为对照，甲氧基在轨迹中一直留在 Zn 位点上，末步加氢的势垒约为 1.0–1.1 eV。</p>
+<p><img src="../assets/20261111-266b34b4/fig04.png" alt="图4" loading="lazy" width="1008" height="599" /></p>
+<p><em>图4｜中间体迁移、位点占比、各位点的加氢势垒与按占比加权后的速率贡献。</em></p>
+<p>从这套计算得到的图像是，Cu/Zn 相互作用能够促使 Zn 分散在 Cu 上，又能让集合体继续移动。富 Zn 的位置可以容纳甲酸根，短时出现的 Cu/Zn 界面则让甲酸根更容易进一步加氢。对于这类动态表面，一个位点在轨迹里有多常见，以及反应在该位点有多快，要合起来看。</p>
+<h2 id="section-4">原始摘要中文译文</h2>
+<p>经典 Cu/ZnO/Al₂O₃（CZA）催化剂用于 CO₂ 加氢时的活性位点仍不明确，因为其表面结构在反应条件下会发生动态变化。我们结合神经网络原子间势分子动力学和巨正则密度泛函理论计算，研究代表性的 CuZn 合金和反相 ZnO/Cu 表面相的演化，并一致观察到它们在加氢条件下显著重构，在 Cu 载体上形成分离的含锌集合体。在考察的路径中，CO₂ 在这些集合体上的加氢优先沿甲酸根 HCOO 路线进行。在不同反应阶段，不同组成的集合体分别在热力学上有利于容纳当时形成的中间体。重要的是，这些含锌集合体在 Cu 上具有高度动态性，使集合体内原本不活泼的 HCOO 能够到达活性较高的 Cu/Zn 界面位点，因而可以在动力学上进一步加氢。集合体的形成及动态行为可能与适当强度的 Cu–Zn 相互作用有关，这一作用既使 Zn 在 Cu 上保持稳定，也保留其移动能力。总体而言，本研究将动态含锌集合体确定为 CZA 催化剂中 Cu–Zn 组分在工作条件下的潜在活性位点，并表明催化剂重构除了改变表面形貌，也会直接耦合到反应机制。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCALE-Charge 怎样从局部电荷密度算到百万原子硅的电子性质 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">从原子坐标得到整个晶胞的电荷密度</a><a href="#section-2">一份密度怎样计算能谱、光学和输运</a><a href="#section-3">硅空位怎样让态密度和导电表现分开</a><a href="#section-4">原始摘要中文译文</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>SCALE-Charge 怎样从局部电荷密度算到百万原子硅的电子性质</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-11-16</span><span>3 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.09153" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>在硅中引入极少量空位，缺陷之间真实的间距和排列很难用小晶胞表达。要看这些缺陷怎样改变光吸收和载流子运动，又需要让电子在足够大的体系中传播。作者把工作拆成两个可以接起来的步骤。先从原子结构预测整个晶胞的电荷密度，再用这份密度构造一个 Kohn–Sham 哈密顿量，在全晶胞上计算电子响应。</p>
+<h2 id="section-1">从原子坐标得到整个晶胞的电荷密度</h2>
+<p>输入是元素、坐标和周期晶胞。原子网络先把每个原子及其邻域编码成能随结构旋转而正确变换的描述符。探针是实空间中等待求值的网格点，解码器根据探针到邻近原子的距离、方向和这些原子描述符，给出一个标量密度。一个原子的描述符可以供附近许多探针复用。全部网格拼好后，将积分归一到目标电子数。</p>
+<p><img src="../assets/20261116-f91a5961/fig01.png" alt="图1" loading="lazy" width="652" height="311" /></p>
+<p><em>图1｜从原子和网格点构造电荷密度，并在整个晶胞上计算电子响应。</em></p>
+<p>百万原子的密度网格仍然太大。程序把目标网格切成较大的外块，先收集该块探针所需原子及编码所需的完整邻域，只做一次原子编码。随后把同一外块分成更小的探针批次，反复读取已缓存的原子描述符，逐块写出密度。外块大小决定能节省多少重复编码，内块大小控制解码时的显存。在纯硅从约 12.5 万原子增至 100 万原子的测试中，密度推理峰值显存维持在约 14 GB。</p>
+<p><img src="../assets/20261116-f91a5961/fig02.png" alt="图2" loading="lazy" width="652" height="202" /></p>
+<p><em>图2｜分开调节原子编码区域与探针批次带来的时间和显存变化。</em></p>
+<p>作者先在热扰动晶体上比较逐点密度，再检查一个共享模型在多元素材料中的表现。随后把在 64 原子热扰动结构上训练的单元素模型用于更大的超胞，并分别训练非晶硅和含空位硅的模型，检查无序网络和缺陷附近的密度。图 3–7 对应这些不同的密度测试。</p>
+<p><img src="../assets/20261116-f91a5961/fig03.png" alt="图3" loading="lazy" width="652" height="451" /></p>
+<p><em>图3｜C、Si、Ge 和 Sn 的实空间密度比较。</em></p>
+<p><img src="../assets/20261116-f91a5961/fig04.png" alt="图4" loading="lazy" width="664" height="349" /></p>
+<p><em>图4｜共享模型按元素统计的密度误差。</em></p>
+<p><img src="../assets/20261116-f91a5961/fig05.png" alt="图5" loading="lazy" width="659" height="481" /></p>
+<p><em>图5｜训练数据覆盖、组成复杂度及代表性多元素晶体的密度。</em></p>
+<p><img src="../assets/20261116-f91a5961/fig06.png" alt="图6" loading="lazy" width="617" height="311" /></p>
+<p><em>图6｜晶体密度预测随超胞大小和温度的变化。</em></p>
+<p><img src="../assets/20261116-f91a5961/fig07.png" alt="图7" loading="lazy" width="644" height="481" /></p>
+<p><em>图7｜非晶硅和含空位硅的密度预测。</em></p>
+<h2 id="section-2">一份密度怎样计算能谱、光学和输运</h2>
+<p>在有了密度之后，作者把它送入 ABPLaS，构造固定的实空间 Kohn–Sham 哈密顿量。密度决定哈特里项和交换关联势，原子结构决定离子势。网格有限差分和局域赝势投影让哈密顿量能通过稀疏矩阵与向量相乘来施加。程序对随机初态做时间传播，从初态与传播后状态的相关函数估计态密度，从电流相关函数求光学和输运响应。传播覆盖整个超胞，跨越生成密度时使用的分块。作者用相同结构对比预测密度和自洽密度得到的性质，并对同一预测密度哈密顿量比较随机传播和直接对角化。</p>
+<p><img src="../assets/20261116-f91a5961/fig08.png" alt="图8" loading="lazy" width="614" height="307" /></p>
+<p><em>图8｜预测密度和参考密度给出的硅电子结构与光学性质。</em></p>
+<h2 id="section-3">硅空位怎样让态密度和导电表现分开</h2>
+<p>在从百万位点硅晶胞构建的系列结构中，多数宿主谱峰几乎保持原位，空位增加主要在费米能级附近引入一处峰。对一个移除 500 个 Si 原子的 124,500 原子超胞，作者进一步用同一个哈密顿量考察光学、态的空间分布和电导。在约 1 eV 附近出现弱的额外光学响应。缺陷峰能量处的滤波态则集中在空位附近，扩散系数在短暂上升后停在低值。峰两侧选定能量处的纵向电导分别约为峰处的 40 倍和 119 倍。这样就能在同一个硅体系中分辨缺陷态既可以留下谱信号，也可以因空间集中而较少输运电荷。</p>
+<p><img src="../assets/20261116-f91a5961/fig09.png" alt="图9" loading="lazy" width="594" height="353" /></p>
+<p><em>图9｜百万原子硅的态密度、空位谱峰和密度推理开销。</em></p>
+<p><img src="../assets/20261116-f91a5961/fig10.png" alt="图10" loading="lazy" width="656" height="236" /></p>
+<p><em>图10｜十万原子级硅的光电导与介电响应。</em></p>
+<p><img src="../assets/20261116-f91a5961/fig11.png" alt="图11" loading="lazy" width="590" height="442" /></p>
+<p><em>图11｜缺陷峰与两侧参考能量处的空间概率分布。</em></p>
+<p><img src="../assets/20261116-f91a5961/fig12.png" alt="图12" loading="lazy" width="644" height="353" /></p>
+<p><em>图12｜空位引入的谱权重与同能量处的电导、扩散。</em></p>
+<p><img src="../assets/20261116-f91a5961/fig13.png" alt="图13" loading="lazy" width="621" height="248" /></p>
+<p><em>图13｜固定数值条件下，常规电子结构计算与预测密度加随机传播的成本。</em></p>
+<h2 id="section-4">原始摘要中文译文</h2>
+<p>从局部原子环境出发的机器学习为计算电子结构提供了一条高效途径，但评估大尺度体系的全局电子性质仍需要大量计算。本文将实空间电荷密度学习与随机传播相结合，使用预测的密度构造 Kohn–Sham 哈密顿量。该框架省去目标体系的自洽迭代和显式对角化，并通过分层分块在有限的 GPU 显存中完成密集网格推理。我们展示了百万原子硅的态密度计算，以及十万原子以上体系的光学和输运计算，各种性质共用同一条计算流程，无需分别训练模型。该框架扩大了 Kohn–Sham 密度泛函理论可实际处理的电子结构计算规模，为在真实材料和器件相关的长度尺度上研究原子结构如何影响电子、光学和输运性质提供了机会。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

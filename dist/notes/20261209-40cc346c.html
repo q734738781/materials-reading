@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RACE 如何判断科研智能体积累的哪条经验值得留下 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">删掉一条看似没用的规则，怎么知道损失了什么？</a><a href="#section-3">把同一个任务再做一次，观察规则如何改变行为</a><a href="#section-4">手册变短以后，哪些工作做得更好？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>RACE 如何判断科研智能体积累的哪条经验值得留下</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-12-09</span><span>5 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.03366" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Zihao Chen、Xiangyue Zhao、Peilin Zhao，<em>RACE: Rule-evolving Agentic Context Engineering</em>，arXiv，2026 年 12 月 2 日。<a href="https://arxiv.org/abs/2612.03366" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>大语言模型智能体能够解决日益复杂的工具使用任务，但当模型权重固定、特定任务的监督有限时，使智能体适应专业领域仍然十分困难。近来的上下文优化方法依据过往执行经历更新外部提示或操作手册，从而改进智能体。然而，现有方法往往整篇重写手册，可能损害已积累的领域知识；或只在末尾不断追加指导，使上下文膨胀，并稀释相关指导。我们提出规则演化式智能体上下文工程（RACE），将手册维护重新表述为规则粒度的演化优化。每条规则都是一个可用实验估计效用的个体，手册通过系统性的变异、评估和选择逐步演化。具体而言，树状执行轨迹呈现不同分支间可对照的行为证据，用于提炼可复用的规则层面经验。由置信上界（UCB）引导的留出评估估计每条规则的实际效用，带有接受条件的流程使有益修改得以保留。我们在三类专业任务中评估 RACE。第一类是本文提出的 GDVBench，以基因–疾病有效性证据整理为基础，要求智能体依据专家定义的标准从科学论文提取实验证据。第二类是基于检索的生物医学问答，智能体从生物医学来源检索证据来回答专业问题。第三类是逆合成规划，智能体使用可获得的产品库和单步逆合成模型构建可行的合成路线。在这些任务上，RACE 改进了任务表现，同时保持指导紧凑，在性能和上下文长度之间取得了有利的权衡。</p>
+<h2 id="section-2">删掉一条看似没用的规则，怎么知道损失了什么？</h2>
+<p>研究者让同一个智能体反复做专业任务，把成功经验和失败教训写成自然语言手册，下次做题时一起放入提示。作者先考察已有方法 ACE 的手册：在一项文献整理任务中，共有 131 条规则从未得到模型明确反馈，另有 8 条的负面反馈多于正面反馈。把这两类一起删掉，上下文从 17,507 个词元缩到 3,203 个，但证据召回率也从 65.58% 跌到 56.54%。<strong>模型能说出自己用过哪条经验，与这条经验是否真正影响下一次行动，是两种不同的信息。</strong></p>
+<p><img src="../assets/20261209-40cc346c/fig03.png" alt="ACE 手册删减实验" loading="lazy" width="1007" height="346" /></p>
+<p><em>图 3｜绿色柱表示删减后；上下文缩短的同时，漏掉的参考证据也增加。</em></p>
+<h2 id="section-3">把同一个任务再做一次，观察规则如何改变行为</h2>
+<p>RACE 固定大模型权重，更新一组带编号、版本和效用估计的规则。每轮从一个有参考答案或可计算奖励的训练任务出发。以论文证据整理为例，输入包括论文、基因、疾病、遗传方式及对应版本的标准操作规程。智能体可以按关键词搜索结构化正文，也能调用视觉工具查看某一页，最后交付实验类别、解释、分值和打分理由。GDVBench 从 ClinGen 专家记录与所引用的开放论文配对构建，保留能够在单篇论文中找到依据的标注。</p>
+<p><img src="../assets/20261209-40cc346c/fig02.png" alt="文献与专家记录怎样成为智能体任务" loading="lazy" width="1007" height="548" /></p>
+<p><em>图 2｜上方是一次任务的输入和结构化输出，下方展示搜正文、查页面两种工具。</em></p>
+<p>对这个任务，系统做两项互补的实验：</p>
+<ol>
+<li><strong>找出值得写成规则的决策。</strong> 智能体带着完整手册，先以解码温度零产生一条主轨迹。到某个决策点时，系统还允许从相同前缀分出有随机性的后续行动。例如，两条轨迹可能读过同样的材料，到下一步才分别选择继续检索或查看原图。反思模型结合参考答案和各分支的执行结果，提炼可迁移的决策经验。共享前缀让它看到行为从哪一步开始分化。</li>
+<li><strong>判断现有规则有多大帮助。</strong> 系统从当前的 M 条规则中暂时移走约 √M 条，在同一个任务上用确定性解码再跑一次。若删去后任务得分下降，这组规则获得正向效用反馈；若上升，则反馈偏低。每条入组规则得到同一个组分数，随多次不同任务上的探测作指数移动平均，因此这个数表达的是经验性的贡献估计。选择下一批时，置信上界让估计值较高或尚未充分探测的规则得到尝试；展示给编辑模型的则是更保守的置信下界。</li>
+</ol>
+<p>编辑模型拿到分支经验、规则及其估值，可以新增、修改或删除。修改会保留旧版本的谱系，后续执行只读生效版本。系统用修改后的手册在<strong>当前训练题</strong>重跑；分数超过原主轨迹或达到满分，才接受这次修改。至多尝试三次，均未通过就恢复原手册。跨任务是否有收益，最后用冻结手册和留出测试题检验。</p>
+<p><img src="../assets/20261209-40cc346c/fig04.png" alt="分支轨迹、去除规则再执行与修改后的评分" loading="lazy" width="1007" height="494" /></p>
+<p><em>图 4｜上路从分支中提取可写入手册的经验，下路用暂时删减后的得分给旧规则估值，右侧决定是否接受编辑。</em></p>
+<h2 id="section-4">手册变短以后，哪些工作做得更好？</h2>
+<p>作者固定 DeepSeek-V3.2、各任务的工具环境与数据划分，比较基础智能体、整段优化提示的 GEPA、持续积累经验的 ACE 和 RACE。最清楚的差异出现在<strong>生物医学检索问答</strong>。在 PaperSearchQA 与 BioASQ 各 200 道测试题上，RACE 的平均正确率为 60%，ACE 为 56%，基础智能体为 45.75%；与 ACE 相差的 4 个百分点，其配对 95% 置信区间为 1 至 7 个百分点。RACE 使用 3,532 个额外上下文词元，ACE 用了 8,284 个。</p>
+<p><img src="../assets/20261209-40cc346c/fig01.png" alt="不同任务中的得分与上下文词元数" loading="lazy" width="1007" height="302" /></p>
+<p><em>图 1｜各组实色柱读左轴的任务得分，斜线柱读右轴的额外词元数。</em></p>
+<p>在 GDVBench 的 200 道测试题上，RACE 与 ACE 的证据集合重合度接近（Jaccard 指数 46.28% 与 45.80%），手册则从 17,507 个词元缩到 7,643 个。一个有说明力的例子来自 TRPV4 相关骨病：基础智能体找到了钙成像和分化实验，却将同一组患者来源细胞的观察拆成“表达”和“挽救”两条证据。带 RACE 手册的智能体把钙成像、染色、蛋白与转录检测合并，识别为同一项患者细胞功能改变证据。两者都找到了相关内容，差别发生在<strong>决定哪些观测合起来算一项实验</strong>。</p>
+<p>在逆合成规划中，输入是目标分子，智能体调用单步模型展开可能的前体，直到各分支都落到现有原料库。Retro* 与 ChEMBL-1000 各测 100 个目标，首次规划成功率平均为 72%，ACE 与基础智能体均为 69%；相对 ACE 的差值区间跨零，而规则文本从 6,857 缩到 2,566 个词元。短手册主要省在后续反复执行；离线阶段反复跑分支、删规则和复测，在三类任务中的优化时间为 ACE 的 1.25–1.38 倍。</p>
+<p>对需要长期积累操作经验的科研智能体，这篇工作的贡献是给规则编辑配上两种具体反馈：同一决策点的分支帮助解释该写进什么，暂时删去一组规则后的任务表现帮助判断已有经验值不值得保留。两者共同支持长期维护一份能随任务结果修订、规模仍可控制的操作手册。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

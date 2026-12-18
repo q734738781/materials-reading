@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TwinBridge：把仿真中的操作进度带给真实实验机器人 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">同步生成相机画面和物理进度</a><a href="#section-2">进度只有符合操作顺序，才记入奖励</a><a href="#section-3">两种迁移分别提高了什么</a><a href="#section-4">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T3</div><h1>TwinBridge：把仿真中的操作进度带给真实实验机器人</h1><div class="article-meta"><span>自主实验闭环</span><span>收录 2026-11-09</span><span>4 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.06442" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Shu’ang Sun、Yibo Qiu、Haoliang Ye 等，<em>TwinBridge: Digital Twin-Driven Policy and Reward Transfer for Real-World Reinforcement Learning in Laboratory Robotics</em>，arXiv，2026 年 11 月 4 日。<a href="https://arxiv.org/abs/2611.06442" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<p>机械臂把离心管放进离心机时，需要先抓稳、抬离管架，再对准转子孔和插入。若只在最后完成时给奖励，机器人要靠多次真实尝试才能判断，是夹取时没抓牢，还是最后插入时没对准。仿真可以读出每一步的接触与位置，但实际训练时可直接取得的通常是相机画面。</p>
+<p>TwinBridge 把同一个数字孪生用于两件事。它先让机器人学到一套初始动作，再用仿真中可见的接触和进度训练视觉反馈模型。部署到实物后，机器人就可以一边执行任务，一边用相机估计哪些步骤已经完成，从操作过程中获得学习信号。</p>
+<p><img src="../assets/20261109-6e656aae/fig01.png" alt="图1，数字孪生分别迁移动作策略与过程奖励" loading="lazy" width="1285" height="723" /></p>
+<p><em>图1｜同一个孪生环境提供模拟动作示范和物理进度标签，两条训练路径在真实机器人上汇合。</em></p>
+<h2 id="section-1">同步生成相机画面和物理进度</h2>
+<p>数字孪生有两层。物理模拟器负责机器人和物体的姿态、碰撞和接触。三维高斯泼溅把实验场景表示为一组有颜色、透明度和空间范围的三维斑点，按相机视角渲染出接近真实场景的图像。模拟器改变物体姿态时同步移动相应的斑点，因此画面中离心管是否已提起，与物理状态里是否离开架子一一对应。</p>
+<p>机器人策略读取外部和腕部相机图像、关节等本体信息与任务指令，输出相对笛卡尔运动和夹具动作。作者先用模拟示范训练策略，再在数字孪生中用强化学习改善它，作为真实试验的起点。</p>
+<p><img src="../assets/20261109-6e656aae/fig03.png" alt="图3，五项实物操作与数字孪生视角" loading="lazy" width="1285" height="463" /></p>
+<p><em>图3｜抓管、取盖、放管、装吸头和移液各有对应的实物与仿真画面。</em></p>
+<h2 id="section-2">进度只有符合操作顺序，才记入奖励</h2>
+<p>以放置离心管为例，抓牢后抬离管架是一次离散事件。接下来逐步对齐孔口、增加插入深度，是连续的几何进度。作者用<strong>执行历史账本</strong>保存完成过的事件和迄今最好的有效进度。事件按规定顺序只计一次，几何进度要在满足抓取和对齐等前提时超出既有纪录才加分。例如离心管已插到一定深度，拔出再插回同一位置不会得到第二份进度奖励。</p>
+<p>账本中的累计得分被写成奖励势函数，相邻状态的势函数变化提供逐步奖励，并和任务成败、步数成本及无效动作惩罚一起构成强化学习信号。这样，抓管和对齐等中间动作得到及时反馈，完成整项操作仍由任务成败衡量。</p>
+<p><img src="../assets/20261109-6e656aae/fig02.png" alt="图2，物理标签、视觉蒸馏与部署时的奖励读出" loading="lazy" width="1285" height="628" /></p>
+<p><em>图2｜从仿真状态标注事件与进度，训练视觉模型，再用真实图像更新同样的执行账本。</em></p>
+<p>实物上没有仿真器直接输出的接触状态。作者用仿真画面及其逐帧标签，加上少量真实图像的事件与阶段标注，训练视觉进度模型。固定的 Octo 图像编码器给出当前画面和变化特征，门控循环网络结合此前画面估计事件概率和进度。真实标注帮助识别实物画面中的阶段，阶段内的细粒度进度主要由模拟器提供。到了真实机器人，视觉模型的参数保持固定，由预测结果更新账本，操作者可以纠正动作，策略则继续用实际执行轨迹和过程奖励更新。</p>
+<h2 id="section-3">两种迁移分别提高了什么</h2>
+<p><img src="../assets/20261109-6e656aae/fig04.png" alt="图4，数字孪生中过程奖励与终局奖励的比较" loading="lazy" width="712" height="701" /></p>
+<p><em>图4｜相同任务的仿真交互预算内，抓管、取盖、放管和移液的成功率曲线从过程反馈中获益。</em></p>
+<p>实物实验把奖励和初始策略拆开比较。在同样从无仿真策略的设置出发时，用视觉过程奖励的 TwinBridge 最终五任务平均成功率为 92%，只有稀疏终局奖励的 HIL-ConRFT 为 44%。在两者都有视觉过程奖励时，再加入仿真策略可以缩短学习时间。抓管达到 80% 滚动成功率所需的时间从约 9.2 分钟降至 3.9 分钟，取盖从约 12.9 分钟降至 7.6 分钟。</p>
+<p><img src="../assets/20261109-6e656aae/fig05.png" alt="图5，真实环境中的成功率和人工干预比例" loading="lazy" width="1285" height="560" /></p>
+<p><em>图5｜学习过程中人工干预比例下降。两种 TwinBridge 都用视觉过程奖励，蓝线另有仿真策略初始化。</em></p>
+<p>完整方法在每项任务最多 25 分钟真实交互后，四项任务最终成功率 100%，放管 90%，平均 98%。这些数字按每项任务最后十次在线回合统计，自主成功指在没有操作者接管动作的情况下完成任务。</p>
+<p><img src="../assets/20261109-6e656aae/fig06.png" alt="图6，离心管装载中的视觉进度和奖励记账" loading="lazy" width="712" height="460" /></p>
+<p><em>图6｜相机依次看到接近、提起、对准和插入。蓝色短线标记一次新的有效进度记录。</em></p>
+<p>对离心管装载的一段实物轨迹，模型在姿态调整时可以给出暂时回落的进度。账本保留之前已达到的深度，只在新的进度超过纪录时再次记分。这样，数字孪生带到实物中的除了初始动作，还有一套能区分有效操作与重复动作的反馈方式。</p>
+<h2 id="section-4">原始摘要完整中文翻译</h2>
+<p>在线强化学习为精密实验室操作提供了有效途径，但代价较高的真实世界示范和难以获取的密集过程奖励，阻碍了它的实际应用。我们提出 TwinBridge，一个由数字孪生驱动的框架，为真实世界的在线学习提供策略初始化和密集视觉奖励。我们将三维高斯泼溅与物理仿真结合来构建数字孪生。在其中，模拟器状态在物理前提和操作顺序约束下给出任务事件与几何进度，产生用于模拟示范和强化学习策略预训练的奖励。我们把这种监督蒸馏到一个视觉奖励模型中。真实交互期间，将它的预测与执行历史结合，为人在回路中的策略优化计算密集奖励。在五项真实实验室任务上，每项最多进行 25 分钟真实交互后，TwinBridge 的最终平均自主成功率达到 98%。实验表明，密集奖励比稀疏奖励有更高的交互效率，基于仿真的策略初始化还能进一步加速学习。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

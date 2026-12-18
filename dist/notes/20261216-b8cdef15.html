@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MagPES-MACE 如何用上一步的磁矩，区分同一套原子坐标上的多条势能面 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">同一个吸附构型，为什么会有两份能量和力？</a><a href="#section-3">一、怎样把前一步的电子状态带到下一步</a><a href="#section-6">二、两条势能面会让氧分子停留在哪里？</a><a href="#section-10">三、从区分自旋分支到追踪电子局域在哪个 Ce 上</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>MagPES-MACE 如何用上一步的磁矩，区分同一套原子坐标上的多条势能面</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-12-16</span><span>9 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acs.jctc.6c01679" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Zhihong Wu、Jin-Cheng Liu，<em>Magnetic-Moment-Conditioned Machine Learning Potentials for Electronic-State-Dependent Surfaces in Catalytic Systems</em>，<strong>Journal of Chemical Theory and Computation</strong>，2026 年 12 月 10 日。</p>
+<p><a href="https://doi.org/10.1021/acs.jctc.6c01679" target="_blank" rel="noopener noreferrer">论文</a> ·  · <a href="https://github.com/JCLiuGroup/MagPES-MACE" target="_blank" rel="noopener noreferrer">模型与训练代码</a> · <a href="https://doi.org/10.5281/zenodo.23936594" target="_blank" rel="noopener noreferrer">参考数据与轨迹</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>仅以几何结构为输入的机器学习势缺少显式标签，无法据此区分同一原子结构或极其相近的原子结构所对应的多个自洽电子解。这一限制对磁性催化体系和可还原氧化物体系尤其重要，因为不同的自旋极化态或电子局域态可能具有不同的能量、力和局域磁矩。</p>
+<p>我们在此提出 MagPES-MACE，一种具有 E(3) 等变性的原子间势。它通过逐特征线性调制，将原子的初始磁矩作为连续条件变量引入模型。该模型联合预测总能量、原子受力以及收敛后的局域磁矩。在这些输出的基础上，我们提出了以磁矩历史为条件的分子动力学（MHC-MD）。该方法将预测磁矩递归地用作下一时间步的条件输入，使与电子态分支相关的磁性信息能够沿轨迹演化。</p>
+<p>我们在电子态特征各异的三个代表性体系上展示了这一框架。在 O₂/Fe–N–C 单原子催化剂上，我们验证了它分辨静态分支和在有限温度下传递磁性信息的能力。在 O₂/Mn₁Au(111) 单原子合金体系上，我们评估了同一架构经过针对该体系的训练后，能否用于化学性质不同的吸附环境。在 Au/CeO₂ 上，我们考察了它短时间追踪以 Ce 为中心的局域态的能力。在这些体系中，MagPES-MACE 重现了随电子态分支而异的能量、力和磁矩之间的关系，同时保留了底层等变模型的对称性。该框架为构建以电子态分支为条件的原子间势提供了一条实用路径。它所表征的是选定的自旋极化密度泛函理论（DFT）自洽态，并不显式描述非绝热自旋动力学。</p>
+<h2 id="section-2">同一个吸附构型，为什么会有两份能量和力？</h2>
+<p>把 O₂ 放到氮掺杂碳材料中的一个 FeN₄ 位点上。氧分子有未配对电子，Fe 也有局域磁矩。把两者的磁矩设为同向或反向，再分别做自旋极化 DFT 计算，即使原子位置相同，也可能收敛到两个不同的电子解。沿 Fe–O 距离继续改变构型，这两类解各自连成一条能量曲线，作者称它们为两个<strong>电子态分支</strong>。在 Fe 和 O₂ 靠近时，它们甚至会给出很不一样的吸附强度。</p>
+<p>普通势模型接收元素种类和原子坐标。若把同一构型上的两份 DFT 结果都放进训练集，模型会遇到完全相同的输入，却要输出不同的能量和力。即使再要求它预测磁矩，使用者仍然没法指定要走哪一条分支。</p>
+<p>作者让每个原子的磁矩同时承担两个角色。<strong>输入的磁矩告诉模型从哪种电子状态出发，输出的磁矩描述该构型自洽收敛后的状态。原子移动以后，这份输出又成了下一步的输入。</strong> 这样，势模型既能在同一几何构型上区分不同分支，也能让同一分支内部的磁矩随配位环境改变。</p>
+<h2 id="section-3">一、怎样把前一步的电子状态带到下一步</h2>
+<h3 id="section-4">磁矩从哪里来，又怎样改变 MACE 的计算？</h3>
+<p>作者用自旋极化 DFT 做金属与氧之间的距离扫描，并用每步都重新求解电子结构的第一性原理分子动力学（AIMD）获得连续轨迹。这里采用共线自旋计算，所有原子共用一条自旋量子化轴。每个原子沿该轴的局域磁矩用一个有正负号的数表示，整套构型就对应一个长度等于原子数的磁矩向量。</p>
+<p>例如，从一条 AIMD 轨迹相邻的两帧构造训练样本。取<strong>当前帧的原子坐标和上一帧 DFT 收敛后的逐原子磁矩</strong>作为输入，训练模型给出当前帧的能量、力和收敛磁矩。这样模型在训练时看到的是已有的磁矩信息，目标则包含了原子移动后磁矩应当发生的变化。</p>
+<p>MACE 原本根据元素、原子间距离和方向，让相邻原子交换信息，逐步构造每个原子的局部环境表示。作者在第一次信息交换前，先让一个小神经网络把原子 $i$ 的磁矩 $m_i^{\rm in}$ 变成两组系数，分别对该原子的标量特征 $x_i$ 进行逐项缩放和平移。</p>
+<p>$$
+x_i&#x27;=\gamma(m_i^{\rm in})\odot x_i+\beta(m_i^{\rm in})
+$$</p>
+<p>这一步叫逐特征线性调制（FiLM）。即便输入的 Fe–O 距离完全相同，Fe 磁矩正负不同，参与后续相互作用计算的特征也会不同。调制只作用在整体旋转时保持不变的标量上，保持了 MACE 的空间等变性。整套结构一起转动，能量不变，预测力随结构一起转动。模型给出总能量和逐原子磁矩，力由能量对位置求负梯度得到。</p>
+<p><img src="../assets/20261216-b8cdef15/fig01.png" alt="磁矩如何调制原子表示并传到下一帧" loading="lazy" width="1527" height="783" /></p>
+<p><em>图 1｜a 中橙色部分将磁矩送入 MACE。b 中蓝线用力推进坐标，橙线把预测磁矩送回下一步。</em></p>
+<h3 id="section-5">真正跑分子动力学时，只有起点需要提供 DFT 磁矩</h3>
+<p>第一步，作者从目标分支的一次自洽计算取得初始磁矩。此后，分子动力学积分器根据力更新坐标，模型预测的磁矩则原样传到下一步。每一步都重复下面的计算。</p>
+<p>$$
+\big(R_{t+1},\widehat m_t\big)
+\longrightarrow
+\big(\widehat E_{t+1},\widehat F_{t+1},\widehat m_{t+1}\big)
+$$</p>
+<p>这就是磁矩历史反馈（MHC-MD）。模型每一步直接接收的历史只有上一帧的磁矩。更早的状态通过这一轮轮更新影响后续轨迹。</p>
+<p>如果每一步都给它同一份初始磁矩，效果会差多少？作者用相同架构、训练预算和数据划分，再训练一个以固定磁矩模板为条件的模型（MTC）。同一分支的所有帧都配上该分支初始构型的磁矩。运行 MTC-MD 时，模型照样预测当前磁矩，但下一步仍输入初始模板。<strong>两种模型都知道起始分支，差别在于能否利用沿途发生的磁矩变化。</strong></p>
+<h2 id="section-6">二、两条势能面会让氧分子停留在哪里？</h2>
+<h3 id="section-7">先确认一套模型能否分别给出两条曲线</h3>
+<p>作者把金属位点和与之相连的氧原子之间的距离从 1.8 Å 扫到 4.0 Å，每次增加 0.1 Å，固定该距离并弛豫其余自由度。金属与 O₂ 磁矩相反的分支记为 AFM，同向的分支记为 FM。做静态扫描时，作者给训练好的 MHC 模型分别输入两条分支各自固定的磁矩，扫描点之间不传递预测磁矩。这样可以单独观察给定磁矩条件能否选出对应的势能面。</p>
+<p><img src="../assets/20261216-b8cdef15/fig02.png" alt="Fe 和 Mn 位点的两条吸附势能曲线、局域磁矩和氧分子总磁矩" loading="lazy" width="1527" height="1119" /></p>
+<p><em>图 2｜蓝色为 AFM，橙色为 FM。实线是 DFT，虚线是模型。左列为 Fe–N–C，右列为 Mn₁Au(111)。</em></p>
+<p>先看图 2a。以 4.0 Å 为能量零点，Fe–O 距离接近 2 Å 时，蓝色 DFT 曲线已降到约 −0.35 eV，橙色曲线还在零点附近。模型分别追随两条曲线，AFM 和 FM 相对能量的平均绝对误差分别为 39.1 和 11.1 meV。图 2b、c 展示了与吸附相伴的电子变化。两条分支的 Fe 磁矩分别接近 −2 和 +2 μB，O₂ 磁矩随分子靠近 Fe 而减小。这里 μB 是磁矩单位玻尔磁子。</p>
+<p>把位点换成金表面中的单个 Mn 原子，作者用该体系自己的数据重新训练同一架构。图 2d–f 中，Mn 磁矩的符号仍能清楚区分两条分支，短距离处依然是 AFM 吸附更稳定。在 DFT 能维持目标分支的扫描点上，两条曲线的相对能量平均绝对误差分别为 22.1 和 13.0 meV。</p>
+<h3 id="section-8">Fe 位点上，固定模板把弱吸附的 O₂ 带得太远</h3>
+<p>静态扫描时，金属与氧的距离由人指定。放开这个约束以后，O₂ 会在哪些位置停留，各占多大比例？作者在 50 K 下比较了两种机器学习势轨迹与 AIMD 的结构和磁矩分布。</p>
+<p><img src="../assets/20261216-b8cdef15/fig03.png" alt="不同磁矩条件下 Fe 位点的吸附距离、氧氧键长和磁矩分布" loading="lazy" width="1527" height="1269" /></p>
+<p><em>图 3｜黑线为 AIMD，蓝线为历史反馈，橙线为固定模板。看 c、e、g 中 FM 分支的吸附距离、O–O 键长和磁矩怎样一起偏移。</em></p>
+<p>AFM 分支吸附较强，Fe–O 距离集中在约 2 Å 附近。图 3b 中三条曲线的主峰几乎重合，这时只给初始模板就已足够。到了较弱的 FM 分支，图 3c 中固定模板的橙线却在 3 Å 以外出现了很多构型，O₂ 过于频繁地远离 Fe。历史反馈的蓝线保留了 AIMD 在约 2.1 Å 处的主要吸附峰。</p>
+<p>这种差异还出现在 O₂ 内部。与 Fe 作用较强时，O–O 键略微拉长，表明氧分子受到活化。固定模板过多采到了 O₂ 远离位点的构型，图 3e 的键长因此偏向约 1.25 Å，AIMD 与历史反馈的主峰则在约 1.30 Å。图 3g 中，固定模板的 Fe 和 O₂ 磁矩分布也发生偏移。<strong>保留磁矩变化的收益可以直接从氧分子的吸附和活化状态读出来。</strong></p>
+<h3 id="section-9">Mn 位点上，最需要磁矩反馈的却是 AFM 分支</h3>
+<p><img src="../assets/20261216-b8cdef15/fig04.png" alt="Mn 单原子合金上不同配位方式对应的双峰及其磁矩分布" loading="lazy" width="1527" height="1269" /></p>
+<p><em>图 4｜d 中两种吸附构型对应两个 O–O 键长峰。a 中各点表示与 AIMD 的分布差异，越低越接近。</em></p>
+<p>同样在 50 K 下，Mn₁Au(111) 的 AFM 轨迹采到了两种不同的吸附方式。图 4d 中，约 1.28 Å 的短键峰对应主要由一个氧原子朝向 Mn 的端位吸附。约 1.40 Å 的长键峰对应两个氧都更充分参与配位、O₂ 活化更强的构型。从一种构型到另一种构型，O₂ 的位置、朝向和 Mn 上的磁矩都会改变。</p>
+<p>两种模型都能给出这两个峰，但固定模板显著偏向长键构型。把预测磁矩传给下一步，短键峰重新变得明显，Mn 磁矩和分子朝向的分布也更接近 AIMD。反过来，Mn 体系的 FM 轨迹集中在较窄的构型区域，两种方法在不同指标上各有优劣。</p>
+<p>把 Fe 和 Mn 放在一起才看得出，<strong>判断是否需要反馈，关键在于配位变化是否伴随明显的磁矩变化。</strong> Fe 上对反馈敏感的是 FM，Mn 上则是 AFM。一个固定分支标签足以描述稳定吸附态，但同一分支内有多种配位方式时，上一帧的局部磁矩还能说明体系刚刚处在哪种环境里。</p>
+<h2 id="section-10">三、从区分自旋分支到追踪电子局域在哪个 Ce 上</h2>
+<p>在 Au/CeO₂ 中，作者把问题换成了一个空间定位问题。Au 和载体之间的电荷重新分布可以使电子局域在某个 Ce 的 4f 轨道上，该位点呈现 Ce³⁺ 特征，周围 Ce–O 键随之拉长。这样的局域电子及其伴随的晶格畸变合在一起称为<strong>极化子</strong>。在作者的 DFT+U 计算中，有局域电子的 Ce 磁矩接近 1 μB，其余大部分 Ce 的磁矩接近零。于是，一组逐原子磁矩就能表示电子此时更集中在哪个位置。</p>
+<p>作者用 800 K 的 AIMD 采样局域位置的变化，并额外训练模型辨认承载局域电子的 Ce。具体做法是把各 Ce 磁矩的绝对值除以所有 Ce 磁矩绝对值之和，得到每个 Ce 分到的权重。模型按这组权重学习局域位置，磁矩越大的位点得到的训练权重越高。</p>
+<p>验证时有两种彼此独立的找法。一种挑出磁矩绝对值最大的 Ce，另一种只看坐标，给每个 Ce 找最近的四个 O，再选平均 Ce–O 距离最长的 Ce。如果电子局域位置发生改变，相应的晶格膨胀也应该跟着换位置。</p>
+<p><img src="../assets/20261216-b8cdef15/fig05.png" alt="Au 邻近 Ce 位点的局域磁矩、位置变化及周围晶格畸变" loading="lazy" width="1527" height="879" /></p>
+<p><em>图 5｜a–d 中青色标出磁矩和键长指向同一 Ce 的时刻。f 比较 Au 近邻的占比，g 显示局域磁矩随 Ce–O 距离增大而上升。</em></p>
+<p>在 AIMD 和三条独立初始化的机器学习势轨迹中，强磁矩都在几个 Ce 位点之间转移，并伴随局部 Ce–O 键的伸长。把前 4.99 ps 每隔 10 fs 取一帧，只统计满足磁局域判据的构型，AIMD 中有 <strong>97.8%</strong> 的活跃位点落在最靠近 Au 的四个表面 Ce 上，三条历史反馈轨迹分别为 <strong>99.8%、92.2% 和 99.8%</strong>。各次轨迹访问单个位点的顺序有别，但都重现了对 Au 近邻区域的偏好，以及晶格膨胀与磁矩增强之间的关系。</p>
+<p>这让逐原子磁矩的作用更清楚了。对 O₂ 吸附，它标识金属与分子的相对磁化方向，并传递沿途的配位变化。对氧化铈，它还带着电子局域位置的信息。两类问题都可以用同一种训练方式处理，即让势模型学习<strong>给定当前几何和已有磁性信息，电子自洽后原子受到什么力，磁矩又会变成什么样</strong>。沿轨迹反复使用这个映射，就能在推进原子运动的同时，保留所选 DFT 电子态分支的结构和磁性特征。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

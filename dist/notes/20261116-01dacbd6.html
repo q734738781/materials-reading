@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PEACE 怎样让中等规模的原子势模拟十亿原子的辐照级联 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">从小晶胞获得训练数据</a><a href="#section-2">怎样增加表达能力，同时复用邻居计算</a><a href="#section-3">小结构训练怎样接到缺陷和大规模辐照</a><a href="#section-4">原始摘要中文译文</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T7</div><h1>PEACE 怎样让中等规模的原子势模拟十亿原子的辐照级联</h1><div class="article-meta"><span>采样与高性能原子模拟</span><span>收录 2026-11-16</span><span>2 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.11544" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>一个高能初级反冲原子会连续撞击周围原子，将损伤扩展到几十纳米。若要比较纯钨与多元耐火合金里的这类级联，原子势既要懂很多局部化学，又要能在每一步为大量原子算力。这篇工作在原子簇展开（ACE）上提高了径向表达能力，再把能量与力的求值改写成适合 GPU 的运算。</p>
+<h2 id="section-1">从小晶胞获得训练数据</h2>
+<p>作者选择 W、Ta、Hf、Cr、V、Ti 与 He。在多个晶体原型上构造小超胞并改变元素占位，先做 DFT 松弛，再扰动原子位置和晶胞，在重新松弛的轨迹中取样。训练和验证按母结构的原子排列划分，另留训练轨迹中未用的帧作为近训练集。最终还单独用空位、间隙、表面和晶界考察能否从小结构迁移到更复杂的原子环境。</p>
+<p><img src="../assets/20261116-01dacbd6/fig01.png" alt="图1" loading="lazy" width="976" height="283" /></p>
+<p><em>图1｜从晶体原型、占位和形变构造数据，并用独立结构测试。</em></p>
+<h2 id="section-2">怎样增加表达能力，同时复用邻居计算</h2>
+<p>ACE 先将每个中心原子周围的元素、距离与方向编码成邻居密度，再把这些密度的乘积耦合成旋转不变量。新的做法先计算一批共享的径向基函数，然后让每个不变多项式学习自己的线性组合。这样，各多体项可以按自己的需要区分近邻距离，GPU 仍可复用前面那批邻居数据。随后，模型将不变量合为多路密度，为每一路学习幂指数，再把带符号的幂函数值加起来给出原子能。力由总能量对坐标求导得到。</p>
+<p>单独给多项式增加线性径向自由度就降低了误差，再加入学习指数可继续改善验证集结果。八路密度的中等模型在独立验证结构上达到与大约十倍参数的一层 GRACE 相近的能量误差，后者的力仍略准。实现把部分求导写成密集矩阵乘法，并在 LAMMPS 里用 Kokkos 执行。在作者测试的硬件上，比更大的势快一个数量级以上。</p>
+<p><img src="../assets/20261116-01dacbd6/fig02.png" alt="图2" loading="lazy" width="735" height="521" /></p>
+<p><em>图2｜能量和力误差随模型规模变化，以及各实现的模拟吞吐量。</em></p>
+<h2 id="section-3">小结构训练怎样接到缺陷和大规模辐照</h2>
+<p>用独立的 DFT 计算作参照，作者比较了纯元素和随机合金里的空位、间隙形成能及空位迁移势垒，也检查了合金中聚集的氦、表面与晶界。复杂缺陷未作为专门的训练对象，但结构畸变数据已让模型接触大小、对称性和化学环境各异的局部构型。图 3 展示了这些构型能否支撑缺陷能量与势垒的预测。</p>
+<p><img src="../assets/20261116-01dacbd6/fig03.png" alt="图3" loading="lazy" width="984" height="532" /></p>
+<p><em>图3｜点缺陷、氦间隙、空位迁移、表面和晶界的 DFT 对照。</em></p>
+<p>作者最后在各约十亿个原子的纯 W 和 W₂₂Ta₂₂V₄₆Ti₁₀ 合金中，分别给一个原子 2 MeV 初始动能，用自适应小步长模拟 40 ps 的级联演化。合金的局部熔化区域更集中。这个规模使两种材料的碰撞和后续弛豫能在同样的大体积中直接比较。</p>
+<p><img src="../assets/20261116-01dacbd6/fig04.png" alt="图4" loading="lazy" width="969" height="394" /></p>
+<p><em>图4｜纯 W 与多元合金中辐照级联产生的非晶态区域随时间演化。</em></p>
+<h2 id="section-4">原始摘要中文译文</h2>
+<p>现有机器学习原子间势通常要在小而快的模型与大而富有表达力的网络之间选择。本研究展示了一种中等规模的势，它能以现有低成本方法的开销，接近可迁移精度的上限。具体来说，我们用原子簇展开对含 He 的 W–Ta–Hf–Cr–V–Ti 合金建模。模型将每个多项式的径向成分学习成独立的线性变换，并使用学习得到的指数嵌入多路密度。训练集与近训练集的损失主要随模型大小变化，而独立验证集上的误差接近参数量为其十倍的领先势。利用这一新结构，我们开发了优化实现，运行速度比更大的模型快一个数量级以上，也比具有等价多项式的更小模型快很多。该势用系统枚举的小结构训练，却能泛化到点缺陷和面缺陷，还可以扩展到更复杂的化学组成。作为示范，我们在十亿原子体系中模拟辐照损伤级联，推进了数十万个时间步。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

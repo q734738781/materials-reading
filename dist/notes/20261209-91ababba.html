@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PARC 怎样用小分子的高精度能量判断竞争反应走哪条路 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">为什么用总能量训练，却用路径排序检验</a><a href="#section-3">为什么还要保留原来的 UMA</a><a href="#section-4">从小分子电子势垒，到实验里哪种产物更多</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>PARC 怎样用小分子的高精度能量判断竞争反应走哪条路</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-12-09</span><span>4 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.05372" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Xinyi Wu、Xiao Liu、Martin Head-Gordon、Lixue Cheng、Zhilong Song，<em>Fast Reaction Energetics and Pathway Ranking at Coupled-Cluster Accuracy</em>，arXiv，2026 年 12 月 3 日。<a href="https://arxiv.org/abs/2612.05372" target="_blank" rel="noopener noreferrer">原文</a> · </p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>预测竞争反应路径的动力学及选择性需要准确的相对过渡态能量，因为很小的势垒误差就可能颠倒路径顺序，使速率常数相差数个数量级。耦合簇理论可以达到所需精度，但高昂的计算成本使其难以常规用于反应网络和大型有机分子。我们提出 PARC，一种用于以耦合簇精度对路径排序的原子间势。它由预训练 UMA 模型微调而来，仅使用重新评估的 RDB7 数据集中 9,534 个小分子气相反应的 CCSD(T)-F12a 总能量。PARC 给出的正向势垒、逆向势垒和反应能在热力学上自洽，势垒和反应能的平均绝对误差分别低于 1 和 0.3 kcal/mol。对训练中排除的反应物，在势垒相差 2–5 kcal/mol 的竞争路径对中，PARC 将 97% 排序正确。预训练 UMA 与 PARC 的带符号势垒差还给出一种无需参考能量的诊断，仅凭几何结构即可识别电子结构难以描述的过渡态。尽管训练反应最多只有七个重原子，PARC 仍能迁移到 224 个外部势垒，其过渡态最多含 63 个原子。精度优于 ωB97M-V/def2-TZVPD，速度最高可快 5,900 倍。结合已有的热和溶剂校正，PARC 对实验溶液活化自由能的平均绝对误差为 1.92 kcal/mol，四种密度泛函为 2.97–4.47 kcal/mol；它预测 Diels–Alder 反应的内型产物占 81%，B3LYP 给出 51%，实验值为 79%。由此，PARC 突破了基础原子间势受密度泛函精度限制的瓶颈，使在实际分子尺度上以耦合簇精度研究反应动力学和选择性成为可行。</p>
+<h2 id="section-2">为什么用总能量训练，却用路径排序检验</h2>
+<p>同一个反应物可以越过不同的过渡态，走向不同产物。比较两条路的电子势垒时，共用的反应物能量恰好抵消，剩下的是两个过渡态之间的能量差。论文中的 C₅H₃NO 有两条路径，高精度参考势垒分别为 42.8 和 47.0 kcal/mol。两种低成本方法都把第二条排在前面。因此，一个对稳定分子能量预测很准的模型，仍可能给出相反的化学判断。</p>
+<p>作者取已有的反应物、过渡态和产物几何，给每个结构配上耦合簇方法计算的电子总能量。UMA 已经从大量密度泛函计算中学过原子环境与能量的关系，微调让它学会在同样的几何上向更高精度的能量靠近。使用时给模型三个结构，分别得到反应物、过渡态和产物能量；若产物分裂成几个片段，就分别求能量再求和。三者两两相减得到正、逆势垒与反应能，因此正向势垒减去逆向势垒恰好等于反应能。</p>
+<p><img src="../assets/20261209-91ababba/fig1.png" alt="竞争路径和未见反应物排序" loading="lazy" width="992" height="884" /></p>
+<p><em>图 1｜以同一反应物的多个过渡态构成竞争路径，比较不同势垒间距下的排序正确率。</em></p>
+<p>最直接的检验是把整个反应物及其所有通道一起留出。在五折交叉验证中，参考势垒相差 2 至不足 5 kcal/mol 时，PARC 排对 97.3% 的路径对，比预训练 UMA 高约 10 个百分点。在另一组按反应划分的 1,192 个测试反应上，正向势垒的平均绝对误差为 0.59 kcal/mol，反应能为 0.21 kcal/mol。前一个实验检验的是选路，后一个检验各个能量差本身。</p>
+<p><img src="../assets/20261209-91ababba/fig2.png" alt="势垒与反应能" loading="lazy" width="992" height="972" /></p>
+<p><em>图 2｜微调使正逆势垒和反应能同步靠近耦合簇参考值。</em></p>
+<h2 id="section-3">为什么还要保留原来的 UMA</h2>
+<p>在完全相同的几何上，用 UMA 预测的势垒减去 PARC 的预测，就知道高精度微调把这道势垒往哪个方向修正了多少。在预先按电子结构难度分组的数据中，原始 UMA 对困难组有系统性高估。因而一个较大的正差值成为线索，提示哪些过渡态值得优先进行昂贵的电子结构检查。以 2 kcal/mol 为阈值可以找回超过八成的困难反应，实际打分只需两次模型推理。</p>
+<p><img src="../assets/20261209-91ababba/fig3.png" alt="两个模型势垒差的诊断能力" loading="lazy" width="992" height="748" /></p>
+<p><em>图 3｜电子结构越难，原势预测高于微调势的情形越集中，阈值控制找回率与命中率。</em></p>
+<h2 id="section-4">从小分子电子势垒，到实验里哪种产物更多</h2>
+<p>训练集中的反应物最多含七个非氢原子。换到 224 个外部势垒，最大的过渡态有 63 个原子，PARC 与参考值的平均绝对偏差为 1.29 kcal/mol，同组比较的 ωB97M-V 为 1.40 kcal/mol。图 4 按大小分组，量化了用神经网络代替单点电子结构求解节省的时间。</p>
+<p><img src="../assets/20261209-91ababba/fig4.png" alt="外部势垒和计算时间" loading="lazy" width="992" height="850" /></p>
+<p><em>图 4｜上方列出较大反应的过渡态，下方比较不同尺寸下的误差和单点耗时。</em></p>
+<p>真正的产物比例取决于活化自由能。作者保留已发表的热校正与溶剂处理，单独替换电子势垒，观察这一步能否修正实验趋势。在环戊二烯与甲基乙烯基酮的环加成中，两种相对取向分别产生内型和外型产物。在苯中、353.15 K 下，实验测得 79% 内型。B3LYP 预测两者几乎各半；换上 PARC 的电子能量，紧凑的内型过渡态相对外型再稳定约 0.99 kcal/mol，预测便从 51.1% 移到 81.1%。一个不到 1 kcal/mol 的相对能量修正，改变了对主产物偏好的判断。</p>
+<p><img src="../assets/20261209-91ababba/fig5.png" alt="实验活化自由能、速率与选择性" loading="lazy" width="992" height="962" /></p>
+<p><em>图 5｜四种溶液反应的活化自由能比较，以及环加成的实测速率和内型产物比例。</em></p>
+<p>这也界定了它在计算流程中最直接的位置。已有一批反应物和候选过渡态几何时，可以先批量重算电子能量、比较竞争路径，再把模型分歧较大的过渡态交给更高精度计算。对于决定选择性的细微能量差，少量高精度总能量监督由此可以用在远多于训练样本的路径上。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

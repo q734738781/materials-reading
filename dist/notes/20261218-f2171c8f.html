@@ -1,0 +1,83 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BACH 如何用晶胞形状、大小和密度引导柔性有机分子的晶体结构搜索 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">一个晶胞有 336 个原子，代理模型只看七个数，为什么能帮上忙？</a><a href="#section-3">一、一次结构优化怎样影响下一次生成</a><a href="#section-4">二、真正给结构打分的势，能否分清芳香环之间的细微差别？</a><a href="#section-5">三、改动生成条件，能把搜索带到另一种堆积吗？</a><a href="#section-6">四、22 次盲搜中 21 次找到实验结构，多少次排在第一？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T1</div><h1>BACH 如何用晶胞形状、大小和密度引导柔性有机分子的晶体结构搜索</h1><div class="article-meta"><span>材料生成与逆向设计</span><span>收录 2026-12-18</span><span>10 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acs.jctc.6c01715" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Raul Flores、Mara Ibeth Campos Almazán、Nora Aydeé Sánchez-Bojorge、Linda Lucila Landeros Martínez、Juan Pedro Palomares Báez、Luz María Rodríguez Valdez，<em>Bayesian Active Crystal Hopping: Machine-Learned Potentials and Surrogate-Guided Sampling for Crystal Structure Prediction of π-Extended Organic Molecules</em>，<em>Journal of Chemical Theory and Computation</em>，2026 年 12 月 9 日。</p>
+<p><a href="https://doi.org/10.1021/acs.jctc.6c01715" target="_blank" rel="noopener noreferrer">论文 DOI</a> ·  · <a href="https://github.com/raul-flores-hub/cryal" target="_blank" rel="noopener noreferrer">CrYAL 源码</a> · <a href="https://doi.org/10.5281/zenodo.22014957" target="_blank" rel="noopener noreferrer">搜索轨迹与结构数据</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>有机分子固体的晶体结构预测（CSP）是一个颇具挑战的全局优化问题。晶格能是许多微弱非共价相互作用的总和，这些相互作用彼此平衡，使得大量候选堆积方式的能量几乎相等。在本文研究的 π 共轭扩展芳香分子中，这种平衡主要由 C–H···π 和 π–π 接触决定。对于体积大、柔性高的分子，随机演化搜索在实际计算中可能难以实施。我们在此评估机器学习原子间势作为精确、高效的 CSP 能量模型的表现。</p>
+<p>我们利用演化算法 USPEX，以苯、萘和菲为研究对象，将机器学习原子间势 MACE-OFF 与包含多体色散修正的半经验密度泛函紧束缚方法（DFTB3-3ob-MBD）进行了比较。我们在 LAMMPS 和 DFTB+ 中优化晶胞，并用非局域泛函 rVV10 重新优化这些结构，作为共同参照。在三个参照体系中，MACE-OFF24 复现的相对晶格能均更接近 rVV10 的结果，且系统偏差小于紧束缚方法。</p>
+<p>对于空穴传输材料 N,N,N′,N′-四（4-甲氧基苯基）蒽-2,6-二胺（TMPA-An），USPEX 未能找到实验结构。为解决这一问题，我们提出贝叶斯主动晶体跳跃（BACH）方法。这是一种将 MACE-OFF23 势与高斯过程代理模型结合的盲搜索，代理模型实时学习搜索空间中哪些区域在能量上更有利。BACH 预测出了 TMPA-An 的实验结构，复现其分子堆积的偏差小于 1 Å。</p>
+<p>在另外 21 种分子的 22 次盲搜索中，我们用 MACE-OFF23 和 MACE-OFF24 评分。BACH 有 21 次在至少一种模型下找到了实验结构，其中 19 次在两种模型下均找到了实验结构。对于 9,10-二苯基蒽和吩嗪，BACH 分别在一次搜索中就找到了两种晶型。这些结果表明，机器学习原子间势与贝叶斯代理模型引导的采样相结合，有望为大型、柔性的 π 共轭扩展分子晶体提供一种高效的结构预测方案。</p>
+<h2 id="section-2">一个晶胞有 336 个原子，代理模型只看七个数，为什么能帮上忙？</h2>
+<p>TMPA-An 是一种用于传输空穴的有机分子。它的蒽骨架两端连着可转动的芳香基团，分子自身有多种构象，邻居之间又能以不同角度错开。分子怎么排、芳香环隔多远，都会改变分子间的电子耦合。作者想从分子结构出发，找出实验晶体中实际出现的排列。</p>
+<p>用同一套机器学习势优化候选，演化算法 USPEX 优化了 1,009 个结构，仍未找到实验堆积。BACH 在第 152 个有效候选处就遇到了这种堆积。<strong>关键是让已经算过的晶体改变下一批晶体的生成方式。</strong> 即使七个数描述不了 336 个原子的具体排布，它们仍能告诉程序，哪些大小和形状的晶胞更容易容纳低能堆积。每个具体排列的优劣，再由读取全部原子坐标的机器学习势判断。</p>
+<h2 id="section-3">一、一次结构优化怎样影响下一次生成</h2>
+<p><img src="../assets/20261218-f2171c8f/fig01.png" alt="BACH 生成、弛豫、记录和更新流程" loading="lazy" width="992" height="913" /></p>
+<p><em>图 1｜沿左侧回路看，上一批的弛豫结果改变了下一批约一半候选的生成条件。</em></p>
+<p><strong>先给分子搭一批可能的晶胞。</strong> 作者给定每个晶胞放 4 个 TMPA-An 分子，每个分子有 84 个原子。程序 PyXtal 根据常见有机晶体在数据库中出现的频率抽取空间群，也就是规定哪些平移、旋转或反演操作可以把分子映到等价位置。再从 0.8–1.6 g/cm³ 取一个目标密度，用四个分子的质量除以密度，得到晶胞体积。对于单斜晶胞，先在 90° 到 150° 之间随机选取晶轴 a 和 c 的夹角 β。空间太紧、分子放不进去时便逐步扩胞。整个过程不输入目标晶体的实验空间群、晶胞尺寸和 β 角。</p>
+<p><strong>让初始排布松弛，得到有物理意义的训练数据。</strong> 首批生成 100 个候选，先剔除原子严重重叠的几何结构。对其余候选，预训练的 MACE-OFF23 small 根据原子位置计算能量和力，LAMMPS 在约 20–10 K 下先高压压紧、再卸压，让晶胞和分子共同调整，最后在常压下做局部能量最小化。断键或分子熔合的候选被舍弃。这样留下的每条记录都对应一种局部稳定的排布。</p>
+<p><strong>从弛豫后的结构里学出偏好。</strong> 作者取三条晶胞边长 a、b、c，三个夹角 α、β、γ 和密度 ρ，配上该结构相对于目前最低点的能量，训练一个高斯过程。它能同时估计某个区域的能量和预测的不确定性。相同晶胞里还可以转动分子、改变构象，所以能量会有散布。高斯过程允许这种散布，学习的是在哪些晶胞条件下更容易找到低能结构。每轮更新的是这个小模型，MACE 的参数保持不变。</p>
+<p>下一步用到的“期望改进量”衡量一个新位置有望把当前最低能量再降多少。模型预期能量已经很低的地方值得去，预测还有较大不确定性、因而可能明显优于当前最低点的地方也值得去。作者每轮先抽取 <strong>5 万组七维参数</strong>来计算这个量，保留得分高且彼此分开的 20 组建议。此时只计算了代理模型的预测，尚未为这 5 万组参数逐一构造晶体并运行 MACE。</p>
+<p><strong>七维建议最后只通过体积和 β 角影响生成。</strong> 空间群和体积一旦确定，几条边长和夹角之间已有约束。作者让 PyXtal 在这些约束下重新抽取其余自由度。每轮新生成约 50 个候选，约一半取建议体积上下 10% 的范围。若建议的 β 大于 92°，就在单斜空间群中生成，让 β 更常落在建议值附近。另一半继续随机生成，另从历史最低能的 20 个结构出发做小扰动，探索已有好构型的邻域。新结构各自弛豫，加入记录，再用累积数据更新高斯过程。</p>
+<p>这样做的意义在于，某个晶胞附近即使只出现过一次好结果，下一轮也可以<strong>在相近的体积和倾角里重新安排分子</strong>。搜索由此有机会找到沿用原有堆积再做局部调整时很难到达的晶型。</p>
+<h2 id="section-4">二、真正给结构打分的势，能否分清芳香环之间的细微差别？</h2>
+<p><img src="../assets/20261218-f2171c8f/fig02.png" alt="苯分子间的 C–H···π 接触" loading="lazy" width="534" height="579" /></p>
+<p><em>图 2｜苯晶体中，一个芳环边缘的氢朝向相邻芳环的 π 电子面，虚线标出接触距离。</em></p>
+<p>芳香环可以平行错开，也可以让一个环的边缘朝向另一个环的面。后一种接触反复出现时，会形成像鱼骨一样交错的排列。两种接触的能量平衡只要偏一点，算出来的分子排列就可能有明显差异。作者先用苯、萘和菲这三个较小的晶体检验能量模型，方便用更昂贵的密度泛函计算作参照。</p>
+<p><img src="../assets/20261218-f2171c8f/fig03.png" alt="菲晶体的平行错位与鱼骨夹角" loading="lazy" width="1368" height="888" /></p>
+<p><em>图 3｜左、中、右依次为实验、MACE-OFF24 和紧束缚结果。上排比较平行芳环的重叠面积，下排比较另一对近邻的鱼骨夹角。</em></p>
+<p>菲最能说明问题。图 3 中三种结构都属于 P2₁ 空间群，实际排法却不同。实验中两个平行分子错开很多，π 面投影仅重叠 <strong>6.5 Å²</strong>。MACE-OFF24 给出 6.6 Å²，DFTB3-3ob-MBD 给出 19.1 Å²，几乎把重叠面积放大到三倍。再看另一对以边对面接触的邻居，实验夹角 58.3°，两种方法分别给出 56.3° 和 77.9°。同一个空间群允许的几何变化，已经足以改写两类接触的相对分量。</p>
+<p>作者让 USPEX 分别用两种模型搜索，每种模型各取不同空间群中的最低能结构，再用同一个包含非局域色散作用的密度泛函 rVV10 重新优化。合并三个分子体系，MACE-OFF24 找到的 39 个晶型与参照相比，相对晶格能的均方根偏差为 <strong>6.1 kJ/mol</strong>，紧束缚方法找到的 47 个晶型为 <strong>23.1 kJ/mol</strong>。</p>
+<p>这会直接影响后续筛选。紧束缚方法在苯和菲上的能量排序相关性甚至更高，却系统性地把高能结构与最佳结构的差距算小了。若只把比最佳结构每摩尔分子高出 10 kJ 以内的候选送去精修，能量差被压缩就会让更多候选挤进来。选择势函数时，排序和能量间隔因此同样重要。</p>
+<h2 id="section-5">三、改动生成条件，能把搜索带到另一种堆积吗？</h2>
+<p><img src="../assets/20261218-f2171c8f/fig04.png" alt="TMPA-An 的实验堆积与演化搜索所得结构" loading="lazy" width="1749" height="889" /></p>
+<p><em>图 4｜左侧实验结构里蒽骨架呈斜向排列，右侧是 USPEX 找到的最低能结构，分子相对取向已经改变。</em></p>
+<p>对 TMPA-An，作者把搜索时的能量模型固定为 MACE-OFF23 small，并用相同的退火与最小化流程。一次晶胞优化在单张 RTX 4060 Ti 上耗时中位数约 8.8 分钟，因此搜索能否少走几百次弯路很重要。搜索结束后，各组低能候选和实验结构统一用 MACE-OFF24 medium 做静态精修，方便在同一能量标准下比较。</p>
+<table>
+<thead>
+<tr>
+<th>TMPA-An 搜索</th>
+<th style="text-align:right">论文报告的优化或保留结构数</th>
+<th style="text-align:right">最佳候选与同法优化的实验结构的能量差（kJ/mol 晶胞）</th>
+<th>命中实验堆积</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>USPEX，初代 60 个、后续每代 30 个</td>
+<td style="text-align:right">1,009</td>
+<td style="text-align:right">+78.1</td>
+<td>否</td>
+</tr>
+<tr>
+<td>USPEX，初代 100 个、后续每代 40 个</td>
+<td style="text-align:right">743</td>
+<td style="text-align:right">+77.2</td>
+<td>否</td>
+</tr>
+<tr>
+<td>BACH 关闭高斯过程引导</td>
+<td style="text-align:right">220</td>
+<td style="text-align:right">+69.6</td>
+<td>否</td>
+</tr>
+<tr>
+<td>BACH 开启高斯过程引导</td>
+<td style="text-align:right">314</td>
+<td style="text-align:right">+3.8</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+<p>最有解释力的是最后两行。关掉高斯过程后，对称性生成、密度范围、优良结构的局部扰动和停止条件都保留。第 68 个候选成为这次搜索的最佳结构，随后三轮又算了约 150 个结构，始终没有改进，搜索停在 P2₁/c 堆积。开启引导的另一次搜索在第 152 个有效候选处找到实验堆积，五轮主动学习结束时，最低能的六个候选都对应这种排列。两次独立搜索最终的最佳结构相差 <strong>65.7 kJ/mol 晶胞</strong>，折合每摩尔分子约 16.4 kJ。</p>
+<p><img src="../assets/20261218-f2171c8f/fig05.png" alt="BACH 对 TMPA-An 的衍射、晶胞和分子堆积预测" loading="lazy" width="1662" height="1200" /></p>
+<p><em>图 5｜c 中沿 b 轴看两种堆积。b 显示预测体积偏小，a 将体积统一后比较两种结构模拟得到的粉末衍射图。</em></p>
+<p>这里有个值得细看的现象。图 5 中实验结构标作 <strong>Cc</strong>，BACH 代表结构标作 <strong>C2/c</strong>，作者仍然认为找到了实验堆积。把周围分子一起叠合，两者的分子堆积均方根偏差只有 0.37 Å。静态优化得到的晶胞比室温实验体积小 6.6%，将预测晶胞缩放至实验体积后，两组模拟粉末衍射谱的峰位和强度也很接近，允许小幅峰位偏移的 de Gelder 相似度为 0.99。</p>
+<p>两个空间群的区别出在很小的<strong>反演对称性破缺</strong>。想象以分子中心为原点，把每个原子的位置从 r 变成 −r。若变换后原子仍能彼此重合，分子就有反演中心。实验晶体中的 TMPA-An 受周围分子影响，偏离这种理想构象约 0.32 Å，晶体降到具有极性的 Cc。搜索中的低温退火容易让分子回到更对称的构象，得到 C2/c。两者保留了相同的邻居排布，微小形变却改变了晶体的极性。</p>
+<p>从实验结构出发，单做静态最小化可以保留 Cc。MACE-OFF23 small 把 C2/c 算得低 4.3 kJ/mol 分子，换成 MACE-OFF24 medium，实验 Cc 反而低 1.0 kJ/mol 分子。这就引出了下一步的问题。<strong>搜索已经找到了对的分子排布，势函数能把它排在什么位置？</strong></p>
+<h2 id="section-6">四、22 次盲搜中 21 次找到实验结构，多少次排在第一？</h2>
+<p>作者另取 21 种芳香、杂芳香和醌类分子，吩嗪的两种晶型分别作为搜索目标，共 22 次。每次给定晶胞中的分子数，不给实验空间群、尺寸和密度。此时作者还修正了一个会影响搜索范围的细节。先前 TMPA-An 搜索里，三个角恰好都是直角的正交晶胞会在启动变胞退火时被 LAMMPS 拒绝。将模拟盒转成允许倾斜的表示后，正交晶胞也能正常参与搜索。这项修正已收入 <a href="https://doi.org/10.5281/zenodo.23933527" target="_blank" rel="noopener noreferrer">CrYAL 1.1.0</a>。</p>
+<p>怎样判断是否命中？作者取一个中心分子和最近的 19 个邻居，按分子间的短距离寻找对应关系。20 个分子全部匹配，且叠合后非氢原子的均方根偏差不超过 0.8 Å，才算找到了目标堆积。</p>
+<p>在两种势各自精修后，<strong>至少一种势命中实验结构的有 21 次，两种势都命中的有 19 次</strong>。若进一步要求实验结构排在能量第一位，MACE-OFF23 有 7 次，MACE-OFF24 有 11 次。唯一两种势都未命中的目标是芘，其最佳候选只能分别匹配 20 个分子中的 16 个和 15 个。</p>
+<p>9,10-二苯基蒽能把“找到”和“留下”这两步区分得最清楚。目标是 α 晶型，同一次搜索还生成了 γ 晶型。按 OFF23 的能量，γ 比 α 高 10.8 kJ/mol 分子，刚好落在 10 kJ/mol 的精修窗口外。作者把整批候选重新与实验结构比对才把它找回来。换用 OFF24，两者只差 2.6 kJ/mol 分子。吩嗪也有类似的收获，给定每晶胞 4 个分子的那次搜索，同时得到了两种已知晶型的堆积。</p>
+<p><img src="../assets/20261218-f2171c8f/fig06.png" alt="两种 MACE 势优化后基准晶胞的体积变化" loading="lazy" width="992" height="1274" /></p>
+<p><em>图 6｜从实验结构出发做静态最小化，除 TCNQ 外晶胞都收缩了。橙色的 OFF24 结果大多更接近零。</em></p>
+<p>这项工作的可借鉴之处在于，把结构搜索分出了两个可以分别改进的环节。<strong>生成候选时，低维的晶胞信息已经足以指导下一轮去哪里尝试新的分子排布。筛选晶型时，原子间势给出的几千焦能量差，又决定了哪些排布能进入精修。</strong> TMPA-An 展示了第一步怎样把搜索带到新的低能结构，二苯基蒽则说明保留搜索轨迹的价值。即使后来换了能量模型，也可以从已有的结构中重新找出当初被筛掉的晶型。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

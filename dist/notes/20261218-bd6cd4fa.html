@@ -1,0 +1,85 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MIRAP｜通用原子势如何在接近 MACE 的力误差下，把分子动力学吞吐量提高到 74 倍 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">一条轨迹里，哪些事值得每一步都算？</a><a href="#section-3">先汇总邻居，再从中读出多体几何</a><a href="#section-4">训练时有八组参数，模拟时为什么一组就够？</a><a href="#section-5">接近相同的力误差，能把模拟加快多少？</a><a href="#section-6">哪些问题值得多付几层信息传递的代价？</a><a href="#section-7">这项工作改变了怎样设计通用势</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T7</div><h1>MIRAP｜通用原子势如何在接近 MACE 的力误差下，把分子动力学吞吐量提高到 74 倍</h1><div class="article-meta"><span>采样与高性能原子模拟</span><span>收录 2026-12-18</span><span>9 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.16718" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　<em>Co-designing interatomic potentials with molecular dynamics shifts the accuracy–speed Pareto frontier</em><br />
+<strong>作者</strong>　Yongchao Wu、Xiaoya Chang、Tero Mäkinen、Amin Esfandiarpour、Tapio Ala-Nissila、Mikko Alava<br />
+<strong>来源</strong>　arXiv 预印本，2026 年 12 月 10 日　<a href="https://arxiv.org/abs/2612.16718" target="_blank" rel="noopener noreferrer">论文主页</a> ·  · <a href="https://github.com/mushroomfire/mirap" target="_blank" rel="noopener noreferrer">训练代码与 LAMMPS 实现</a> · <a href="https://github.com/mushroomfire/MIRAP_models" target="_blank" rel="noopener noreferrer">模型权重</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>在覆盖元素周期表的数据上训练的机器学习原子间势，其精度已接近量子力学计算，但计算和内存开销使模拟仍局限于相对较短的时间尺度和较小的空间尺度。人们常把这些开销视为获得高精度的必然代价。我们在这里表明，其中一部分开销源于原子间势与模拟引擎彼此独立的设计方式。我们提出 MIRAP，这是一系列与 GPU 加速分子动力学引擎协同设计的通用原子间势，将高效、节省内存的运算与对已训练模型的运行时专门化处理结合起来。在 OMat24 上训练后，MIRAP 在同一块 GPU 上的运行速度最高可达同等精度原子间势的 80 倍，并能在 128 块 GPU 上模拟超过 100 亿个原子。在多种数据集上，MIRAP 在材料发现、分子和合金方面的精度达到或超过了现有模型。我们的结果表明，模型与引擎的协同设计能够大幅提高高精度通用原子间势的计算效率和可扩展性。</p>
+<h2 id="section-2">一条轨迹里，哪些事值得每一步都算？</h2>
+<p>把等原子比的 Cr、Co、Ni 随机排进面心立方晶格，开始跑分子动力学（MD）。一个飞秒后，原子位置变了，局部配位可能变了，下一步当然得重新算力。可整块合金的三种元素各占三分之一，这个信息在整条轨迹中都没变。即使某个原子从晶内扩散到了晶界，决定总组成的三个数字依然相同。</p>
+<p>训练通用势时，前一个结构可能是合金，下一个就是氧化物，模型需要能随组成改变参数。到了这条合金轨迹上，<strong>能不能在开跑时就把通用模型化成一个适合该组成的网络，让每一步的计算集中在真正变化的局部环境上？</strong> MIRAP 把这个想法从网络权重一直贯彻到多体几何计算和显存分配。作者在同一块 GPU 上保持训练好的权重不变，仅换用配套的 MD 实现，就把四档模型的吞吐量提高到编译版 PyTorch 实现的 14–33 倍。</p>
+<h2 id="section-3">先汇总邻居，再从中读出多体几何</h2>
+<p>以合金中一个 Ni 原子为中心。只记录周围有几个 Cr、几个 Co，以及它们分别离 Ni 多远，还分不清两个近邻在 Ni 的同一侧还是相对两侧。许多高精度势会在每一对相邻原子之间传递带方向的特征，再反复组合这些特征。近邻越多、传递层数越深，每一步要计算和保存的中间量就越多。</p>
+<p>MIRAP 先把所有邻居的贡献加起来。对每个邻居，模型根据元素和距离算一组权重，再用一组称为<strong>球谐函数</strong>的方向函数描述它相对中心原子的方位。距离权重乘以方向函数，对邻居求和并按配位情况归一化，就得到邻居空间分布的一组“矩”。不同权重通道可以对不同距离、不同元素敏感。以 MIRAP-M 为例，6 Å 内的邻居参与距离统计，其中 5 Å 内的邻居还贡献方向信息。</p>
+<p>先求和为什么还能保留夹角？看最简单的一阶方向信息。把指向每个邻居的单位向量乘上权重再加起来，得到向量 <strong>v</strong>。展开 <strong>v</strong> 与自身的点积，每一对邻居都会贡献一项与它们夹角余弦成正比的量。同向就加强，反向就抵消，整体转动样品又不会改变这个结果。用两个不同通道的向量做点积，还能看出两组邻居的方向分布如何相关。图 1b 的 Gram 矩阵就把这样的两两内积排成表。</p>
+<p>作者再把多个通道压缩为少数组合，称为“探针”，用预先确定的球谐耦合规则组合出三阶、四阶相关量。这样，一旦完成邻居求和，后面要算多少个多体特征就由模型结构决定。MIRAP-S 最终用 119 个数描述局部环境。撤掉探针压缩后，特征数增至 671，MatPES 测试能量误差降低 8%，MD 速度却下降了 51%。</p>
+<p><img src="../assets/20261218-bd6cd4fa/fig01.png" alt="MIRAP 从邻居分布、矩和多体特征到原子能量的计算过程" loading="lazy" width="1730" height="1265" /></p>
+<p><em>图 1｜a、b 展示如何先汇总邻居再提取多体信息，c、d 展示信息传递和按组成合并网络的两条路径。</em></p>
+<p>S、M、L 三档直接用这些局部特征预测原子能量。<strong>XL 档多问了一层，邻居自己处在什么环境里？</strong> 每个邻居先把自己的局部环境压缩为 64 个数，中心原子再按邻居的距离和方位汇总这些数。这样即使第一圈邻居的位置相同，邻居另一侧的原子排布不同也会传回中心。精度最高的 X 档则保留四层随空间旋转而相应变化的方向特征，将更多计算用在原子间的信息传递上。</p>
+<h2 id="section-4">训练时有八组参数，模拟时为什么一组就够？</h2>
+<p>所有元素共用同一个拟合网络，中心原子的元素身份也作为输入。训练时，每个隐藏层有八套线性变换，作者称之为八个“专家”。另一个小网络只看整个结构中各元素的原子分数，给出八个混合权重 αₖ。关键在于，八套变换的输出先加权求和，随后才经过同一个非线性函数。</p>
+<p>对任意原子输入 <strong>x</strong>，这一层在非线性变换之前的计算都可以改写为</p>
+<p>$$
+\sum_k \alpha_k (\mathbf{x} W_k + b_k)
+= \mathbf{x}\left(\sum_k \alpha_k W_k\right) + \sum_k \alpha_k b_k.
+$$</p>
+<p>右边括号里的权重矩阵和最后的偏置都只依赖全局组成。对这块 CrCoNi，开跑时分别合并一次就行。每个 Ni、Cr、Co 的局部输入 <strong>x</strong> 仍然各不相同，而且随时间更新。原子能量相加，再加上近距离的屏蔽核排斥能，得到整个体系的势能。对原子坐标求负梯度得到力，MD 引擎用它推进到下一步。</p>
+<p>这个做法让训练容量和每步计算量可以分开调节。图 2a 中，去掉专家再训练，S 和 M 的能量误差分别增加 25% 和 20%，MD 却几乎没有加速。原因正是保留专家的模型在模拟时也只跑一个网络。反过来，若每层都实际做八次矩阵乘法，四档模型的速度会慢到原来的约 1/2 至 1/4。</p>
+<p><img src="../assets/20261218-bd6cd4fa/fig02.png" alt="固定计算实现改变模型，以及固定权重改变计算实现的对照" loading="lazy" width="1730" height="1288" /></p>
+<p><em>图 2｜a 固定执行方式，比较删掉不同模型部件后的误差和速度。b 固定模型权重，比较不同执行方式的耗时和显存。</em></p>
+<p>还有两类信息可以提前处理。第一类是多体特征中固定的乘法和求和次序。作者把所需的下标与系数直接编进 GPU 程序，并写出对应的求导运算。训练时仍用自动微分，模拟时直接执行这些生成好的运算。第二类是只在求某批原子的力时才需要的临时数据。整个体系的位置、邻居表和力继续保留在显存里，神经网络中间量则按约 105 万个原子一批循环使用。</p>
+<p>XL 的邻居还会跨批次、跨 GPU，因而需要保留每个原子的 64 个环境特征和相应梯度。作者选择分三遍重算局部描述符，换取更少的常驻数据。在约 200 万个原子上，XL 的吞吐量为此降低约 19%，每增加一个原子所需的显存却从 22.6 kB 降至 1.58 kB。对大体系来说，重算一部分几何特征反而让更大尺度的模拟成为可能。</p>
+<h2 id="section-5">接近相同的力误差，能把模拟加快多少？</h2>
+<p>作者用 OMat24 中约 1.01 亿个密度泛函理论计算构型训练通用势，再用约 108 万个验证构型比较预测力与参考力各分量的平均绝对误差。测速则统一使用一块 NVIDIA GH200，模拟随机 CrCoNi 合金，步长 1 fs，在能容纳的不同体系大小中取最高吞吐量。每秒推进 100 万个原子一步，记为 1 Matom·step/s。</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">力误差（meV/Å）</th>
+<th style="text-align:right">吞吐量（Matom·step/s）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MIRAP-M</td>
+<td style="text-align:right">94.81</td>
+<td style="text-align:right">29.7</td>
+</tr>
+<tr>
+<td>GRACE 单层中型</td>
+<td style="text-align:right">94.51</td>
+<td style="text-align:right">0.358</td>
+</tr>
+<tr>
+<td>MIRAP-XL</td>
+<td style="text-align:right">79.88</td>
+<td style="text-align:right">6.09</td>
+</tr>
+<tr>
+<td>MACE-OMAT-0 中型</td>
+<td style="text-align:right">80.16</td>
+<td style="text-align:right">0.0827</td>
+</tr>
+<tr>
+<td>MIRAP-X</td>
+<td style="text-align:right">51.41</td>
+<td style="text-align:right">0.0261</td>
+</tr>
+</tbody>
+</table>
+<p>摘要所说的约 <strong>80 倍</strong>，对应 M 与单层中型 GRACE 的比较。更接近常用 MACE 的是 XL，两者力误差相差仅 0.28 meV/Å，XL 的吞吐量约为 MACE-OMAT-0 的 <strong>74 倍</strong>。图 3a 中向右代表更快，向下代表误差更低。如果没有其他模型能在保持当前精度时跑得更快，这个点就处于所谓的“帕累托前沿”。MIRAP 把从局部势到单层消息传递势的多个工作点一起推向了右侧。</p>
+<p><img src="../assets/20261218-bd6cd4fa/fig03.png" alt="同一 GPU 上力误差、吞吐量和原子容量的比较，以及多 GPU 扩展" loading="lazy" width="1730" height="1361" /></p>
+<p><em>图 3｜a 中绿色虚线交点是 MACE-OMAT-0，沿水平线向右可找到 XL。b 比较单卡容量，c、d 比较增加 GPU 时的并行效率。</em></p>
+<p>图 3b 的单卡容量由显存随原子数的变化外推得到。真正把规模推到百亿原子的是图 3c 的多卡运行。作者用最快的 <strong>S 档</strong>，让每个计算芯片负责约 5530 万个原子，随着芯片增加同比扩大体系。128 块 AMD MI250X 共含 256 个计算芯片，最终模拟了 <strong>142 亿个原子</strong>。在能量守恒的设置下跑了 250 步，吞吐量达到每秒约 33.5 亿原子步，单芯片仍保留初始吞吐的 93%。</p>
+<h2 id="section-6">哪些问题值得多付几层信息传递的代价？</h2>
+<p>作者先在 MPtrj 和 sAlex 上微调 OMat24 模型，考察它们能否辨认稳定晶体、把结构弛豫到正确位置、预测热导率。Matbench Discovery 将这三项合成一个分数。XL 得到 0.849，X 达到 0.886，与 NequIP-OAM-XL 持平。X 的稳定性识别和弛豫结构已经接近最优的几种模型，主要差距留在热导率上。</p>
+<p>换成 17 条实际 MD 轨迹，评价又发生了变化。这里的综合分同时考虑振动频率分布、键角分布、压力和运行时间，时间占 20%。XL 得到 0.804，高于同类训练方案的 13 个对照模型中最高的 0.759，也高于 X 的 0.774。X 在振动谱和压力上更准，XL 则用更少的时间完成了整组轨迹。</p>
+<p><img src="../assets/20261218-bd6cd4fa/fig04.png" alt="材料发现与分子动力学、双原子势能曲线的比较" loading="lazy" width="1730" height="704" /></p>
+<p><em>图 4｜a 分解材料发现得分，b 横轴是包含耗时的 MD 综合分，纵轴是双原子势能曲线得分。</em></p>
+<p>作者还分别用分子和合金专用数据从头训练，比较这些结构选择在不同问题上的收益。分子数据 SPICE 上，从 XL 改成四层等变的 X，力误差从 19.3 降到 4.3 meV/Å，降幅明显大于在 OMat24 上的变化。把 500 个分子片段各自的一个二面角每隔 15° 固定一次，放松其他自由度，再取曲线最高点与最低点的能量差，X 的扭转势垒误差只有 0.049 kcal/mol，MACE-OFF23 大型模型为 0.24 kcal/mol。</p>
+<p>液态水给出了另一种选择。在 298 K、1 个大气压下，XL 和 X 算出的水密度分别为 1.003 和 0.997 g/cm³，实验值为 0.997 g/cm³。若关注的是这一性质，XL 已相当接近实验。用 64 个水分子测速，单卡 XL 每天能推进 52.8 ns，仍经 PyTorch 接口运行的 X 为 1.0 ns。</p>
+<p>升高温度后，多肽中共价键的大幅伸缩又显出了差别。SPICE 训练集中几乎没有明显拉长的 C–H 和 N–H 键。作者发现，用 S、M、L 计算时，把这些键从 2 Å 继续拉长到 3 Å，能量变化已经小于 0.2 eV，模型过早地失去了对拉伸的抵抗。在 1500 K 下模拟一条含 15 个丙氨酸残基的短肽，S 到 XL 都在 53 ps 内出现共价键断裂，X 与 MACE-OFF24-M 则在两次 100 ps 模拟中均保持了这些键。</p>
+<p><img src="../assets/20261218-bd6cd4fa/fig05.png" alt="在晶体、分子构象、液态水、蛋白质和合金上的验证" loading="lazy" width="1730" height="1371" /></p>
+<p><em>图 5｜b 比较分子力与扭转势垒误差，c–e 展示水和蛋白质模拟，f、g 检验合金组成迁移与材料性质。</em></p>
+<p>在含 16 种金属的 UNEP16 数据上，局部模型已经很有竞争力。作者用不带组成专家的 S 和 M 重新训练，再用八种三元到五元合金检验泛化能力，这些元素组合在训练集中从未出现。相较于原有的 UNEP-v1，M 把这八组的平均力误差从 98 降至 57 meV/Å，应力误差从 0.34 降至 0.10 GPa。进一步计算 16 种单质金属的 48 个晶面，表面能相对密度泛函理论的平均误差也从 0.086 降至 0.049 J/m²。</p>
+<h2 id="section-7">这项工作改变了怎样设计通用势</h2>
+<p>MIRAP 给出的一个可迁移思路，是在设计势函数时就分清哪些量由模型结构固定、哪些量随体系组成而定、哪些量随每一步原子运动而变。固定的几何运算可以预先编译，依赖组成的参数可以在模拟开始时合并，随坐标变化的局部环境才需要不断重算。这样，即使模型需要在训练阶段适应整个周期表，跑一条具体轨迹时也能只承担这条轨迹需要的计算。至于值得为方向信息付出多少额外成本，合金应力、分子扭转势垒和水的密度给出了不同答案。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

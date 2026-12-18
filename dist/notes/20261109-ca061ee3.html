@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DP-Learner 怎样直接更新轨道耦合，预测晶体的电子哈密顿量？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">直积保留了哪两个指标？</a><a href="#section-2">从 H⁽⁰⁾ 到自洽结果，网络怎样改写这些矩阵？</a><a href="#section-6">怎样训练，以及预测更准、更快在哪里？</a><a href="#section-10">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>DP-Learner 怎样直接更新轨道耦合，预测晶体的电子哈密顿量？</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-11-09</span><span>7 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.07695" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Shi Yin、Zujian Dai、Xinyang Pan、Lixin He。<em>Equivariant Deep Learning in Direct-Product Space for Electronic-Structure Hamiltonian Prediction</em>，arXiv:2611.07695，2026 年 11 月 5 日。<a href="https://arxiv.org/abs/2611.07695" target="_blank" rel="noopener noreferrer">论文页面</a> · </p>
+<p>想从一份晶体结构算出能带，首先要得到电子哈密顿量。在 Kohn–Sham 密度泛函理论（DFT）里，这个算符取决于电子密度。常规做法先给一个初始密度，由此构造哈密顿量，再反复求解本征态并更新密度，直到两者自洽。对于大晶胞和大量候选材料，重复求解本征问题开销很大。NextHAM 已经展示了一条捷径：用初始密度直接装配第零步哈密顿量 H⁽⁰⁾，让神经网络预测它到自洽结果之间的修正。</p>
+<p>DP-Learner 沿用这个物理起点，改变了网络里处理信息的方式。<strong>输入是轨道间的耦合矩阵，网络内部也始终处理这种矩阵。</strong> 它为矩阵直接设计了满足旋转和空间反演等变性的更新。这样既让模型能直接处理轨道耦合，也让许多原子对能以统一尺寸在 GPU 上做批量矩阵乘法。</p>
+<h2 id="section-1">直积保留了哪两个指标？</h2>
+<p>在局域原子轨道基组中，整块晶体哈密顿量可按原子对拆成小矩阵。以一对原子 a、b 为例，Hₐᵦ 的行对应 a 上的轨道，列对应 b 上的轨道。一个矩阵元素表示相应的两个基函数之间的哈密顿量耦合。若只看 a 上一组 p 轨道与 b 上一组 d 轨道，便得到一个 <strong>3 × 5</strong> 的小矩阵。论文称它为一个直积单元：每个元素由一对行列指标共同指定。完整的 Hₐᵦ 包含两原子之间所有这样的单元，也可以是同一原子内部的耦合块。</p>
+<p>常用的 SO(3) 不可约表示把同一个 p–d 单元重写成总角动量为 1、2、3 的三个分量组，大小分别为 3、5、7。每一组在旋转时只在自身内部混合，这就是不可约表示在这里的用途。<strong>两种写法都保留 15 个自由度。</strong> 差别在于这些数字按什么排列。NextHAM 用 Clebsch–Gordan 系数将轨道矩阵改写成按角动量分组的特征，经过网络后再恢复成行、列轨道；DP-Learner 全程保留 3 × 5 这样的行列关系。对包含 s、p、d、f 多种轨道的完整块，按角动量分组会出现不少大小不一的运算路径，直接保留矩阵则可用一批形状一致的矩阵来处理。</p>
+<p><img src="../assets/20261109-ca061ee3/fig01.png" alt="两种方法在网络中保留的哈密顿量表示" loading="lazy" width="1451" height="649" /></p>
+<p><em>图 1｜上方是分解到角动量分量再重建矩阵的路线，下方在输入、传播和输出中沿用轨道耦合矩阵。</em></p>
+<p>把晶体整体转动后，同一组 p 轨道之间会混合，同一组 d 轨道也会混合。正确的输出必须跟随这个基组变换，这就是<strong>等变</strong>。无自旋–轨道耦合（SOC）时，Hₐᵦ 的旋转由 a 侧轨道变换矩阵左乘、b 侧轨道变换矩阵的转置右乘。考虑 SOC 时，每个轨道再配一个两维自旋基，行列都用“轨道、自旋”的联合指标。上述 p–d 单元由 3 × 5 变为 3 × 2 × 5 × 2，既包含保持自旋的耦合，也包含翻转自旋的耦合。轨道跟随三维旋转 SO(3)，自旋按同一个空间旋转对应的 SU(2) 自旋变换混合，行列两侧使用各自的轨道–自旋变换，右侧使用共轭转置。</p>
+<h2 id="section-2">从 H⁽⁰⁾ 到自洽结果，网络怎样改写这些矩阵？</h2>
+<h3 id="section-3">先用初始密度建立有物理信息的输入</h3>
+<p>给定元素、原子位置和晶胞，作者先用初始电子密度建立第零步哈密顿量 H⁽⁰⁾。这一步已有局域轨道、电子与离子相互作用以及初始密度产生的势，可以直接装配，无需先解本征问题。网络以 8 Å 截断建立原子邻接图，把原子对的 H⁽⁰⁾ 块作为对应边的起始特征。各元素使用统一的 4s2p2d1f 槽位排布，形成 <strong>27 × 27</strong> 的实矩阵；SOC 版本的联合指标可排成 <strong>54 × 54</strong> 的复矩阵，以便批量计算。</p>
+<h3 id="section-4">用不随旋转改变的数字，控制会随旋转改变的矩阵</h3>
+<p>每层先计算每个直积单元的归一化 Frobenius 范数，即该单元各元素幅值的均方根。它概括一组耦合的强弱，在行列基随晶体一起旋转时保持不变。网络把这些强弱、原子距离和两端的环境特征一起交给标量网络，得到每个轨道单元的缩放因子、方向更新系数和邻居注意力权重。一个缩放因子作用于该单元所有分量，所以能改变耦合强弱，同时保留这些分量之间应有的旋转关系。</p>
+<p>具体方向从哪来？作者用<strong>李代数生成元</strong>把三维键方向变成能直接乘在矩阵上的算符。生成元描述绕 x、y、z 三轴转动一个很小的角度时，轨道或自旋各分量如何混合。把三套固定生成元按键方向的三个分量加权组合，就得到 a、b 两侧各自的方向算符。它们分别作用于行和列，且相邻的旋转变换在乘法内部相消，结果仍按哈密顿量块的规则变换。键方向在空间反演时反号，因此模型让两个方向算符同时作用，两个符号抵消，保留原哈密顿量所需的反演规律。</p>
+<h3 id="section-5">将邻居的轨道耦合带进当前原子对</h3>
+<p>做完方向更新后，每个原子把指向自己的邻接边矩阵按注意力权重汇总，得到代表该原子局部环境的矩阵。a 和 b 两端的环境矩阵可以分别左乘、右乘当前原子对的矩阵，也可以从两侧同时作用。这样，邻居既能改变一组轨道耦合的强弱，也能改变组内不同分量如何混合。每层把结果加入累计修正；经过 12 层，输出 ΔH，再与 H⁽⁰⁾ 相加得到预测哈密顿量。SOC 实现保留 H⁽⁰⁾ 的自旋翻转项，用同一实值修正更新两个自旋保持块的实部。</p>
+<p><img src="../assets/20261109-ca061ee3/fig02.png" alt="DP-Learner 如何用方向和邻域更新哈密顿量块" loading="lazy" width="1495" height="807" /></p>
+<p><em>图 2｜上方处理随旋转变化的矩阵，下方根据距离和耦合强度计算更新权重，最终将修正加回 H⁽⁰⁾。</em></p>
+<h2 id="section-6">怎样训练，以及预测更准、更快在哪里？</h2>
+<h3 id="section-7">数据同时给出起点、自洽目标和求能带所需的信息</h3>
+<p>作者从 Materials Project 选取 <strong>113,800 个周期晶体</strong>，覆盖 <strong>68 种元素</strong>，单个晶胞含 1–169 个原子，得到 MP-HAM-110K。用 ABACUS 的局域数值原子轨道和 PBE 计算，保存 H⁽⁰⁾、自洽 H、轨道重叠矩阵 S 及用于倒空间训练的本征态信息。这套数据不显式计算 SOC。含 SOC 的模型在已有 Materials-HAM-SOC 数据上单独训练和比较。</p>
+<p>训练既比较实空间中对应的轨道耦合，也将预测矩阵变换到倒空间，在 DFT 本征态基中比较低能、高能子空间及它们之间的耦合。后者把矩阵学习和最终用途接起来：本来互不耦合的两组本征态若被预测误差混到一起，能带也会受到影响。推理时则从 H⁽⁰⁾ 预测完整实空间矩阵，再与重叠矩阵一起求解倒空间的广义本征问题，得到可与 DFT 对照的能带。</p>
+<h3 id="section-8">两个基准上，同一输入得到更小的误差和更短的推理时间</h3>
+<p>在局域非正交基组里，给 H 加上常数倍的 S，会让所有本征能量平移同一个常数。作者用 <strong>Gauge MAE</strong> 比较预测矩阵，即先消除每个结构任意选择的能量零点，再算矩阵元素的平均绝对误差。NextHAM 和 DP-Learner 使用相同的 H⁽⁰⁾ 预处理。表中的时间从网络阶段输入开始，含前向计算、格式转换和结果保存；显存以每个完整预测器的 PyTorch 峰值保留量计，NextHAM 的四个距离分模型分布在四张 A800 上，DP-Learner 用一张 A800。</p>
+<table>
+<thead>
+<tr>
+<th>测试集</th>
+<th style="text-align:right">Gauge MAE，NextHAM → DP-Learner</th>
+<th style="text-align:right">每结构网络阶段用时</th>
+<th style="text-align:right">峰值保留显存</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Materials-HAM-SOC</td>
+<td style="text-align:right">1.417 → 0.841 meV</td>
+<td style="text-align:right">3.014 → 0.269 s</td>
+<td style="text-align:right">20.398 → 0.989 GiB</td>
+</tr>
+<tr>
+<td>MP-HAM-110K</td>
+<td style="text-align:right">2.394 → 1.595 meV</td>
+<td style="text-align:right">2.032 → 0.203 s</td>
+<td style="text-align:right">6.135 → 0.531 GiB</td>
+</tr>
+</tbody>
+</table>
+<p>含 SOC 的测试误差下降 <strong>40.6%</strong>，网络阶段加快 <strong>11.2 倍</strong>，峰值保留显存减少 <strong>95.2%</strong>。在更大的非 SOC 数据上，误差也下降 <strong>33.4%</strong>，网络阶段加快约 <strong>10 倍</strong>。统一尺寸的耦合矩阵让模型将许多小型、按角动量分组的操作改为批量矩阵运算，并省去输入与输出两端的表示转换。</p>
+<h3 id="section-9">改善最后落到了能带</h3>
+<p>以含 SOC 测试集中的 ZnS 为例，DP-Learner 预测的能带更贴近 DFT，尤其是带隙附近。对于 MP-HAM-110K 的三个实例，直接用 H⁽⁰⁾ 计算时，多条能带偏离自洽 DFT；加上网络预测的修正后，它们更贴近参考值。矩阵元素误差下降因此对应到实用的电子结构输出。</p>
+<p><img src="../assets/20261109-ca061ee3/fig03.png" alt="ZnS 的 DFT、NextHAM 与 DP-Learner 能带对比" loading="lazy" width="1498" height="479" /></p>
+<p><em>图 3｜ZnS 的能带以费米能级为零，红线为自洽 DFT，蓝色虚线为两种网络的预测。</em></p>
+<p><img src="../assets/20261109-ca061ee3/fig07.png" alt="三个非 SOC 晶体使用初始或预测哈密顿量得到的能带" loading="lazy" width="1390" height="1279" /></p>
+<p><em>图 7｜三个 MP-HAM-110K 晶体的能带，中央为直接使用 H⁽⁰⁾ 的结果，右侧为加上网络修正的结果。</em></p>
+<p>这项工作的贡献是把需要预测的量、网络里的特征、GPU 上执行的运算统一到同一种表示。对电子结构学习而言，这给出了从初始轨道耦合直接更新到自洽轨道耦合的一条路线；配合带本征态标注的大规模晶体数据，可以在许多材料上训练并比较这类模型，再由预测的哈密顿量计算能带。</p>
+<h2 id="section-10">原始摘要完整中文翻译</h2>
+<p>深度学习为高效预测电子结构哈密顿量提供了一条有前景的途径，可支持对大量材料开展高通量筛选。然而，大多数已有等变架构在不可约球张量的直和空间中传播特征，而目标哈密顿量在局域轨道与自旋基中自然表示为直积空间中的算符块。这种表示不匹配将连续的哈密顿量块拆散，使轨道间耦合难以直接操作，并把特征组织成不规则的角动量分量，需要多次变换，也不利于高效的硬件执行和内存管理。</p>
+<p>为解决表示不匹配和计算瓶颈，我们提出 DP-Learner，一种直接在直积空间中对类哈密顿量算符块执行消息传递的等变学习框架。在理论上，我们提出了基于李代数生成元的方向嵌入，以及使用不变权重的左右乘积和缩并。这些运算保持对 SO(3)、SU(2) 和空间反演的等变性，无需显式进行 Clebsch–Gordan 分解或逆向重建。在方法上，我们将这一原理实现为 Transformer 架构。类哈密顿量的特征矩阵或张量通过直积空间中的等变算符演化，非线性不变量则控制矩阵单元的结构化门控、方向传播、注意力和包含环境信息的上下文相互作用。</p>
+<p>我们还构建了大规模哈密顿量数据集 MP-HAM-110K，包含覆盖 68 种元素的超过 11 万种材料结构，同时提供哈密顿量和波函数数据。在 MP-HAM-110K 和 Materials-HAM-SOC 上的实验表明，与当前先进方法相比，DP-Learner 显著改善了哈密顿量预测精度和推理效率，预测误差最多降低 40.6%，神经网络推理最快加速 11.2 倍，GPU 峰值显存用量最多减少 95.2%。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

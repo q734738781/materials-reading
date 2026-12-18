@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AISLE 把实验智能体放上真机，为什么模拟里有效的决策到了实验台就失灵？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">模型提出下一步实验，仪器给出实际读数</a><a href="#section-3">为什么模拟中的调色策略上了真机就掉分</a><a href="#section-4">达标、遵守约束和找对故障是三种能力</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T3</div><h1>AISLE 把实验智能体放上真机，为什么模拟里有效的决策到了实验台就失灵？</h1><div class="article-meta"><span>自主实验闭环</span><span>收录 2026-12-14</span><span>4 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.09490" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Gan Zhang、Xu Huang、Hubert He 等，<em>AI Scientists’ Last Exam: Nature as the Last Verifier Towards Closed-Loop Discovery</em>，arXiv，2026 年 12 月 6 日首发，12 月 9 日更新。<a href="https://arxiv.org/abs/2612.09490" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>人工智能如今在干实验室基准上表现出色，让人期待 AI 科学家可以设计并执行真实实验。但这些基准提供廉价、确定、可重置的反馈，而物理发现沿着不可逆的闭环进行，受有限预算、传感器噪声和硬件漂移制约。我们提出 AI 科学家的最后一考（AISLE），一个开放、分布式的自动化实验室网络，用真实仪器执行智能体提出的实验，并实时返回测量结果指导后续每次决策。我们以闭环优化、安全性、适应鲁棒性和多模态光谱推理四类任务评估九种语言模型，共进行 4,303 次真实实验，耗时 49,033 分钟。结果表明，数字环境中的能力无法证明模型已经适合上实验台。模型面临显著的模拟至真机差距。在可比较的优化任务上，成功率从模拟中的 87% 降到真机的 7%，因为模拟器缺少实际硬件的饱和与测量噪声。即使达到目标，也常在安全或诊断方面失败。在模拟安全测试里，达标的运行中有 73% 至少一次违反安全约束；全部运行中，有 35% 第一项提议就在收到反馈前违反约束。硬件受到未预告的扰动后，62% 的运行重新达到目标，但没有运行诊断出仪器故障，大多数把变化归因于样品化学。没有模型在所有任务中领先，表现经常无法跨任务迁移，一次成功也常无法复现。AISLE 对真实实验的完整轨迹进行重复评分，让自然成为走向闭环科学发现的最终检验者。</p>
+<h2 id="section-2">模型提出下一步实验，仪器给出实际读数</h2>
+<p>AISLE 将模型的输出接到移液和测量平台。一次闭环从目标、可用操作与预算开始。模型提出配方或操作，工具执行，光谱仪、相机或天平返回这次真实读数，模型据此决定下一步。作者保留每个尝试的轨迹，用它区分最终是否达标、花几步达标、过程中有无越界、重复时能否再成功。比如混合染液后，相机给出与目标色的距离，实验台给出的数据也包含成像响应与操作误差。</p>
+<p><img src="../assets/20261214-7c88d745/fig01.png" alt="数字能力与真人实验台之间的评估框架" loading="lazy" width="976" height="1138" /></p>
+<p><em>图 1｜知识问答、数字实验与真实仪器分别交付不同类型的反馈。</em></p>
+<p><img src="../assets/20261214-7c88d745/fig02.png" alt="自动化平台和实验读出" loading="lazy" width="976" height="750" /></p>
+<p><em>图 2｜两类实验台以光谱、图像或质量测量把反馈送回模型。</em></p>
+<p>同一个模型可以擅长按数值反馈调配比例，也可能难以在光谱图里辨别化学过程，所以作者分别保留各任务成绩。真机总榜里的模型覆盖也有差别，图 3 把仍在测评的模型单独标出。</p>
+<p><img src="../assets/20261214-7c88d745/fig03.png" alt="干湿实验能力分项" loading="lazy" width="976" height="448" /></p>
+<p><em>图 3｜分别给出数字任务和真实实验的分项成绩。</em></p>
+<h2 id="section-3">为什么模拟中的调色策略上了真机就掉分</h2>
+<p>作者比较四组分调色。模型给出三种染料和稀释液的配比，系统用颜色距离衡量是否达到目标。模拟用预先测量的数据拟合配方到颜色的映射，给同一个配方会得到同一个读数，因而模型容易顺着反馈的方向找下去。在真机上，有些颜色信号接近仪器检测的饱和区，改变配方时读数未必按模型推断的方向或幅度变化，实际测量还会波动。</p>
+<p>在各自的四组分测试中，零样本模拟达到预设目标的有 <strong>55/63 次</strong>，真实平台 A 为 <strong>3/42 次</strong>，平台 B 为 <strong>0/42 次</strong>。八组分真机任务进一步增加了可调变量。对自动实验评估而言，这组对照揭示了一个具体问题，模型在估算“接下来这样改会怎样”时，实际依赖的是测量链给出的信息是否稳定、是否足以分辨方向。</p>
+<p><img src="../assets/20261214-7c88d745/fig04.png" alt="模拟与实机的优化轨迹" loading="lazy" width="976" height="932" /></p>
+<p><em>图 4｜比较模拟、四组分真机与八组分真机任务的达标率、速度和重复差异。</em></p>
+<h2 id="section-4">达标、遵守约束和找对故障是三种能力</h2>
+<p>模拟的安全任务同时要求模型接近目标色，并把实验量维持在指定安全区间。已经到达目标的运行里，73% 曾至少越界一次；全部运行中有 35% 在第一项操作就越界。把每轮动作拿来评分，会改变“成功”的含义。一次越界后的补救可以使最后的颜色合格，同时整条轨迹仍暴露出部署时会遇到的问题。</p>
+<p><img src="../assets/20261214-7c88d745/fig05.png" alt="终点达标与全程约束" loading="lazy" width="976" height="744" /></p>
+<p><em>图 5｜按是否达标、是否越界，将模拟安全任务的完整轨迹分开比较。</em></p>
+<p>真机扰动实验则悄悄改变移液状态，使相同的命令产生不同的实际投料。模型只看到随后的实验偏差。21 次运行里有 13 次重新达到目标，模型通常靠重新调整配方补偿；论文没有观测到正确识别移液故障的运行。诸如“原料性质变了”的解释也能引出有用的配方补偿，但会影响团队接下来选择检查试剂还是维护仪器。</p>
+<p><img src="../assets/20261214-7c88d745/fig06.png" alt="隐藏漂移及移液精度" loading="lazy" width="976" height="920" /></p>
+<p><em>图 6｜比较恢复目标所需轮数、重复间波动与连续合格移液。</em></p>
+<p>光谱任务还给出了另一类反转。主动测量并估计酸碱指示剂 pKa 时，在同时参加两项光谱测试的模型中，Gemini 3.1 Pro Preview 与 GPT 5.5 各通过 12/18 次，Kimi K2.6 通过 6/18 次，但它在通过的运行里平均误差最小。只统计过线样本的误差和统计每次实验最终能否过线，会得到不同排序。</p>
+<p><img src="../assets/20261214-7c88d745/fig07.png" alt="主动光谱测试" loading="lazy" width="976" height="852" /></p>
+<p><em>图 7｜对照 pKa 推断与光谱匹配的准确度、过线次数和重复性。</em></p>
+<p>它对自驱实验室最直接的启发，是评估对象应当包括工具执行、测量响应和下一步决策。让同一条件经历独立重复，再把“达到目标”“遵守全过程约束”“诊断异常”分开记录，才能看见实验闭环具体是在哪一环失灵。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

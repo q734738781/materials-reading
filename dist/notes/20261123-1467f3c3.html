@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MatSKRAFT 如何把论文表格变成可查询的材料数据库 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">真正难的是把数值归到正确样品</a><a href="#section-2">同一张表，性质和成分分别怎么抽？</a><a href="#section-3">训练标签如何扩到少见性质？</a><a href="#section-4">三组结果怎么读？</a><a href="#section-5">数据库怎样用在研究里？</a><a href="#section-6">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T1</div><h1>MatSKRAFT 如何把论文表格变成可查询的材料数据库</h1><div class="article-meta"><span>材料生成与逆向设计</span><span>收录 2026-11-23</span><span>5 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s41524-026-02359-5" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Kausik Hira、Mohd Zaki、Mausam、N. M. Anoop Krishnan，npj Computational Materials，2026。<a href="https://doi.org/10.1038/s41524-026-02359-5" target="_blank" rel="noopener noreferrer">论文</a> · <a href="https://doi.org/10.1038/s41524-026-02359-5">本地 PDF</a> · <a href="https://github.com/M3RG-IITD/MatSKRAFT" target="_blank" rel="noopener noreferrer">代码</a> · <a href="https://zenodo.org/records/20684754" target="_blank" rel="noopener noreferrer">数据</a></p>
+<h2 id="section-1">真正难的是把数值归到正确样品</h2>
+<p>一篇玻璃论文可能在表 1 中用 A1、A2 区分样品，逐列报告各氧化物的 mol%，再在表 2 中报告同批样品的玻璃转变温度和热膨胀系数。要把它写入数据库，程序既要理解表头和单位，又要把表 2 的测量值接到表 1 的正确配方。表一旦转置，或者同一个符号在不同文章里指代不同性质，按固定列号或关键词抽取就容易出错。</p>
+<p>MatSKRAFT 从 ScienceDirect 论文的全文 XML 提取表格和表题，以图神经网络识别表格结构，再用领域规则判别物性、整理单位，最后把样品配方和性质配对。论文编号、表号和行列坐标随记录一起保留，可以回查原始出处。</p>
+<p><img src="../assets/20261123-1467f3c3/fig01.png" alt="完整流程" loading="lazy" width="1049" height="1056" /></p>
+<p><em>图 1｜从 XML、训练标签生成，到两路抽取、表内外配对和数据库应用。</em></p>
+<h2 id="section-2">同一张表，性质和成分分别怎么抽？</h2>
+<p><strong>性质走一张表格图。</strong> 节点包括单元格、代表整行或整列的汇总节点，以及表题。同行同列的单元格互通，单元格把信息传给所属行列，表题也向行列补充语境。MatSciBERT 先把文本编码成向量，图注意力网络再按邻接关系合并信息，判断哪一行或列是性质、哪一行或列是样品编号。这样，表格转置后仍可用同一个模型。</p>
+<p>训练时的结构约束是软惩罚。比如，同一张表通常沿一个方向排列性质和样品编号，编号也应当有较高的唯一性。推理之后另有领域规则处理数值和单位。例如，热膨胀系数的单元格可能只写 2.5，数量级在表头的 <code>×10⁻⁶ K⁻¹</code> 中，程序要把两部分拼回一个测量值。硬度则要保留 Vickers、Knoop、Rockwell 或 Shore 量表。遇到含义模糊的 <code>n</code>，范围、波长和表题可以帮助区分折射率与其他性质。</p>
+<p><strong>成分按信息分布走不同路线。</strong> 作者扩展了 DiSCoMaT。完整化学式写在单格时（SCC），使用专门模型定位完整成分。各组分分散在多个单元格时（MCC），模型必须定位组分名称和比例，再组装成完整配方。表中只给部分信息时（PI），还需要借助文章语境补齐。作者扩展了化合物词表和 at%、wt%、mol% 的识别，并把单位搜索扩展到文章的结果和讨论。</p>
+<p><strong>最后才配对。</strong> 同一张表先推断样品横排还是竖排，再按共享列或共享行配对。分在两张表时，程序在同一篇文章内用 A1 之类的材料标识匹配。其中 73% 的配对来自表内，27% 来自跨表。只抽取性质表会丢掉后一条重要的数据来源。</p>
+<h2 id="section-3">训练标签如何扩到少见性质？</h2>
+<p>作者先把 INTERGLAD 已整理的配方和性质与原文表格对齐，以已有数据自动生成初始标签。这叫远程监督。对齐允许一致的单位变换，例如摄氏温度与开尔文之间的转换，并要求一条行列轴上有足够多的匹配，降低偶然撞数的影响。</p>
+<p>参考库覆盖不了所有性质，因此再用领域规则补标，同时结合单位、数值范围和表题。对于断裂韧性等低频性质，作者借用经常共同出现的性质作为上下文，把稀有性质列加入相应表格，并根据原列分布补足数值。性质训练实例从 805 增至 2,162，再到 3,561。合成值用于训练抽取器，评测使用专家单独标注的表。</p>
+<h2 id="section-4">三组结果怎么读？</h2>
+<p><img src="../assets/20261123-1467f3c3/fig02.png" alt="抽取效果与模型对照" loading="lazy" width="1258" height="382" /></p>
+<p><em>图 2｜性质和成分抽取的总体 F1，以及 18 种性质的分项比较。</em></p>
+<table>
+<thead>
+<tr>
+<th>评测对象</th>
+<th style="text-align:right">MatSKRAFT F1</th>
+<th>论文中的对应比较</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>性质抽取</td>
+<td style="text-align:right">89.33%</td>
+<td>最强 LLM 对照为 85.65%</td>
+</tr>
+<tr>
+<td>成分抽取</td>
+<td style="text-align:right">71.35%</td>
+<td>最强 LLM 对照为 64.51%</td>
+</tr>
+<tr>
+<td>完整成分—性质配对</td>
+<td style="text-align:right">68.97%</td>
+<td>精确率 79.04%，召回率 60.90%</td>
+</tr>
+</tbody>
+</table>
+<p>F1 综合精确率和召回率。对建库来说，第三行直接反映最终记录的质量，因为整条记录要求成分、性质和归属一起对。成分完全写在单格时 F1 为 78.62%，分散在多格时为 75.99%，只有部分信息的表降至 52.82%，召回率为 38.93%。具体性质上也有差异。MatSKRAFT 在多量表硬度抽取上达到 87.34%，而在折射率一项上，GPT-5.4 达到 98.11%，高于 MatSKRAFT 的 85.71%。</p>
+<p><img src="../assets/20261123-1467f3c3/fig03.png" alt="抽取数据的元素和性质覆盖" loading="lazy" width="1192" height="475" /></p>
+<p><em>图 3｜知识库中的元素出现频率和 18 种性质的记录分布。</em></p>
+<p><img src="../assets/20261123-1467f3c3/fig04.png" alt="三个数据库的性质分布" loading="lazy" width="1228" height="568" /></p>
+<p><em>图 4｜MatSKRAFT、INTERGLAD 与 SciGlass 的性质取值分布。</em></p>
+<p>作者用一台 32 GB V100 在 11.23 小时内处理 66,267 张表，来自逾 45,500 篇文章。摘要报告抽取速度是所比较语言模型的 6–496 倍。公开原始数据有 509,281 条记录，其中约 104,000 种成分未收录在 INTERGLAD 和 SciGlass 两个对照库。这里的增量是原本散落在文献中的成分进入了可检索范围。作者还发布了性质统一单位的版本，以及进一步将成分换算为 mol% 的版本。</p>
+<h2 id="section-5">数据库怎样用在研究里？</h2>
+<p><img src="../assets/20261123-1467f3c3/fig05.png" alt="多性质选材案例" loading="lazy" width="1206" height="658" /></p>
+<p><em>图 5｜按性质组合观察材料家族，并用阈值筛选满足多项条件的候选。</em></p>
+<p>例如，作者从有相关测量记录的候选中，用折射率 ≥1.8、密度 ≤4 g/cm³、玻璃转变温度 ≥750 K 三项条件筛出 69 个光学材料候选。另一个查询同时要求高硬度、高断裂韧性和适中的泊松比，从 251 个候选中筛出 29 个。筛选用的是文献中已报告的测量记录，可以根据来源回到实验条件和具体配方。</p>
+<p><img src="../assets/20261123-1467f3c3/fig06.png" alt="材料应用研究趋势" loading="lazy" width="842" height="550" /></p>
+<p><em>图 6｜通过论文摘要识别应用领域后，统计 1999–2022 年相关论文数的变化。</em></p>
+<p>如果手上已有一批 LLM 抽取结果，最可复用的是它的入库设计。给每个数值保留原始单元格与单位，把性质识别、单位归一、样品匹配分开，再用人工标注的小样本分别评估字段和最终配对。这样能判断该加强单位规则、样品对齐，还是应回到正文补取表中缺少的成分。这个建议是从 MatSKRAFT 的流程和分项评测推得。</p>
+<h2 id="section-6">原始摘要完整中文翻译</h2>
+<p>科学进展越来越依赖对海量文献中的知识进行综合，但多数实验数据仍留在难以系统抽取和分析的半结构化格式中。本文提出 MatSKRAFT，一个能够以前所未有的规模，从表格数据中自动抽取并整合材料科学知识的计算框架。</p>
+<p>该方法将表格转换为图表示，并用受约束驱动的图神经网络处理，将科学原则直接纳入模型架构。MatSKRAFT 整体优于同期前沿大语言模型，性质抽取和成分抽取的 F1 分别达到 89.33 和 71.35，处理速度约为最快对照的 6 倍、最慢对照的 496 倍，且硬件需求适中。</p>
+<p>通过处理超过 45,500 篇论文中的 66,267 张表，作者构建了包含 509,281 条记录的数据库。其中约有 104,000 种成分扩展了主要现有数据库的覆盖范围。该方法揭示了以往容易被忽略、具有独特性质组合的材料，并支持以数据发现成分—性质关系，而这类关系是材料与科学发现的基础。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

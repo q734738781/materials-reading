@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TD-FEP 怎样用一个生成模型，连续计算一段温度范围的自由能？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">从简单随机数到目标体系，温度怎样进入计算？</a><a href="#section-5">为什么还要对广义功做指数平均？</a><a href="#section-6">三项验证怎样连接生成、自由能和热力学量？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T7</div><h1>TD-FEP 怎样用一个生成模型，连续计算一段温度范围的自由能？</h1><div class="article-meta"><span>采样与高性能原子模拟</span><span>收录 2026-12-04</span><span>6 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.28810" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Yaowen Zhang、Chen Chen、Wanyu Lin、Shuo-Hui Li、Ding Pan。<em>Learning free energy across a differentiable temperature range by deep generative modeling</em>，arXiv:2611.28810，2026 年 11 月。<a href="https://arxiv.org/abs/2611.28810" target="_blank" rel="noopener noreferrer">论文页面</a> ·  · <a href="https://github.com/phyzyw/TD-FEP1" target="_blank" rel="noopener noreferrer">代码</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>自由能支配物理、化学和生物转化的方向性、稳定性及其对温度的敏感性。传统自由能计算方法，如热力学积分和自由能微扰，常常需要在各个温度分别进行，并受限于大量热力学状态采样的高昂成本。本文提出学习式温度可微自由能微扰（TD-FEP），一种深度生成框架，通过无需预先采样数据、基于能量的优化，学习参考体系与目标体系之间依赖温度的可逆映射。由此，TD-FEP 将连续温度范围内的单次前向状态生成和自由能计算统一起来。我们在广泛的应用中验证了 TD-FEP，包括孤立分子、周期材料和化学反应。</p>
+<p>自由能包含整个平衡分布的信息。要得到某个分子或固体在不同温度的自由能，常规计算通常要在多个温度分别采样，再估计相应的积分。生成模型可以把简单随机数变成近似平衡构型，但如果每个温度都要重新训练，温度扫描仍然很费力。</p>
+<p>TD-FEP 的核心进展是<strong>把温度作为生成映射的连续条件，让同一个体系的一套模型同时生成多个温度的构型，并给出可对温度求导的自由能估计</strong>。作者进一步用自由能微扰的指数平均修正映射误差，将“生成分布学得有多好”和“最终自由能如何估计”接起来。分子、周期石墨烯和水煤气变换反应分别展示了这条流程怎样落到实际热力学量上。</p>
+<h2 id="section-2">从简单随机数到目标体系，温度怎样进入计算？</h2>
+<h3 id="section-3">从可求自由能的参考体系出发</h3>
+<p>参考体系 A 被设计成容易独立采样、自由能可以解析计算的体系，例如各坐标互不耦合的均匀分布。目标体系 B 则给出一个可计算的势能函数，例如分子力场或石墨烯的原子间势。给定一个温度，目标是生成符合该势能下 Boltzmann 分布的构型。</p>
+<p>模型接收参考构型 x 和逆温度 β = 1/(kᵦT)，输出目标构型 Mᵦ(x)。这里的 M 是正规化流，即由一系列可逆变换组成的生成网络。可逆性让程序知道每一个输出对应哪个输入，也能算出变换对局部体积的放大或压缩。这个体积变化由 Jacobian 行列式描述，决定从参考概率密度变成目标概率密度时怎样校正。</p>
+<p>例如，网络将一片很大的参考坐标区域压到某个低能盆地，输出在那里出现的概率便提高。仅看输出势能会鼓励模型不断压缩到最低点，而 Jacobian 记录了压缩带来的概率与熵变化，使训练能够同时考虑低能和分布宽度。</p>
+<p><img src="../assets/20261204-63ecf886/fig01.png" alt="温度条件映射与自由能计算流程" loading="lazy" width="1319" height="916" /></p>
+<p><em>图 1｜简单参考体系经依赖温度的可逆映射生成目标构型，能量与 Jacobian 共同决定自由能差。</em></p>
+<h3 id="section-4">用能量训练，无需先准备目标平衡轨迹</h3>
+<p>对一份参考样本，作者定义广义功 W。它由目标构型的势能减去参考能量，再减去 kᵦT 乘以 Jacobian 绝对行列式的对数。前两项对应能量变化，最后一项补上映射引起的构型体积变化。</p>
+<p>训练时，在给定逆温度区间内连续抽取 β，同时从参考体系抽取构型。网络生成目标构型后计算其能量和 Jacobian，再通过梯度更新网络，使区间平均的 βW 尽量小。目标势能函数在这里提供训练信号，模型逐渐学会不同温度下应该怎样安排构型的分布。训练后的使用方式也很直接，指定温度、独立抽取参考样本，一次前向映射便得到相应构型。</p>
+<h2 id="section-5">为什么还要对广义功做指数平均？</h2>
+<p>直接计算平均功 ⟨W⟩，给出的是自由能差的一个上界。两者之间的差距正好与生成分布和目标 Boltzmann 分布之间的 KL 散度对应。KL 散度在这里衡量两份概率分布有多不一样；映射学得越准，这个平均功上界越接近真实自由能差。</p>
+<p>TD-FEP 最终使用另一种估计，先对每个样本计算 exp(−βW)，取平均，再取对数并乘以 −1/β：</p>
+<p><strong>ΔF = −kᵦT ln⟨exp(−W/kᵦT)⟩。</strong></p>
+<p>这是带可逆映射的自由能微扰恒等式。参考体系的自由能 Fₐ 已知，因此将 ΔF 加到 Fₐ 上，就得到目标体系的自由能估计。好的映射把参考样本放到目标分布的重要区域，并使 W 的波动变小，从而帮助有限样本下的指数平均。</p>
+<p>作者先用两个已知自由能差为 −4 的二维三势阱体系展示这个区别。当映射还不够好时，直接平均功停留在高于 −4 的值，指数平均的 TD-FEP 已更接近 −4；换用表达能力更好的映射并充分训练后，两种估计都收敛到 −4。这个对照解释了为何同一组生成构型，采用不同自由能估计会有不同结果。</p>
+<p><img src="../assets/20261204-63ecf886/fig02.png" alt="平均功上界和指数平均的对照" loading="lazy" width="1319" height="1134" /></p>
+<p><em>图 2｜二维三势阱的已知自由能差为 −4，映射较弱时两种估计不同，映射充分训练后共同收敛。</em></p>
+<p>自由能估计在温度上连续可微，还能把热力学关系直接接到模型上。论文具体计算了 <strong>∂(βF)/∂β</strong>，得到目标体系的平均势能，并与相应经典体系的能量均分趋势比较。温度因此既控制生成，也成为从自由能提取能量信息的求导变量。</p>
+<h2 id="section-6">三项验证怎样连接生成、自由能和热力学量？</h2>
+<h3 id="section-7">环氧乙烷让分子内部构型随温度连续变化</h3>
+<p>环氧乙烷 C₂H₄O 有 7 个原子。作者固定一个碳在原点，让第二个碳处于 x 轴、氧处于 xz 平面，以移除整体平移和转动，剩下 15 个内部构型自由度。目标势能由 GROMOS 54A7 力场给出。</p>
+<p>在图示约 300–1,200 K 区间内，平均功与 TD-FEP 的构型自由能曲线接近，两者求导得到的平均势能也接近，并符合能量均分趋势。这个例子验证了温度条件映射能覆盖一个实际分子在一段温度范围内的内部构型分布，同时将自由能及其温度导数接起来。</p>
+<p><img src="../assets/20261204-63ecf886/fig03.png" alt="环氧乙烷的连续温度自由能与平均势能" loading="lazy" width="1319" height="633" /></p>
+<p><em>图 3｜左侧比较两种自由能估计，右侧比较由温度求导得到的平均势能。</em></p>
+<h3 id="section-8">周期固相的验证是平衡晶格附近的石墨烯热振动</h3>
+<p>材料例子采用 <strong>64 个碳原子的石墨烯矩形周期晶胞</strong>，势能由 Tersoff 势描述。作者固定一个碳原子以移除整体平移，其余原子各自在以自身平衡位置为中心、体积为 1.0 Å³ 的小立方区域内变化。生成模型处理的是这套受约束的固相构型空间。</p>
+<p>作者用 LAMMPS 的 Frenkel–Ladd 方法作独立参照。该方法从自由能解析已知的 Einstein 晶体出发，将各原子束缚在参考位置附近，再通过与真实体系之间的积分得到自由能。比较中，两种方法采用相同的平移约束。</p>
+<p>在约 <strong>200–1,000 K</strong> 的结果中，TD-FEP 构型自由能与 Frenkel–Ladd 参考吻合。低温时直接平均功也接近参考，升温后平均功出现轻微偏离，TD-FEP 仍维持与参考的吻合。由连续自由能求导得到的平均势能随温度上升，同样符合经典能量均分的趋势。</p>
+<p><img src="../assets/20261204-63ecf886/fig04.png" alt="周期石墨烯的自由能与 Frenkel–Ladd 参照" loading="lazy" width="1319" height="642" /></p>
+<p><em>图 4｜64 原子石墨烯的构型自由能及平均势能，绿色菱形为独立 Frenkel–Ladd 计算。</em></p>
+<p>这个验证把温度条件生成推进到<strong>具有周期边界的固相自由能计算</strong>。真实计算对象是给定晶胞、固定参考晶格附近的原子热位移，结果说明同一个温度条件模型可以给出这一固相在连续温度区间的构型自由能。作者据此提出，未来可与更适合大尺度材料的生成架构结合。</p>
+<h3 id="section-9">水煤气变换把构型自由能与其它分子贡献拼接起来</h3>
+<p>最后一项验证考察稀气体极限下的 CO + H₂O ⇌ CO₂ + H₂。作者把反应 Helmholtz 自由能变化分成电子能、平动、转动和构型四部分。该反应保持理想气体分子总数不变，因此在文中采用的条件下，PΔV 项消失，自由能分析集中到 ΔF。</p>
+<p>其中，H₂O 和 CO₂ 的构型自由能用 TD-FEP 计算，简单双原子分子 CO 和 H₂ 通过数值积分处理。分子势能采用 GROMOS 54A7。电子能差另由 PySCF 的 DFT 计算给出，为 −55.72 kJ/mol，再加上平动和转动贡献，得到图 5 的反应自由能曲线。</p>
+<p>图中约 300 K 时正向 ΔF 为负，随着温度升高逐渐上升，在约 <strong>900 K</strong> 穿过零，之后正向反应的热力学驱动力转为不利。这个例子说明，生成模型得到的构型自由能可以接入分子反应的完整自由能收支，而不同物理贡献仍由各自适用的方法计算。</p>
+<p><img src="../assets/20261204-63ecf886/fig05.png" alt="水煤气变换反应的构型项和总自由能变化" loading="lazy" width="1319" height="647" /></p>
+<p><em>图 5｜左侧是各物种的构型自由能，右侧是合并电子能、平动、转动与构型项后的反应 ΔF。</em></p>
+<p>TD-FEP 将三个环节合到同一条连续计算链上——参考样本通过温度条件映射生成构型，能量与体积变换因子给出自由能差，再对温度求导提取平均势能。它对采样方法的推进，是让同一体系的一套能量训练模型覆盖整段温度，并以指数平均改善有限映射精度下的自由能估计。分子内部运动、周期固相的晶格热振动以及分子反应的自由能组装分别展示了这条链的用途。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

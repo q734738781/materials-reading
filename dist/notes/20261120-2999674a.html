@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从 8 nm 颗粒到电位下的产物分支：Cu–Pd 电催化的跨尺度机器学习流程 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">为什么只算几块晶面不够？</a><a href="#section-2">第一段：用专用势生成颗粒的形貌和偏析</a><a href="#section-3">第二段：在给定电位下，表面实际被什么占据？</a><a href="#section-4">第三段：把局部吸附能变成颗粒上的产物分布</a><a href="#section-5">这篇文章怎样实现尺度连接？</a><a href="#section-6">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>从 8 nm 颗粒到电位下的产物分支：Cu–Pd 电催化的跨尺度机器学习流程</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-11-20</span><span>6 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acscatal.6c06348" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>Predicting CO₂ Reduction Selectivity on Large-Scale Cu–Pd Nanoparticles via a Multi-Scale Machine Learning Framework</strong><br />
+Wooseok Lee、Dong Hyeon Mok、Hyun Dong Jung、Hyun-Seok Cho、Seoin Back，ACS Catalysis，2026。<br />
+<a href="https://doi.org/10.1021/acscatal.6c06348" target="_blank" rel="noopener noreferrer">DOI：10.1021/acscatal.6c06348</a> · </p>
+<h2 id="section-1">为什么只算几块晶面不够？</h2>
+<p>Cu–Pd 合金的 CO₂ 电还原选择性同时取决于组成、颗粒表面结构和电位。一个真实纳米颗粒上，晶面、棱边、角点的配位环境各不相同；表面元素比例也可能偏离整体组成。施加电位以后，H、CO 和 OH 等吸附物还会占据不同位点，改变剩余位点的反应环境。</p>
+<p>因此，从干净平板上计算几个吸附能，到预测工作颗粒的产物选择性，中间缺少两段连接：真实颗粒提供什么位点，以及这些位点在指定电位下被什么覆盖。本文用两个分工不同的机器学习势，把颗粒形貌、显式吸附层和逐位点的反应分支串在一起。</p>
+<p><img src="../assets/20261120-2999674a/fig01.png" alt="整体跨尺度流程" loading="lazy" width="712" height="718" /></p>
+<p><em>图1：先生成颗粒结构，再构建电位相关吸附层，最后把位点反应分支映射到整个颗粒。</em></p>
+<h2 id="section-2">第一段：用专用势生成颗粒的形貌和偏析</h2>
+<p>作者先针对 Cu、Cu₃Pd、CuPd、CuPd₃ 和 Pd 构建 DFT 数据，涵盖体相、不同晶面的平板、带附加原子的表面和从颗粒截出的团簇。通过加热、熔化、冷却采样不同原子环境，再从头训练 SevenNet。这个势在这里负责的是金属颗粒的能量与力，从而把结构演化模拟扩展到约 8,000–20,000 个原子的 8 nm 颗粒。</p>
+<p>每个颗粒从基于表面能的 Wulff 形状出发。Wulff 构造根据各晶面的表面能确定理想平衡外形；随后进行熔化—退火，让原子重新排列。模拟将合金加热至 1850 K，纯 Cu 使用 1500 K，再以每次 50 K 的幅度冷却至 300 K，并在每个温度平台弛豫，总时间约 1.5–2 ns。</p>
+<p>得到的结构体现出系统性的组成效应：Pd 越多，内部面心立方有序比例越高，表面更倾向于形成明确的晶面；富 Cu 颗粒则更粗糙，低配位位点较多。同时，Pd 倾向富集在外表面，Cu 更偏向次表层。这些变化会同时改变后续吸附位点的数量和化学组成。</p>
+<p>作者用独立的 2 nm 颗粒轨迹检验专用势，涵盖五种组成、熔融、冷却和室温阶段，共 7500 个构型。能量和力的 RMSE 分别约为 6.81 meV/atom 和 0.12 eV/Å；颗粒的结晶、表面配位和偏析趋势还与已有实验观察比较。</p>
+<p><img src="../assets/20261120-2999674a/fig02.png" alt="颗粒结构与专用势结果" loading="lazy" width="1030" height="656" /></p>
+<p><em>图2：势能与力的比较，以及不同组成颗粒的晶体结构、表面配位数和元素偏析。</em></p>
+<h2 id="section-3">第二段：在给定电位下，表面实际被什么占据？</h2>
+<p>形貌确定后，作者识别暴露于真空的表面原子，并针对每个位点截取半径 8 Å 的局部团簇。这一步把完整颗粒上的许多局部环境，变成能批量计算吸附的较小任务。</p>
+<p>吸附计算使用另一个模型：预训练的 UMA-s-1p1 及其适用于吸附物—金属表面的 OC20 任务设置，直接预测 CO*、H*、OH* 的吸附能。星号表示物种吸附在表面。每种吸附物从顶位、桥位和空位等初始位置弛豫，选取结合最强的结果。作者选取 200 个有代表性的局部结构做参考 DFT，三种吸附能的 MAE 分别约为 0.07、0.04 和 0.05 eV。</p>
+<p>随后将吸附能转成自由能，并用<strong>计算氢电极</strong>处理电位：把质子和电子对的化学势与氢气参考联系起来，随电位调整涉及电子转移的反应自由能。由此逐位点判断吸附物是否能够保留。</p>
+<p>这个判断有顺序。先考察 H* 和 OH*，若脱附需要增加自由能，就把对应物种保留；两者都满足时选取更稳定的一种。剩下的位点再检查 CO*：只有 CO 路径可达、CO* 相对析氢分支能够积累，而且后续质子化为 CHO* 仍不利时，才归为 CO 覆盖。最终得到每个电位下裸露、H、OH 和 CO 的覆盖分布。</p>
+<p>作者接着把这些覆盖数量落实成真实坐标：每轮插入一批吸附物，排除原子重叠，依次做几何弛豫和 300 K 动力学平衡，让吸附物寻找局部位置。这个阶段固定金属骨架，放松和热运动作用于吸附层；平衡过程中脱附的物种从最终覆盖数量中剔除。于是，下一步得到的是带有显式邻近吸附物的颗粒，而非仅给裸表面乘一个覆盖率。</p>
+<p><img src="../assets/20261120-2999674a/fig03.png" alt="电位和组成怎样改变覆盖" loading="lazy" width="1030" height="856" /></p>
+<p><em>图3：各组成的覆盖率随电位变化；下方展示颗粒表面从 H 覆盖转向 CO 覆盖的原子图像。</em></p>
+<p>覆盖变化的主要发现是两类颗粒走向不同。富 Cu 颗粒在较宽电位区间保留大量裸露位点：初始 OH 覆盖随负移电位消退，而 CO 结合较弱，不易形成严重堵塞。加入少量 Pd 后，Cu₃Pd 会出现暂时的 CO 积累；更负电位下，CO 向 CHO 的转化变得有利。</p>
+<p>富 Pd 的颗粒则从高 H 覆盖，经过 H/CO 混合覆盖，转向明显的 CO 覆盖。约 −0.4 V（相对于 RHE）后，CO 覆盖达到约 0.7 ML，与 Pd(111) 上接近饱和的覆盖相当。ML 是单层覆盖的计量单位。这些结果把实验上观察到的富氢表面与 CO 堵塞趋势转化成具体的颗粒表面图景。</p>
+<h2 id="section-4">第三段：把局部吸附能变成颗粒上的产物分布</h2>
+<p>在形成吸附层后的颗粒上，作者重新计算可用位点的 CO、H 和 OH 吸附能。邻近吸附物已经进入模型输入，因此最终描述符包含了覆盖环境的影响。</p>
+<p>接下来用已有 DFT 标度关系，把这三个吸附描述符与其他中间体的自由能联系起来，再通过八项热力学条件判定反应分支。例如，CO₂ 是先走向 HCOO* 还是 COOH*，反应位点更倾向生成 H* 还是含碳中间体，CO* 会脱附还是进一步质子化为 CHO*。每个位点因而得到甲酸盐、CO、H₂ 或进一步还原产物 C₁₊ 的类别。</p>
+<p>图中的选择性来自这些逐位点类别的统计，并把结果重新涂到颗粒表面；它表达的是热力学分支判据下各类位点的分布。这里 C₁₊ 标记的是进入 CO 进一步还原的路径，具体判据是 CO<em>→CHO</em> 的可达性。</p>
+<p><img src="../assets/20261120-2999674a/fig04.png" alt="组成—电位选择性图" loading="lazy" width="1030" height="984" /></p>
+<p><em>图4：不同组成和电位下的产物分支比例，以及这些分支在完整颗粒表面的空间分布。</em></p>
+<p>预测得到三项连贯的变化。纯 Cu 在低过电位主要落入 HCOO* 分支，对应甲酸盐；电位很负时，析氢分支逐渐占据优势。Cu₃Pd 的吸附能分布处在两种含碳路径之间，在 −0.6 至 −0.8 V 出现能够继续质子化 CO 的位点，因此得到明显的 C₁₊ 分支。继续增加 Pd，则 CO 路径占优，随后在更强还原条件下与析氢竞争。这与已有 Cu–Pd 实验中 Pd 增多抑制烃产物、提高 CO 选择性的趋势相联系。</p>
+<h2 id="section-5">这篇文章怎样实现尺度连接？</h2>
+<p>它连接了“整颗粒结构—局部吸附环境—颗粒产物分布”三个层级。专用 SevenNet 使万原子尺度的形貌演化可计算；预训练 UMA 把颗粒上大量不等价位点的吸附能变成可批量评估的数据；电位相关覆盖和反应分支规则则把这些局部数据汇总为组成—电位图。</p>
+<p>其研究价值在于把真实形貌和吸附覆盖放进同一个选择性分析流程：改变组成既会改变颗粒结构和表面偏析，也会改变吸附层，最终共同改变能参与各条路径的位点集合。对后续催化研究，这提供了一套可以分别替换结构模型、吸附模型和路径判据的计算组织方式。</p>
+<h2 id="section-6">原始摘要完整中文翻译</h2>
+<p>传统的电催化剂计算评估方法长期受限于对简化平板模型及裸表面吸附能的依赖，无法捕捉真实纳米颗粒的结构复杂性，以及工作条件下覆盖电极表面的吸附物。为弥合这一差距，我们提出一种跨尺度计算框架，将机器学习势驱动的分子动力学模拟、电位相关表面覆盖的显式构建，以及活性位的高通量评估结合起来。</p>
+<p>将该框架用于 Cu–Pd 合金上的 CO₂ 还原反应时，我们利用从头训练的 SevenNet 机器学习势生成了真实的 8 nm 纳米颗粒形貌，并使用无需针对该体系训练的通用机器学习势，确定了所有表面位点上关键中间体 CO*、H* 和 OH* 的覆盖状态与结合能。</p>
+<p>考虑覆盖的评估揭示，在组成—电位空间中，产物选择性发生系统性转变：从富 Cu 纳米颗粒上的甲酸盐生成，转向富 Pd 颗粒上的 CO 生成及与之竞争的析氢反应。值得注意的是，在中等过电位下，Cu₃Pd 合金出现了可辨识的 C₁₊ 产物分支，体现出少量 Pd 掺入的促进作用。</p>
+<p>这项工作建立了一种方法，连接了原子尺度预测与工作纳米催化剂在结构和电化学方面的复杂性，为更准确地通过计算发现电催化剂铺平了道路。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

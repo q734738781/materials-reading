@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一台显微镜怎样根据刚拍到的图像修改下一步实验 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">从一句实验意图，到能随观察结果调整的动作</a><a href="#section-3">为什么把计划和控制分开？</a><a href="#section-4">哪些地方和哪些时刻值得加密采样？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T3</div><h1>一台显微镜怎样根据刚拍到的图像修改下一步实验</h1><div class="article-meta"><span>自主实验闭环</span><span>收录 2026-12-11</span><span>5 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s41592-026-03312-6" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Gang Huang、Zhengyang Zhang、Songlin Zhuang 等，<em>Embodied intelligence enables agentic automation in microscopy</em>，<em>Nature Methods</em>，2026 年 12 月 9 日。<a href="https://doi.org/10.1038/s41592-026-03312-6" target="_blank" rel="noopener noreferrer">论文</a> ·  · <a href="https://github.com/ICS-MR/Embodied-Intelligence-Enables-Agentic-Exploration-in-Microscopy" target="_blank" rel="noopener noreferrer">代码与数据</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>显微成像重塑了我们对生命的认识，但其基本操作方式仍相当静态。现有仪器通常被设计成被动的数据采集器，执行预先定义的指令。这种被动观察方式限制了仪器对不确定任务和动态生物过程的适应能力。为解决这一问题，我们提出具身智能显微镜系统，将显微镜建模为用于科学探索的半自主机器人。该系统把通用人工智能模型的推理能力接入显微镜硬件控制与数据采集流程，旨在让科学意图、物理感知和行动形成闭环。它能为多步骤任务生成具有泛化能力的动作序列，探索新的时空实验情境以识别目标区域，并优化成像参数。这项工作朝全自主科学仪器迈出一步，在这一框架内，机器智能能够灵活构建科学发现流程，并能超越仅执行预设数据采集任务的用途。</p>
+<h2 id="section-2">从一句实验意图，到能随观察结果调整的动作</h2>
+<p>“找到类器官，给它拍一组高倍荧光图”给出了目标，也留下了一连串需要现场决定的事。样品在哪儿、该用哪个物镜和荧光通道、切换物镜后是否需要重新对焦、要扫多深，都得从图像和仪器状态得到答案。EIMS 的主要进展，是把这些决定与仪器动作连起来。它先根据自然语言组织实验，再在执行中利用刚获得的图像和位置反馈修正后续步骤，也可为即将出现的短暂事件临时改变采样节奏。</p>
+<p><img src="../assets/20261211-3f78f155/fig01.png" alt="高层计划与低层物理执行" loading="lazy" width="966" height="782" /></p>
+<p><em>图 1｜高层规划把用户目标拆成子任务，低层用硬件、图像处理和分析工具落实，再把仪器反馈接回流程。</em></p>
+<p>一次执行由三类输入共同驱动：用户对话、当前视野、物镜倍率和载物台坐标等设备状态。高层语言模型据此规划子任务，例如先低倍定位目标，再切换高倍、调焦和拍照。低层执行时把子任务写成对仪器接口和图像工具的调用，并用新图像和新状态更新后续动作。作者把这套接口称为机器本体感知协议（MPP）。每个模块有可读取的状态、可调用函数、用法示例和跨工具协作示例。它给模型的知识包括单个组件怎样操作、哪些步骤要连起来做。比如切换物镜会改变视野，接下来的载物台定位和 Z 轴扫描要沿用更新后的尺度与位置。</p>
+<p>如用户只说“高倍荧光”，高层模型可以为同一指令产生多套完整计划，再逐对检查实验含义是否一致。系统用明确指令上的计划分歧设定阈值；超过阈值时，它找出候选计划在哪些步骤分叉，并就物镜、荧光通道等缺失信息向实验者澄清。阈值来自校准数据，执行时用的是具体计划之间的分歧。</p>
+<h2 id="section-3">为什么把计划和控制分开？</h2>
+<p>在组织切片、二维细胞和三维类器官的综合任务中，首次执行成功率为 <strong>94.83%</strong>，修改部分高层计划后达到 <strong>100%</strong>。对于需要把已知操作组合为陌生流程的泛化任务，EIMS 平均成功率为 <strong>94.18%</strong>。论文还把高层规划单独接到常规函数调用方案上，成功率提高 <strong>3.9 倍</strong>，完整系统在此基础上仍取得约三倍的成功率。这组对照把增益拆成了两部分：长任务受益于提前组织步骤，涉及多个仪器组件的执行还需要供模型调用的协作协议。在明确指令上，跨计划检查使不必要的追问率由对照的 <strong>63.16% 降至 17.54%</strong>。</p>
+<p><img src="../assets/20261211-3f78f155/fig02.png" alt="显微任务基准与澄清效果" loading="lazy" width="966" height="833" /></p>
+<p><em>图 2｜比较操作用时、不同类型陌生任务的成功率，以及判断是否需要向实验者追问的表现。</em></p>
+<p>在扩展硬件的实验中，系统先从显微图像找出类器官，再用载物台粗定位，用机械微操作器细定位，并协调泵完成吸取和释放。结果接回下一次定位，于是能将分散的类器官移到指定微孔。另一个例子是局部光漂白，系统将图像中的目标区域转换成激光坐标；用户追加“减弱漂白”后，系统降低激光点密度，漂白强度下降 <strong>46.27%</strong>。</p>
+<p><img src="../assets/20261211-3f78f155/fig03.png" alt="跨硬件显微操纵" loading="lazy" width="966" height="460" /></p>
+<p><em>图 3｜激光局部处理与类器官搬运展示显微图像、载物台、机械手和泵怎样协作。</em></p>
+<p>哪种低层控制最合适，也取决于动作。论文比较了语言模型调用专用工具、视觉语言模型直接判断图像，以及从图像连续输出动作的视觉语言动作模型。专用工具在常规对焦和亮度调整上精度较高，视觉语言模型在更换样品类型时更稳。遇到用探针推 L 形小块这类有摩擦和流体阻力、物体会边滑边转的动作，连续视觉控制能按即时运动修正输出，位置精度约为语言模型点到点控制方案的 <strong>2.4 倍</strong>。</p>
+<p><img src="../assets/20261211-3f78f155/fig04.png" alt="执行模型随任务变化的对照" loading="lazy" width="966" height="1155" /></p>
+<p><em>图 4｜比较专用工具、视觉判断和端到端控制在对焦、样品定位及微操纵中的表现。</em></p>
+<h2 id="section-4">哪些地方和哪些时刻值得加密采样？</h2>
+<p>空间上，类器官零散分布在水凝胶中。EIMS 先低倍扫整个孔，定位有类器官的区域，再过去采集多层荧光图。以这种方式获得一孔目标样品的图像，报告的采集用时为 <strong>44.47 分钟</strong>、数据量 <strong>26.73 GB</strong>，并接近覆盖所有目标。长时成像中，它还根据图像判断离焦、样品漂移和曝光异常，再通过硬件纠正。在论文构造的多种样品和干扰条件中，检测和补偿成功率超过 <strong>88.64%</strong>。</p>
+<p><img src="../assets/20261211-3f78f155/fig05.png" alt="成像质量补偿与空间稀疏采集" loading="lazy" width="966" height="926" /></p>
+<p><em>图 5｜发现图像质量异常后回调仪器，并用全局低倍扫描引导局部高倍层扫。</em></p>
+<p>时间上，最直观的是连续观察紫杉醇对细胞分裂的影响。系统在三个孔的 27 个视野观察 10 小时，平时每 <strong>12 分钟</strong>拍摄一次，检测到预示有丝分裂的形态变化后，把相应区域临时切换到每 <strong>3 分钟</strong>一次，把采样集中在短暂的分裂过程。相对于非自适应方案，论文报告累积光毒性降至约一半，有效信息捕获率提高到 <strong>3.2 倍以上</strong>，还记录到单个细胞分裂产生三个或四个子细胞的短暂事件。成像数据进一步显示，药物浓度升高时异常分裂比例增加，正常完成分裂的细胞所需时间也延长。</p>
+<p><img src="../assets/20261211-3f78f155/fig06.png" alt="事件触发采集与药物效应" loading="lazy" width="966" height="545" /></p>
+<p><em>图 6｜对有丝分裂事件临时加密采样，并量化不同药物浓度下的分裂频率、持续时间与异常比例。</em></p>
+<p>这套系统真正改变的是实验决策发生的时机。研究者给出要观察的现象，设备先采集足以定位目标的信号，再用现场反馈决定后续该去哪里、何时加快采样、怎样联动其他器件。对本来就稀疏、转瞬即逝或容易因漂移漏拍的现象，这种采集方式直接改变最后拿到的信息。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SEE 如何从百原子的非晶样本学会生成千原子的无序网络 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">为什么不能直接把小盒子平铺成大盒子</a><a href="#section-3">从一张元素清单得到整盒原子坐标</a><a href="#section-7">同一种配方有很多种正确排列，怎样检验外推</a><a href="#section-10">大盒子多提供了什么信息</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T1</div><h1>SEE 如何从百原子的非晶样本学会生成千原子的无序网络</h1><div class="article-meta"><span>材料生成与逆向设计</span><span>收录 2026-12-14</span><span>8 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.06801" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Anyi Li、Jiacheng Cen、Ning Lin、Xingyu Wang、Junyi Yue、Jianwen Liang、Wenbing Huang，<em>SEE: Size-Extrapolative Efficient Geometric Model for Structure Prediction of Amorphous Materials</em>，arXiv 预印本，2026 年 12 月 4 日。<a href="https://arxiv.org/abs/2612.06801" target="_blank" rel="noopener noreferrer">论文主页</a> ·  · <a href="https://github.com/GLAD-RUC/SEE" target="_blank" rel="noopener noreferrer">代码</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>生成模型利用晶体的周期性，借助重复的晶胞紧凑地表示晶体结构，从而改变了晶体结构预测的方式。非晶材料缺乏这种周期性，必须显式表示大规模原子构型。这使得尺寸外推，即从小体系中学习可迁移的结构规律并将其推广到大得多的体系，成为非晶结构生成建模的核心挑战。</p>
+<p>我们提出了 SEE，这是一种建立在统一局域性原则之上的生成模型。其分层几何架构将两种机制结合起来，一种是根据截断距离传递消息，捕捉反复出现的局部结构单元，另一种是通过稀疏的虚拟节点进行全局注意力计算，实现长程信息传递。这两个部分都在固定的物理长度尺度上工作，使模型能够在不同体系尺寸下保留可迁移的结构规律，同时维持计算效率。为使学习目标与这一原则一致，我们引入按元素分别进行的局部最优传输配对，将原子匹配限制在化学上相容的局部邻域内。</p>
+<p>由于相同组成的非晶材料可以具有多种有效构型，我们构建了专门的基准，采用分布指标在系综层面评估结构保真度。大量实验表明，在外推到大尺寸体系时，SEE 在结构保真度以及与参考能量和力分布的一致性上均优于多种基线方法，同时大幅加快了推理速度。随着体系增大，这些优势愈发明显。我们的代码已在 <a href="https://github.com/GLAD-RUC/SEE" target="_blank" rel="noopener noreferrer">GitHub</a> 公开。</p>
+<h2 id="section-2">为什么不能直接把小盒子平铺成大盒子</h2>
+<p>假设手上有一个约 100 个原子的非晶固态电解质模型，想把模拟盒沿三个方向各扩大一倍。把原来的坐标平铺八份，最近邻的键长、配位数都能原样保留。但沿任一方向走过一个小盒子的长度，就会再次遇到一模一样的离子位置、空隙和网络拐弯。想借大盒子观察的那部分无序，恰好被复制操作抹掉了。重新对大体系做一次熔融和淬火，又要承担大量分子动力学计算。</p>
+<p>SEE 抓住了这里可以重复的部分。<strong>一个硅原子怎样被氧包围，这类局部规律可以在不同尺寸的盒子里反复使用。不同位置的配位单元怎样连成一整片网络，则交给模型在大盒子里重新生成。</strong> 作者在以百原子构型为主的数据上训练，把生成规模推到约 2,000 个原子，考察原子间距、配位和离子环境的统计规律还能保留多少。</p>
+<p><img src="../assets/20261214-f618f642/fig01.png" alt="从小盒子里的局部配位单元到大体系" loading="lazy" width="1036" height="708" /></p>
+<p><em>图 1｜两种尺寸中可以反复出现相似的配位多面体，整片网络的排列各不相同。</em></p>
+<h2 id="section-3">从一张元素清单得到整盒原子坐标</h2>
+<h3 id="section-4">先确定大盒子该有多大</h3>
+<p>图 2 给出的输入是 Li₁₆V₈Si₄P₈O₄₈，共 84 个原子。元素清单包含两种信息。各元素所占的比例与材料倾向于怎样堆积有关，原子总数则决定要容纳多少物质。作者先把各元素数目除以总数 N，把比例送入一个小神经网络，让它预测经尺寸归一化的三条盒矢量，再把每条矢量乘以 N 的立方根。</p>
+<p>这样，把上面每种元素的数量都乘以 8，网络看到的比例完全相同，输出的盒子每条边恰好变为原来的 2 倍，体积增至 8 倍，原子数密度保持不变。<strong>这一步直接规定了密度怎样随体系放大，模型只需从数据学习不同组成各自适合的空间尺度。</strong> 盒子使用周期边界来模拟块体，盒内的 672 个原子各有独立的位置。</p>
+<p><img src="../assets/20261214-f618f642/fig02.png" alt="SEE 预测模拟盒并连续更新随机原子坐标" loading="lazy" width="2088" height="912" /></p>
+<p><em>图 2｜a 给出组成和模拟盒，b 展示随机坐标演化为无序网络，c 展开每次更新坐标时的信息传递。</em></p>
+<h3 id="section-5">每一步，原子怎样知道该往哪里走</h3>
+<p>模型把指定数目的各类原子随机撒进盒子。给定当前坐标、元素和生成进度，它为每个原子输出一个三维向量，表示下一小步应该向哪边移动、移动多快。把这个向量乘以步长加到坐标上，再用新坐标预测下一步。整个过程中，盒子和元素清单固定，逐步改变的是原子位置以及随之变化的邻居关系。</p>
+<p>这就是文中的<strong>流匹配</strong>。这里的时间从 0 到 1 表示从随机点云到目标结构的生成进度。训练时用已知构型教网络怎样移动坐标，生成时只要换一套随机初始位置，同一种组成就可以产生另一套排列。这个过程中无需给出熔体的降温曲线，也无需逐步求原子受力。</p>
+<p>每次决定移动方向时，网络需要同时看近邻和远处的排列。对近邻，每个原子收集 <strong>8 Å</strong> 内原子的元素、距离和方向信息。对更远的区域，作者在盒中按约 <strong>5 Å</strong> 的间距布置一组虚拟节点。虚拟节点是存储周围原子信息的空间网格点。每个原子联系包围它的八个网格顶点，按相对位置分配权重，靠近的顶点分到更多信息。</p>
+<p>各网格点再通过注意力机制交换信息。一个区域需要参考哪些其他区域，取决于两地的局部结构、相对方向和实际距离。下一层再把汇总的结果传回原子。这样，远程交流只发生在数目较少的网格点之间。盒子增大时，模型增加网格点的数量，保留每个点所代表的物理尺度，小盒子里学到的局部规则就能继续使用。</p>
+<h3 id="section-6">训练时，48 个随机放置的氧应该分别去哪里</h3>
+<p>以图 2 中的 84 个原子为例。随机点云里有 48 个氧，参考构型里也有 48 个氧。交换两个氧的编号，结构完全相同，网络要学的移动路线却可能大变。若按文件顺序配对，原本已靠近某个氧位点的原子可能被要求横跨整个盒子。</p>
+<p><img src="../assets/20261214-f618f642/fig03.png" alt="同一批点采用三种规则配对" loading="lazy" width="1036" height="420" /></p>
+<p><em>图 3｜下方红点是随机起点，上方绿点是参考位置。由左向右分别按任意次序、全局最优传输和局部最优传输配对。</em></p>
+<p>最优传输在这里就是给同种元素的两组点找一一对应关系，让所有移动距离的平方和尽量小。这个总和小，仍可能有少数原子要走得特别远。SEE 优先考虑周期边界下相距 <strong>6 Å</strong> 以内的同种元素，再从起点和终点两个方向各补入最近的八个候选，以照顾附近同类原子很少的情况。其余配对附加很大的有限代价，保证局部位置实在分配不开时仍能找到完整解。</p>
+<p>这套配对给训练提供了每个原子的目标移动方向。模型同时学习盒矢量和坐标移动速度。到了实际生成时，已经没有参考构型参与配对，网络用学来的速度场把随机点云逐步变成新结构。</p>
+<h2 id="section-7">同一种配方有很多种正确排列，怎样检验外推</h2>
+<p>作者用第一性原理非晶结构库 AINC 做尺寸外推。熔融组有 4,853 个在 5,000 K 下获得的结构。淬火组从其中取 220 种母体，各自淬火至四个温度，得到 880 个结构。两组分别训练。淬火组按母体划分，留出的 20 种母体共 80 个测试条件，每个条件、每个尺寸生成一个构型。</p>
+<p><img src="../assets/20261214-f618f642/fig04.png" alt="三套数据中的原子数分布" loading="lazy" width="1040" height="612" /></p>
+<p><em>图 4｜AINC 熔融组和淬火组的原子数都集中在 100 附近，硅氧数据集覆盖的尺寸更分散。</em></p>
+<p>作者把不同尺寸的输出同相应组成的<strong>原始小盒测试集</strong>比较。先看径向分布函数 g(r)，它描述从一个原子出发，在不同距离处找到其他原子的概率相对于均匀分布有多大。把所有元素混在一起算 g(r)，可能掩盖某种元素的配位错误，因而还要看两项统计量。其一是 Si、P 等骨架中心周围的近邻阴离子数，其二是每个阳离子到最近阴离子的距离。三项都用 Wasserstein 距离衡量两组分布的差异。可以把一条分布想象成一排高低不同的沙堆，要把它搬成另一种形状，所需搬动的沙子越少、距离越短，两条分布就越接近。</p>
+<table>
+<thead>
+<tr>
+<th>AINC 淬火组</th>
+<th style="text-align:right">训练尺寸附近</th>
+<th style="text-align:right">约 600 原子</th>
+<th style="text-align:right">约 1,000 原子</th>
+<th style="text-align:right">约 2,000 原子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SEE 的 g(r) 分布距离</td>
+<td style="text-align:right">0.0278</td>
+<td style="text-align:right">0.0288</td>
+<td style="text-align:right">0.0266</td>
+<td style="text-align:right">0.0288</td>
+</tr>
+<tr>
+<td>MatterGen 的 g(r) 分布距离</td>
+<td style="text-align:right">0.0100</td>
+<td style="text-align:right">0.4108</td>
+<td style="text-align:right">0.3409</td>
+<td style="text-align:right">显存不足</td>
+</tr>
+<tr>
+<td>去掉盒长立方根缩放的 SEE</td>
+<td style="text-align:right">0.0254</td>
+<td style="text-align:right">0.4427</td>
+<td style="text-align:right">0.5126</td>
+<td style="text-align:right">0.5424</td>
+</tr>
+</tbody>
+</table>
+<p>在淬火组的小尺寸测试中，MatterGen 更准。放大到约 1,000 个原子，SEE 在熔融和淬火两组的三项结构指标上都更接近参考分布。表中最能解释原因的是最后一行。去掉盒长随原子数立方根变化的规则，小尺寸测试甚至略有改善，到了 2,000 个原子误差却升到完整模型的约 19 倍。相比之下，同一尺寸去掉虚拟节点、把局部配对换成全局配对，距离分别升至 0.0408 和 0.0359。<strong>决定外推能否成立的第一步，是放大盒子时保持正确的密度关系。</strong> 在这个基础上，区域间的信息交流和局部配对进一步改善了结构。</p>
+<p><img src="../assets/20261214-f618f642/fig05.png" alt="尺寸外推的误差和耗时以及硅氧网络的键角与环" loading="lazy" width="2104" height="1140" /></p>
+<p><em>图 5｜a 中蓝色星号是 SEE，越靠左下表示用时越短、分布越接近参考。b 中灰虚线是硅氧体系的参考分布，深蓝线是 SEE。</em></p>
+<h3 id="section-8">几何相似的构型，能量和力也接近吗</h3>
+<p>作者直接拿生成的坐标和参考坐标，用同一个固定的机器学习势 MatterSim 做单点计算，保留结构刚生成时的原貌。每个结构得到两个量，即平均每原子能量和所有原子受力大小的平均值，再分别比较这两个量在整组样本中的分布。这样，某些过近接触造成的异常排斥也会反映到评价中。</p>
+<p>在约 1,000 个原子的熔融组，SEE 和 MatterGen 的能量分布距离分别为 <strong>0.150 和 0.287 eV/原子</strong>，平均力大小的分布距离为 <strong>0.314 和 0.776 eV/Å</strong>。淬火组的变化更有意思。小尺寸时 MatterGen 在这两项上都明显占优，到了约 1,000 个原子，SEE 以 1.017 对 1.182 eV/原子、4.068 对 4.383 eV/Å 取得较小的分布距离。优势随体系放大才显现出来。</p>
+<h3 id="section-9">硅氧网络能否连成正确大小的环</h3>
+<p>作者再用 Si、SiO 和 SiO₂ 做了另一项测试。同一种组成既能对应高压结构，也能对应熔体或淬火结构，因此这里额外输入目标每原子能量，在训练覆盖的尺寸范围内考察生成质量。</p>
+<p>图 5b 的两个角度回答不同问题。O–Si–O 看同一个硅周围的氧怎样排列，Si–O–Si 看两个硅通过一个氧以什么角度相连。SEE 给出的两种角度分布与参考相差 3.3° 和 3.7°，MatterGen 为 14.0° 和 22.6°。沿着这些连接继续走，回到起点就形成环。参考网络的环尺寸分布在六元环处有尖峰，SEE 也在此处达到峰值，峰形更宽。这个比较把检验从单个配位单元推进到多个单元怎样接成网络。</p>
+<p><img src="../assets/20261214-f618f642/fig06.png" alt="非晶二氧化硅的参考与生成结构" loading="lazy" width="1036" height="336" /></p>
+<p><em>图 6｜同一高压非晶 SiO₂ 测试样本，左起为参考构型、SEE、DM2 和 MatterGen 的输出。</em></p>
+<h2 id="section-10">大盒子多提供了什么信息</h2>
+<p>在一张 A100 80 GB 上，作者固定四种淬火组组成，用 50 步比较推理成本。约 1,000 个原子时，SEE 平均用时 1.84 秒，FlowMM 为 27.00 秒。SEE 从约 2,000 个原子增加到 8,000 个原子，用时从 3.10 秒增至 12.05 秒，峰值显存从 1.52 GiB 增至 5.77 GiB。前面比较结构质量时，SEE 使用的是 1,000 步生成。</p>
+<p>把盒子放大还有一个直接的物理收益。用静态结构因子 S(q) 观察原子密度的空间起伏时，盒子越大，能够分辨的波长越长。从原始尺寸到约 8,000 个原子，作者能考察的最长波长从约 <strong>12.8 Å 扩至 55 Å</strong>。在各尺寸共同覆盖的波矢区间 1–5 Å⁻¹ 内，相邻尺寸生成结果的差异也逐渐减小。新打开的长波段仍有待独立的大体系模拟验证。</p>
+<p>这给出了非晶生成中值得借鉴的分工。<strong>让小体系提供局部结构的统计规律，用明确的几何关系控制放大后的密度，再让模型在更大的空间里重新组织这些局部单元。</strong> 这样得到的大盒子既能保留小样本里反复出现的配位特征，又能容纳小盒子平铺时被人为消除的空间变化。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

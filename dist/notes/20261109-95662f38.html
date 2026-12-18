@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SwarmEvolve 如何用潜空间智能体群搜索科学程序 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">把一小时用在探索更多解法上</a><a href="#section-2">一轮搜索怎样产生新程序</a><a href="#section-3">同样的时间，实际增加了多少搜索机会</a><a href="#section-4">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>SwarmEvolve 如何用潜空间智能体群搜索科学程序</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-11-09</span><span>5 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.08483" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　Qile Jiang、George Em Karniadakis，<em>SwarmEvolve: Latent Agent Swarms for Evolutionary Discovery and Optimization</em>，arXiv:2611.08483，2026 年 11 月 5 日。 <a href="https://arxiv.org/abs/2611.08483" target="_blank" rel="noopener noreferrer">官方页面</a> · <a href="https://arxiv.org/abs/2611.08483">论文 PDF</a> · <a href="https://github.com/Qile-J/SwarmEvolve" target="_blank" rel="noopener noreferrer">代码</a></p>
+<h2 id="section-1">把一小时用在探索更多解法上</h2>
+<p>同一道科学计算题往往有多种算法可选。以稀疏线性方程组为例，给定矩阵和右端项，可以换预条件器、改变迭代方法，也可以对不同类型的矩阵分别选求解器。演化搜索把这些改动写成候选程序，实际运行并评分，再选出值得继续改的程序。它需要同时追求两件事：提出足够多的方向，以及沿较好的方向继续改进。</p>
+<p>现有框架通常让语言模型为每个候选写一段推理，再输出代码。想同时尝试几十种思路，就要生成几十段推理，后续汇总还要重新把这些文字读一遍。SwarmEvolve 将大部分推理和交流放在模型内部的数值表示中，只让每组的汇总代理输出完整程序。这样，每一轮可以由同一个模型并行推演数百条思路，再把时间留给生成和执行候选代码。</p>
+<h2 id="section-2">一轮搜索怎样产生新程序</h2>
+<p>从一个具体输入走一遍。稀疏方程组任务给出求解接口、五类测试矩阵和一个初始程序。初始程序使用带 Jacobi 预条件的共轭梯度法，其中预条件用矩阵对角线调整方程的尺度。评估程序给每道测试题预先生成参考解，再计算候选程序返回值的相对误差。每例限时 9 秒，评分以正确数字位数衡量，上限为八位。这使改进方向最终可以用同一个可执行标准比较。</p>
+<p>每轮从程序档案抽取父程序，组成十个小组，每组 45 个推理实例。四组集中改进当前最好的程序，三组尝试融合多个较好的程序，两组从整个档案探索，一组重新从初始程序出发。每个实例读题目、自己分到的一份父程序及运行结果，再从指定角度思考，例如降低误差、改变算法结构或检查隐含假设。归档的程序、分数和错误消息会在下一轮提供新的输入。</p>
+<p><img src="../assets/20261109-95662f38/fig02.png" alt="图2：从程序档案形成四类小组，经潜空间推理、汇总和评分进入下一轮" loading="lazy" width="1565" height="799" /></p>
+<p><em>图2｜四类小组如何选择父程序并提出新程序。空心点表示在组内筛选时被剔除的推理实例。</em></p>
+<p>语言模型在每一步计算后会得到一个<strong>隐藏状态</strong>，也就是模型内部用于决定下一步的一组连续数值。常规生成把这个状态变成词元概率，选出一个词元后再输入它的向量。这里沿用 LatentMAS 的做法，将隐藏状态经线性变换和尺度调整，直接作为下一步输入。每个实例循环 40 步，模型权重保持固定。读取相同父程序的实例共享它的缓存，因此 450 个实例可以在一个批次中计算。</p>
+<p>每一步同时留下 <strong>KV 缓存</strong>。它保存注意力层处理过的键和值，供后续计算访问。在一个小组里，系统先取各实例 40 步隐藏状态的平均向量，再用余弦距离保留彼此较不相似的 30 个实例。这个筛选从组中心附近的实例起步，依次选取距当前已选集合最远的实例。图5以圆形装填题显示，给同一组分配不同父程序会形成不同向量簇，筛选后的实例覆盖了多个簇。</p>
+<p><img src="../assets/20261109-95662f38/fig05.png" alt="图5：不同小组和父程序对应的隐藏状态分布" loading="lazy" width="1565" height="780" /></p>
+<p><em>图5｜将平均隐藏状态投影到两个主成分。左图显示各小组分布，右图显示一个探索组如何从不同父程序对应的簇中保留实例。</em></p>
+<p>汇总代理随后把题目、所选实例的缓存、父程序和汇总指令按顺序拼接。由于并行分支最初使用各自的位置编号，拼接时要按新的顺序旋转缓存里的键，使注意力使用正确的相对位置。汇总代理读取这些内部信息，解码出简短方案和一个可运行程序。对于混合组，一段候选代码就可以综合来自不同父程序的思路。</p>
+<p><img src="../assets/20261109-95662f38/fig03.png" alt="图3：潜空间推理经 KV 缓存交给汇总代理，由汇总代理写出新程序" loading="lazy" width="928" height="377" /></p>
+<p><em>图3｜组内交流使用 KV 缓存，汇总代理将多条推理汇成一个文本程序。</em></p>
+<p>程序通过重复检查和语法检查后，在 CPU 上运行，由题目自带的确定性评估器评分。每轮另有一个调参实例对当前最好程序提出至多八个单数值修改。所有有效的评测反馈回到档案。下一轮既可以沿最高分程序细调，也可以回到此前分数一般、但思路不同的程序，寻找可融合的部分。</p>
+<h2 id="section-3">同样的时间，实际增加了多少搜索机会</h2>
+<p>作者比较 SwarmEvolve、OpenEvolve、ShinkaEvolve 和 CodeEvolve，覆盖 16 个数学问题和 5 个科学计算问题。各框架在每种模型配置下都用一张 GPU 和八个并行评测的 CPU 核，每题运行 60 分钟、三个随机种子。用 Qwen3 8B 时，SwarmEvolve 一小时平均评测 734 个程序，三个对照分别为 158、99 和 81 个。该设置中，潜空间推理与缓存交流合计平均用约 6.7 分钟，约 39.4 分钟用于写程序。OpenEvolve 平均约 52.5 分钟用于生成文字推理。</p>
+<p><img src="../assets/20261109-95662f38/fig01.png" alt="图1：单 GPU 上的程序数量、15 分钟表现和达到对照目标的时间" loading="lazy" width="1565" height="572" /></p>
+<p><em>图1｜使用 Qwen3 8B 时，比较一小时的程序产量、各类任务在第 15 分钟的得分，以及达到 OpenEvolve 一小时得分的时间。</em></p>
+<p>候选更多也反映在找到好程序的速度上。Qwen3 8B 设置下，SwarmEvolve 达到 OpenEvolve、ShinkaEvolve、CodeEvolve 各自一小时最好成绩所用的中位时间，分别是 7、8、4 分钟。更大的两种 Qwen3 配置中，这些中位时间为 3—6 分钟。固定到一小时比较，8B 版平均得分为 0.804，三个同模型对照分别为 0.693、0.642、0.700。32B-FP8 版在稀疏方程组任务中把五类测试矩阵都解到评分要求的八位精度。</p>
+<p><img src="../assets/20261109-95662f38/fig04.png" alt="图4：SwarmEvolve 达到三个对照框架一小时成绩所需的时间" loading="lazy" width="1565" height="1136" /></p>
+<p><em>图4｜每行是一项任务，每列采用一个对照的一小时成绩作为目标。空心点表示该目标在一小时内未达到。</em></p>
+<p>数学任务还提供了一个不同的比较。用 8B 模型搜索单位正方形内 26 个圆的装填，找到的程序从十组不同起点优化圆心和半径，输出半径之和 2.635983，达到该题已知最好值，并超过 AlphaEvolve 已公布构造的 2.635863。它也在第二、第三个自相关不等式的测试定义下改善了 AlphaEvolve 的构造。这里比较的是程序实际找到的数值解或函数构造，每项都由对应评估器计算目标值。</p>
+<p>这项工作把潜空间通信用于可反复执行、打分和保留候选的程序搜索。一组中的实例可以便宜地尝试不同思路，汇总代理才承担完整代码生成，评价结果又决定下一轮从哪些程序出发。对有可靠评估器的科学计算问题，这种分工扩大了固定算力下实际能探索的算法范围。</p>
+<h2 id="section-4">原始摘要完整中文翻译</h2>
+<p>由大型语言模型引导的演化搜索使用人工智能体，通过反复改进解法和组合高分方法，改善数学及计算问题的程序。然而，这个过程往往很慢，因为大型语言模型每轮都要生成很长的文字思维链，而且为保持种群多样性，还需要多次重复生成。我们提出 SwarmEvolve。在该框架中，每轮有数百个低成本智能体组成小组，在潜空间中推理，无需解码为文本，并通过传递 KV 缓存共享信息。每个小组从不同角度研究问题。新颖性过滤器直接测量智能体隐藏状态向量之间的距离，以保留最不相同的思路。当汇总代理接收组内成员合并后的 KV 缓存时，思路在潜空间中自然发生交叉。在 21 个数学发现与科学计算问题上，SwarmEvolve 获得最高平均得分，只需中位数 3 至 8 分钟就能达到其他先进框架在 60 分钟内获得的最好成绩。在若干问题上，使用 Qwen3 8B 的 SwarmEvolve 改善了 AlphaEvolve 最初使用前沿大型语言模型找到的解法。我们的工作表明，通过潜空间交流的智能体群，为科学问题的程序搜索提供了快速、低成本的途径。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

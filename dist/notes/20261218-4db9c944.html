@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CatHamIP 用同一套模型找催化反应路径，追踪断键时的电子变化 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">氢分子爬上势垒时，哪一个轨道先发生变化？</a><a href="#section-3">一套原子环境特征怎样给出力和轨道</a><a href="#section-4">怎样让一个模型兼顾吸附能和电子结构</a><a href="#section-5">两路输出能否共同重现金属吸附规律</a><a href="#section-6">沿着铜表面的解离路径看 H–H 键怎样失去稳定性</a><a href="#section-7">当 Co–O 键随温度伸缩，局域磁性也在变化</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>CatHamIP 用同一套模型找催化反应路径，追踪断键时的电子变化</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-12-18</span><span>9 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.21401" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Taishiro Wakamiya、Atsushi Ishikawa，<em>CatHamIP: A Unified Machine Learning Interatomic Potential and Electronic Hamiltonian Model for Heterogeneous Catalysis</em>，arXiv 预印本，2026 年 12 月 14 日。</p>
+<p><a href="https://arxiv.org/abs/2612.21401" target="_blank" rel="noopener noreferrer">论文主页</a> · <a href="https://arxiv.org/abs/2612.21401">论文 PDF</a> · <a href="https://github.com/ishikawa-group/cathamip" target="_blank" rel="noopener noreferrer">作者代码</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>我们提出了面向多相催化的 CatHamIP。它用一个等变图神经网络预测多元素周期体系的能量、力、应力，以及用原子轨道基组表示的自旋极化 Kohn–Sham 哈密顿矩阵。</p>
+<p>我们利用大规模密度泛函理论（DFT）数据集中的能量、力和应力，以及从通用机器学习哈密顿量模型蒸馏得到的自旋无关哈密顿矩阵，对 CatHamIP 进行预训练。随后，我们用主要来自金属表面及吸附物的自旋极化 DFT 数据进行微调。</p>
+<p>在表面测试结构上，CatHamIP 对吸附能、能带能量和 d 带中心的预测精度接近分别训练的两个独立模型。其中一个仅学习能量、力和应力，另一个学习哈密顿矩阵和磁矩。CatHamIP 还重现了金属与合金上吸附能和 d 带中心之间的已知关联。</p>
+<p>对于 H₂ 在 Cu(111) 上的解离吸附，以气相 H₂ 和洁净表面为参照得到的活化能与沿反应路径进行的 DFT 计算吻合良好。从预测的哈密顿矩阵求得的 H₂ 反键 σ⁎ 轨道占据数在到达过渡态之前急剧增加，与 DFT 结果一致，从电子结构角度刻画了 H–H 键的削弱和断裂。</p>
+<p>在 O 吸附于 Co(0001) 的分子动力学模拟中，与 O 成键的 Co 原子的 d 带交换分裂与 Co–O 距离呈正相关，同样重现了 DFT 结果。CatHamIP 使电子结构分析可以直接融入几何优化、反应路径搜索和分子动力学模拟。</p>
+<h2 id="section-2">氢分子爬上势垒时，哪一个轨道先发生变化？</h2>
+<p>把一分子 H₂ 平放在铜表面上方，指定终态为两个 H 分别吸附在相邻的三重空位。用常规机器学习势算出原子受力后，就能找出连接这两端的低能路径，告诉我们 H–H 键在哪里拉长、体系要爬多高的势垒。要追问这根键为什么变弱，通常还得挑出路径上的构型，逐个做自洽 DFT 计算。</p>
+<p>CatHamIP 让<strong>找路径和沿路径看电子变化共用同一个网络</strong>。作者发现，H₂ 接近过渡态时，原本接近满占据的成键轨道仍保留了大部分电子。此时变化最大的是原来几乎空着的反键轨道，它在越过势垒之前就开始迅速被占据。能把这两种变化分开，是因为模型保留了比吸附能或 d 带中心更丰富的电子信息。</p>
+<h2 id="section-3">一套原子环境特征怎样给出力和轨道</h2>
+<p>输入只有原子种类、坐标和晶胞。网络把相距 5 Å 以内的原子连起来，经过四轮邻居间的信息传递，让每个原子都带上周围有哪些元素、距离多远、沿什么方向排列的信息。这里的“等变”意味着转动整个结构时，描述方向的特征也按相应规律旋转。这样既能从中取出不随方向改变的能量，也能描述对取向敏感的轨道耦合。</p>
+<p><strong>原子怎样运动。</strong> 能量分支给每个原子分配一个能量贡献，加起来得到总能量。对坐标求负梯度得到力，对晶胞应变求导并除以体积得到应力。路径搜索和分子动力学都由这一路给出的力推进。</p>
+<p><strong>电子处在哪些状态。</strong> 作者在每个原子上放置一组局域轨道。Kohn–Sham 哈密顿矩阵 H 的行和列对应这些轨道，其中的矩阵块描述同一原子上的轨道以及不同原子间的轨道怎样耦合。以邻近的 H 和 Cu 为例，原子间距、方位和周围的配位环境都会影响 H 的 s 轨道与 Cu 各个 d 轨道之间的耦合。</p>
+<p><img src="../assets/20261218-4db9c944/fig01.png" alt="同一组原子特征分给能量、轨道和自旋三个分支" loading="lazy" width="1834" height="1537" /></p>
+<p><em>图 1｜沿 c 图左侧可追到原子力，右侧的轨道积分和两个学习分支共同给出两套自旋哈密顿矩阵。</em></p>
+<p>这张矩阵有一部分可以直接算。给定结构、原子轨道和赝势，做数值积分即可得到包含电子动能等项的基准矩阵 H₀，以及描述不同轨道相互重叠程度的矩阵 S。常规 DFT 还要反复更新电子密度，直到密度和它产生的有效势彼此一致。<strong>网络学习的是这一步自洽求解给 H 带来的修正。</strong></p>
+<p>对磁性表面，两个自旋方向的电子感受到的势不同。模型先为有轨道重叠的原子对预测自旋平均修正，再从局域环境预测每个原子是否有磁矩及其大小和正负。自身与邻居的磁矩共同产生局域交换场，结合轨道重叠得到两个自旋通道修正量之差的一半。用 H₀ 加上自旋平均修正，再分别加、减这个差值，就得到 H↑ 和 H↓。使用时磁矩也由结构推断，同一套坐标对应一套磁性预测，不能通过另指定铁磁或反铁磁排列来切换解。</p>
+<p>拿到 H 和 S 后，对每个波矢和自旋求解 <strong>Hc = εSc</strong>。其中 ε 是电子能级，c 给出这个电子态由哪些轨道组合而成。按各态在某个原子 d 轨道上的权重把能级画成谱，就得到 d 轨道投影态密度。以电子化学势为零点，求这条谱的能量重心就是 <strong>d 带中心</strong>。同一批电子态也可以投影到 H₂ 的分子轨道上，去看断键过程。</p>
+<h2 id="section-4">怎样让一个模型兼顾吸附能和电子结构</h2>
+<p>训练通用势已有大量能量和力数据，逐个构型补算整套哈密顿矩阵却很昂贵。作者借用现成模型 Uni-HamGNN 做老师，在 MatPES 的 390,813 个预训练结构中抽出 66,367 个，用老师给出的自旋无关矩阵减去 H₀，作为电子分支的学习目标。能量、力和应力仍来自 MatPES 的 DFT 计算。</p>
+<p>随后加入自旋分支，用同一套 OpenMX/PBE 自旋极化 DFT 数据微调整个网络。训练用的 2,523 个结构中有 1,508 个带吸附物的表面、199 个洁净表面、800 个体相结构和 16 个气相分子。这样，老师提供的通用轨道耦合规律就能接到专门针对金属表面计算的自旋、能量和力上。</p>
+<p><img src="../assets/20261218-4db9c944/fig02.png" alt="测试集能量、力、应力与吸附能" loading="lazy" width="1834" height="1439" /></p>
+<p><em>图 2｜a 最右列比较吸附能误差，第一行为 CatHamIP，第四行为单独训练的原子势。</em></p>
+<p>作者把同一母表面的洁净结构和各类吸附构型放在同一组，留下训练时没见过的表面测试。吸附能由吸附后的总能量减去洁净表面和相应气相参照的能量得到。对 139 个吸附反应，CatHamIP 的平均绝对误差为 <strong>0.103 eV</strong>，单独训练的势为 <strong>0.088 eV</strong>，只用微调数据从头训练统一模型则为 <strong>0.270 eV</strong>。</p>
+<p><img src="../assets/20261218-4db9c944/fig03.png" alt="表面能带、d 带中心、交换分裂与自旋分辨谱" loading="lazy" width="1834" height="1330" /></p>
+<p><em>图 3｜d 中橙线是微调前的结果，上下两支互为镜像。微调后蓝线能跟随黑色 DFT 曲线呈现的自旋差异。</em></p>
+<p>在 170 个表面结构上，CatHamIP 与独立哈密顿量模型的能带能量误差分别为 <strong>0.083 和 0.084 eV</strong>，最外层金属的 d 带中心误差分别为 <strong>0.055 和 0.068 eV</strong>。把两类任务合在一起，参数量比两个独立模型之和减少了 42.3%，而两端的预测精度都接近各自的专用模型。</p>
+<p><img src="../assets/20261218-4db9c944/fig04.png" alt="外部纯金属和合金数据上的吸附能与位点 d 带中心" loading="lazy" width="1834" height="1260" /></p>
+<p><em>图 4｜d 中浅蓝条是以合金为主的 AlloyMix-Ads，深蓝条是五种纯金属组成的 FCC5-Ads。</em></p>
+<p>预训练时引入老师的矩阵，收益在复杂合金位点上尤其明显。这里把统计范围缩到直接接触吸附物的金属原子。在 AlloyMix-Ads 的 133 个反应上，只用能量、力和应力预训练再联合微调，位点 d 带中心误差为 0.447 eV。用上矩阵蒸馏的方案降到 <strong>0.147 eV</strong>。在五种纯金属上，对应误差则从 0.113 变成 0.147 eV。</p>
+<h2 id="section-5">两路输出能否共同重现金属吸附规律</h2>
+<p>一个有意思的检验是，在<strong>洁净表面</strong>先算出将要发生吸附的位点的 d 带中心，再从另一条分支算出吸附能。训练中没有给这两者规定一条回归线。换过一批金属和合金，它们会呈现怎样的关系？</p>
+<p><img src="../assets/20261218-4db9c944/fig05.png" alt="六类吸附物的吸附能与洁净位点 d 带中心" loading="lazy" width="1834" height="1260" /></p>
+<p><em>图 5｜蓝色为 CatHamIP，灰色为原文献 DFT。C 的拟合线最陡，OH 的散点最分散。</em></p>
+<p>在 Andersen 等人的 1,046 个数据点中，C、CH、CO、H、O、OH 六类吸附物都呈现负斜率。位点 d 带中心越接近电子化学势，吸附能总体越低，吸附越强。模型还重现了各吸附物对这个描述符的不同敏感程度。例如 d 带中心升高 1 eV，对应 C 的拟合吸附能降低 1.70 eV，文献为 1.60 eV。对 OH，线性关系只能解释约三成的吸附能变化，与文献相近。</p>
+<p>图中 CO 和 H 两组拟合线有明显的整体偏移。原文献用 BEEF-vdW，CatHamIP 微调用 PBE。作者对相同结构重新做 PBE 计算，得到了同方向的偏移，说明这里选择哪套 DFT 作为参照会影响吸附能的绝对值。</p>
+<h2 id="section-6">沿着铜表面的解离路径看 H–H 键怎样失去稳定性</h2>
+<p>作者在 Cu(111) 上用 23 个构型连接分子态和解离态。爬山图像弹性带法让沿途构型在势能面上调整位置，同时把最高处的构型推向鞍点。CatHamIP 找到的过渡态位于桥位上方，H–H 间距拉长到 1.05 Å，振动分析只出现一个虚频。</p>
+<p>以气相 H₂ 加洁净表面为零点，模型给出 <strong>0.417 eV</strong> 的活化能。作者固定路径上的这些构型，逐个做 DFT 单点计算，能量最高点落在同一个构型上，为 <strong>0.432 eV</strong>。若改从已经靠近表面的分子初态起算，两者势垒分别是 0.472 和 0.541 eV。</p>
+<p><img src="../assets/20261218-4db9c944/fig06.png" alt="H₂ 解离的构型、能量、反键占据与 H 的 s 轨道谱" loading="lazy" width="1834" height="1320" /></p>
+<p><em>图 6｜对照 b 和 c，反键占据在能量到顶前就快速上升。横轴是相邻构型的累积原子位移，竖虚线标出过渡态。</em></p>
+<p>要从整块表面的电子态中认出 H–H 键，作者取两个 H 原子各自的第一条 s 径向基函数，同号相加得到成键 σ 组合，异号相减得到反键 σ⁎ 组合。后者在两核之间有一个波函数为零的节点，电子占据它会抵消成键轨道对这根键的稳定作用。将体系各个电子态投影到归一化后的组合上，用电子实际占据数加权求和，就能算出图 6c 的曲线。</p>
+<p>从初态到过渡态，CatHamIP 给出的 σ 占据数只从 <strong>1.97 降至 1.92</strong>，而 σ⁎ 从 <strong>0.009 升至 1.00</strong>，DFT 的 σ⁎ 则从 0.009 升至 0.85。这解释了为什么成键轨道还几乎填满，H–H 键却已经明显变弱。解离后，两个 H 分别和 Cu 杂化，反键组合的占据数进一步升至 1.77，DFT 为 1.75。这里统计的是电子态与指定轨道组合的重叠权重，不能把它直接当作从铜转移到氢上的净电荷。</p>
+<p><img src="../assets/20261218-4db9c944/figS6.png" alt="沿反应路径分开观察成键和反键态" loading="lazy" width="1834" height="1687" /></p>
+<p><em>图 S6｜看中列 e、f。初态的 σ⁎ 峰远高于电子化学势，过渡态附近在虚线以下出现明显的 σ⁎ 谱重。</em></p>
+<h2 id="section-7">当 Co–O 键随温度伸缩，局域磁性也在变化</h2>
+<p>第二个例子把反应坐标换成热运动。在训练时留出的 Co(0001) 表面上，一个 O 与三个 Co 成键。作者在 300 K 下从四组不同初速度出发，分别平衡 2 ps 后再模拟 10 ps，每隔 200 fs 取一个构型，共得到 200 个含氧表面构型。O 一直留在同一个三重空位附近，三根 Co–O 键却在不断伸缩。</p>
+<p>把同一个 Co 原子的自旋向下和自旋向上 d 带中心相减，就得到这里的<strong>交换分裂</strong>，它衡量两类自旋的 d 态在能量上相隔多远。直接与 O 成键的 Co 平均分裂为 1.53 eV，远离 O 的 Co 为 1.67 eV。将近邻再逐个拆开看，距离越短，分裂越小。三根键在 200 个构型中给出的 600 对距离和分裂值，相关系数为 <strong>0.86</strong>。</p>
+<p><img src="../assets/20261218-4db9c944/fig07.png" alt="氧吸附在 Co(0001) 上时局域交换分裂随 Co–O 距离变化" loading="lazy" width="1834" height="1330" /></p>
+<p><em>图 7｜d 中浅蓝点来自全部含氧轨迹，空心蓝圈和橙方块分别是同一批构型的模型与 DFT 结果。</em></p>
+<p>作者按最短 Co–O 距离分成三组，各抽两个构型做 DFT。对这 18 对 Co–O 邻居，DFT 得到的交换分裂随距离变化的斜率是 <strong>0.871 eV/Å</strong>，CatHamIP 给出 <strong>0.766 eV/Å</strong>，约为前者的 88%。这里追踪的是原子每次运动到新位置时，对应静态电子结构怎样改变。</p>
+<p>这两个例子说明了输出哈密顿矩阵的用处。研究氢解离时，可以沿能量曲线找到反键态开始被占据的位置。研究含氧钴表面时，可以把每根键的伸缩与对应原子的电子能级分裂配对统计。<strong>想问的电子结构问题变了，换的是投影对象和统计方法。</strong> 产生这些构型的同一套模型，已经给出了做这两种分析所需的轨道信息。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

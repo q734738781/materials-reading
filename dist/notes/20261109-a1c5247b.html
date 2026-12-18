@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>同一个电位阶跃，为什么能从两个方向改变 CO 氧化动力学 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">用剩余 CO 覆盖度对齐不同温度的反应</a><a href="#section-2">另测零总电荷电位，把覆盖度换成极化坐标</a><a href="#section-3">用 CO 振动再看一遍局部电场</a><a href="#section-4">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T9</div><h1>同一个电位阶跃，为什么能从两个方向改变 CO 氧化动力学</h1><div class="article-meta"><span>非平衡态化学与微化工</span><span>收录 2026-11-09</span><span>4 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s41557-026-02290-8" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Caroline J. Aschendorf、Francisco Sarabia、Matias Herran 等，<em>Disentanglement of interfacial electric fields and electrochemical potential gradients reveals a multidimensional kinetic landscape</em>，<strong>Nature Chemistry</strong>，2026 年 11 月 2 日。<a href="https://doi.org/10.1038/s41557-026-02290-8" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<p>调高铂电极电位可以加快预吸附一氧化碳的氧化。这个操作一方面改变电子转移反应的自由能驱动力，另一方面改变固液界面的电荷分布，进而影响双电层中的电场和水的排列。如果两者总是随电位一起变化，电流升降就很难告诉我们哪一个作用占主导。</p>
+<p>作者发现，吸附在 Pt(111) 表面的 CO 本身可以成为第二个实验旋钮。改变 CO 覆盖度会移动界面的<strong>零总电荷电位</strong>（PZTC），也就是在对应表面状态下，双电层净充电量为零的电位。即使把外加电位固定，只要 PZTC 随覆盖度移动，界面离零充电状态的距离就会变。通过这个旋钮，作者在同一体系里分辨出了驱动力和界面极化的两条动力学趋势。</p>
+<h2 id="section-1">用剩余 CO 覆盖度对齐不同温度的反应</h2>
+<p>先在含 5 μM CO 的 0.1 M KOH 中对 Pt(111) 进行低电位循环，让 CO 逐步占据原本可吸附氢的表面位置。用氢吸附区电荷的减小估算覆盖度，将初始覆盖度控制在约 0.60。随后从 380 mV（相对可逆氢电极 RHE）阶跃到 750–850 mV，在 10、15、20 和 25 °C 记录 CO 氧化电流。电流反映预吸附的 CO 随反应消耗而逐渐减少。</p>
+<p><img src="../assets/20261109-a1c5247b/fig01.png" alt="图1，准备 CO 覆盖的 Pt(111) 并测量电位阶跃后的电流" loading="lazy" width="1329" height="366" /></p>
+<p><em>图1｜低电位循环建立 CO 覆盖，随后阶跃到氧化区。在 830 mV 下，升温让电流更早达到较高值，也让 CO 更快耗尽。</em></p>
+<p>要从温度变化中提取活化能，必须比较处在相同反应进度的表面。例如在高温下等 250 ms，表面可能已经消耗了更多 CO，直接与低温下同一时刻比较会混入覆盖度变化。作者将约 1 ms 的初始充电段剔除，对剩余电流积分，并以累计氧化电荷来匹配不同温度下的剩余覆盖度。这样，同一个覆盖度就能找到四个温度下对应的电流。</p>
+<p>在固定覆盖度和阶跃电位下，电流随温度的 Arrhenius 斜率给出<strong>表观活化能</strong>。这里它描述整个瞬态中与 CO 剥离相连的有效过程，包括 OH⁻ 到达界面、形成吸附羟基并与表面 CO 反应。作者主要比较覆盖度 0.15–0.60、电位不低于 810 mV 且温度拟合良好的区间。</p>
+<p><img src="../assets/20261109-a1c5247b/fig02.png" alt="图2，按覆盖度匹配的温度分析与活化能曲面" loading="lazy" width="1329" height="877" /></p>
+<p><em>图2｜等积分电荷把各温度对齐到等覆盖度。外加电位从 810 升到 850 mV 时，覆盖度约 0.3 处的表观活化能降低约 25 kJ/mol。</em></p>
+<p>在每条固定电位曲线上，随着 CO 消耗，表观活化能先升后降，在覆盖度约 0.3 附近达到峰值。这个非单调变化提示，剩余 CO 的作用除了改变参与反应的量，还改变了界面本身的电荷和溶剂环境。</p>
+<h2 id="section-2">另测零总电荷电位，把覆盖度换成极化坐标</h2>
+<p>作者用浸入法建立覆盖度与 PZTC 的对应关系。先在干燥条件下准备不同 CO 覆盖度的 Pt(111)，再在指定电位下让电解液弯月面接触表面。接触时形成双电层，记录并积分这段充电电流，再用独立的循环伏安测量扣除氢吸附电荷。把修正后的充电量对电位作图，零电荷交点就是该覆盖度的 PZTC。</p>
+<p><img src="../assets/20261109-a1c5247b/fig03.png" alt="图3，PZTC 的浸入测量及与表观活化能的关联" loading="lazy" width="1329" height="767" /></p>
+<p><em>图3｜PZTC 在 CO 覆盖度约 0.3 处最低。固定阶跃电位 830 mV，随外加电位与 PZTC 的差值增大，表观活化能上升并趋于平缓。</em></p>
+<p>这一步把图2的两个变量重新组织成两条有物理意义的坐标。外加电位 \(E_{\mathrm{RHE}}\) 表征反应驱动力，而 \(\Delta E=E_{\mathrm{RHE}}-\mathrm{PZTC}\) 表征界面离零充电状态有多远。在 830 mV 的切面上，覆盖度变化带来的 PZTC 移动，使表观活化能从约 15 上升到约 40 kJ/mol。作者用约 6 Å 的 Stern 层厚度把这段电位差换成平均电场估计，并将趋势与已有 Pt(111) 界面水取向计算相比较。</p>
+<h2 id="section-3">用 CO 振动再看一遍局部电场</h2>
+<p>吸附 CO 的伸缩振动随局部电场变化而移动，这称为振动 Stark 效应。作者在 100 mV 的低电位下，使用壳隔离纳米粒子增强拉曼来跟踪顶位 CO 的峰位。覆盖度由约 0.6 降至 0.3 时，峰红移约 25 cm⁻¹。用文献 Stark 调谐系数折算得到的近 Pt–CO 键局部场等效值约为 Stern 层平均估算的两倍。两种读数分别反映近键区域和跨多个水层的平均极化。</p>
+<p><img src="../assets/20261109-a1c5247b/fig04.png" alt="图4，CO 拉曼探针与两种电位下的场强—活化能曲线" loading="lazy" width="1329" height="402" /></p>
+<p><em>图4｜随 CO 覆盖度降低，拉曼峰红移。沿同一阶跃电位曲线，界面极化越强，活化能越高。在相近极化下，850 mV 的活化能低于 830 mV。</em></p>
+<p>这两条方向相反的关系构成了论文的主要结果。提高外加电位可以降低反应的表观活化能，而改变表面覆盖状态产生的更强界面极化可以抬高它。把两条轴分开后，电催化过电位就可以用一张动力学曲面来分析。反应沿着哪条曲线走，还取决于吸附层如何随操作条件改变双电层。</p>
+<h2 id="section-4">原始摘要完整中文翻译</h2>
+<p>电化学反应发生在固液界面。施加的电化学势梯度既可以充当热力学驱动力，也可以引起界面极化。长期以来的一个关键问题是，电子化学势的局部变化及其伴随的过剩电荷与电场，如何影响催化剂的动力学。在这里，我们将氧化剥离 CO 时随温度变化的瞬态电流，与随 CO 覆盖度变化的零总电荷电位及拉曼光谱结合起来。我们观察到，活化能随驱动力增大而降低。与之相对，外加电位与零总电荷电位之间的距离增大，会使表观活化能升高。我们将其归因于双电层中的电场效应。更一般地，这些结果表明，界面处化学势的变化会产生多维动力学图景，只使用单一描述符的动力学无法刻画过电位的本质。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

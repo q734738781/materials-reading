@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>等变势里允许的角向路径，为什么有些会被邻居求和抵消？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">作者问的不是“能表示什么”，而是“实际传进了什么”</a><a href="#section-2">一条张量积路径具体在做什么？</a><a href="#section-3">深层网络为什么要另做评估？</a><a href="#section-4">这些认识如何转成剪枝？</a><a href="#section-5">对势模型设计有什么启发？</a><a href="#section-6">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>等变势里允许的角向路径，为什么有些会被邻居求和抵消？</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-11-23</span><span>5 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.21683" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>When Do Tensor Product Paths Matter? A Group-Theoretic Analysis of Equivariant Interatomic Potentials</strong><br />
+Jiawei Wang、Sai Gu、Laurence T. Yang、Junfu Tan、Yemin Yu、Ziheng Lu，arXiv，2026 年 11 月 15 日。<br />
+<a href="https://arxiv.org/abs/2611.21683" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<h2 id="section-1">作者问的不是“能表示什么”，而是“实际传进了什么”</h2>
+<p>等变原子势用标量、向量及更高阶特征描述原子环境；旋转输入结构时，这些特征按规定方式变换。张量积把邻居特征与键方向的角向函数耦合起来，是 NequIP 等模型的重要计算环节。</p>
+<p>旋转对称性允许某条耦合路径存在，并不意味着邻居求和后它仍有信号。这篇论文指出，局部配位对称性可以让一整类角向信息精确抵消。作者将其称为 Aggregation Cancellation，即聚合抵消，并进一步考察这种输入瓶颈如何影响已训练网络的路径重要性和剪枝。</p>
+<h2 id="section-2">一条张量积路径具体在做什么？</h2>
+<p>一条路径可以写成三个角动量阶数：输入特征的 l_in、键方向的 l_edge、输出特征的 l_out。这里 l=0 表示不随旋转改变的标量，l=1 对应向量式角向变化，更高阶用于表达更复杂的方向形状。球谐函数将每个邻居方向写成这些不同阶数的角向分量。</p>
+<p>在模型第一层，原子输入通常只是元素对应的标量。同种元素、相同距离的邻居具有相同的元素特征与径向权重，于是某条路径对中心原子的贡献，可以拆成“共同的学习权重 × 各邻居球谐函数之和”。只要后一个几何求和为零，改变径向网络的权重也无法使它恢复信号。</p>
+<p><img src="../assets/20261123-06739d68/fig01.png" alt="八面体配位下的聚合抵消" loading="lazy" width="1023" height="506" /></p>
+<p><em>图1：理想 TiO₆ 八面体的等价邻居抵消部分角向信号；畸变改变可被激活的分量。</em></p>
+<p>最直观的例子是沿 ±x、±y、±z 排列的六个 O 邻居。向量式分量会被相反方向抵消；对完整八面体求和，二阶和三阶分量也为零。用群论表达，邻居求和只能保留在位点对称操作下不变的分量。对于理想 O_h 八面体，l=1、2、3 都没有这种不变分量，因此第一层对应路径全部抵消。</p>
+<p>畸变怎样改变结果？作者固定六条 Ti–O 键长，只转动部分 O 的方向。若同时保留相反配对，奇数阶分量仍然抵消，而二阶可以出现；只移动其中一个 O、破坏反演对称性，则一阶和三阶也被激活。这个受控操作把角度对称性的影响与键长、元素种类分开。</p>
+<h2 id="section-3">深层网络为什么要另做评估？</h2>
+<p>进入后续层后，邻居已经带有不同阶数的等变特征；这些特征会随对称操作相互变换，不再是所有邻居共用的一个标量。因此，第一层的精确因式分解转化成了一个网络层面的统计问题：在接近高对称的环境中，部分角向路径是否整体更不重要？</p>
+<p>作者对同一个 NequIP 模型进行逐路径消融：每次只把一条路径对应的权重块置零，计算力误差变化，再恢复模型。这样，误差增量衡量的是这条路径对当前模型预测的实际作用。</p>
+<p><img src="../assets/20261123-06739d68/fig02.png" alt="同一模型在不同结构环境中的路径作用" loading="lazy" width="1023" height="500" /></p>
+<p><em>图2：同一 CaTiO₃ 模型在 1000 K 与 2000 K 构型中的角向路径消融结果。</em></p>
+<p>在 CaTiO₃ 比较中，1000 K 构型主要为畸变的 Pnma 环境，2000 K 更接近立方结构。低对称端点中，l_edge=1、2、3 各组路径的平均消融影响分别是高对称端点的 1.38、1.07 和 1.69 倍。这与畸变释放角向信息的方向一致。</p>
+<p><img src="../assets/20261123-06739d68/fig03.png" alt="不同对称性数据组的路径作用" loading="lazy" width="1023" height="493" /></p>
+<p><em>图3：OMat24 不同空间群数据组中，角向路径的重要性分布。</em></p>
+<p>在 OMat24 的不同数据组中，O_h 立方模型的高阶路径影响较小；T_d 四面体模型则表现不同。四面体对称性允许三阶不变分量，因此其较强的三阶路径使用与理论相符。局部几何决定哪些信号可出现，化学与训练结果进一步决定信号有多重要。</p>
+<h2 id="section-4">这些认识如何转成剪枝？</h2>
+<p>逐条消融很费计算，所以作者用训练样本上的力损失梯度给路径排序：某个路径权重块的梯度越小，优先尝试删除。再用验证数据选取剪枝比例，要求误差增量维持在预设的 5% 容忍范围内，最后固定掩码评估测试构型。模型共有 174 条带权路径。</p>
+<p><img src="../assets/20261123-06739d68/fig04.png" alt="剪枝比例与力误差" loading="lazy" width="1023" height="432" /></p>
+<p><em>图4：三组验证曲线及固定剪枝掩码后的测试结果。</em></p>
+<p>在评估到的最高比例 60% 下，CaTiO₃、OMat24 的 O_h 立方组和低对称组，力 MAE 分别增加 1.42%、0.04% 和 1.83%。梯度排序得到的删除集合主要集中在深层，说明第一层几何瓶颈与后续冗余路径的关系，需要通过整个已训练模型来识别。</p>
+<p>按不同张量维度加权计算，这些掩码对应约 67.12–71.94% 的潜在张量积运算削减，以及约 59.77% 的边 MLP 末层运算削减。论文完成的是置零后的精度评估与可删运算量统计；实际加速还需要删除指令、压紧张量并重新编译执行。这个结果为怎样保留精度、选择稀疏路径提供了具体依据。</p>
+<h2 id="section-5">对势模型设计有什么启发？</h2>
+<p>这项工作的贡献是把晶体局部对称性与神经网络内部信息流联系起来。架构允许的路径集合规定表达能力，实际邻居分布则决定首先注入哪些角向信息；训练后的敏感性进一步决定哪些深层路径适合删除。</p>
+<p>因此，对称结构、畸变结构和混合相可以需要不同的路径使用方式。本文用 NequIP 展示了这条“局部几何—信号抵消—路径作用—剪枝”的连续关系，使模型压缩获得了可解释的材料结构背景。</p>
+<h2 id="section-6">原始摘要完整中文翻译</h2>
+<p>等变原子间势中的张量积层通过对称性允许的路径编码角向相互作用。然而，局部位点对称性可能使一条允许的路径在邻居聚合后不携带信号。我们将这种效应称为聚合抵消。</p>
+<p>在以标量为输入的第一层，完整位点对称轨道上的同种元素邻居具有相同的标量与径向因子，使其角向贡献化为球谐函数的轨道求和。如果将 l 阶表示限制到该位点对称群后不含平凡分量，那么无论径向权重学成什么，这个求和及相应路径都会消失。对于理想 O_h 八面体轨道，这会消除 l_edge=1、2、3 的类别。</p>
+<p>第一层之后，这种因式分解不再成立，因此不再保证抵消；我们转而研究这些受影响路径在平均意义上是否仍较不重要。我们在 NequIP 中分别检验这两个层面：等半径 TiO₆ 探针检验第一层抵消，同一模型内的 CaTiO₃ 比较及六个 OMat24 模型检验重要性偏向。</p>
+<p>随后，我们在训练构型上对路径排序，在验证构型上选择剪枝比例，并在留出的测试集上评估固定掩码。在所评估的最高比例，即 174 条路径中的 60% 下，CaTiO₃、OMat24 的 O_h 立方数据与低对称数据的力平均绝对误差变化分别为 1.42%、0.04% 和 1.83%。这些掩码意味着潜在的张量积运算减少 67.12–71.94%，边多层感知机运算减少 59.77%；这些是结构性代理指标，而非实测加速。</p>
+<p>这些结果将局部对称性与 NequIP 中的路径冗余和剪枝稳健性联系起来；向其他架构的迁移仍有待研究。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

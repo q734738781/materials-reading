@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>把催化膜浮在水上，怎样让光催化合成的氨进入更浓的冷凝液？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">一张浮膜如何同时接住氮气、水和光</a><a href="#section-5">冷凝液有多浓，如何形成，又怎样使用</a><a href="#section-9">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T9</div><h1>把催化膜浮在水上，怎样让光催化合成的氨进入更浓的冷凝液？</h1><div class="article-meta"><span>非平衡态化学与微化工</span><span>收录 2026-11-09</span><span>5 分钟阅读</span></div><a class="original" href="https://www.nature.com/articles/s41893-026-01981-x" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Bowen Lv、Xinfei Fan、Yuanlu Xu、Yanbin Xin、Chengwen Song、Yanming Liu。<em>Photocatalytic nitrogen reduction to high-concentration ammonia via interfacial evaporation</em>，<em>Nature Sustainability</em>，2026 年 11 月 6 日。<a href="https://www.nature.com/articles/s41893-026-01981-x" target="_blank" rel="noopener noreferrer">论文页面</a> · </p>
+<p>把光催化剂分散在通有氮气的水里，氮气得先溶进水，再扩散到催化表面。氮气在水中的溶解度低，供给容易跟不上。水还要提供氢，生成可参与氮分子逐步氢化的表面活性氢（*H）。与此同时，产物氨易溶于水，也会在催化表面累积，抑制反应。结果是合成慢，产物又留在一大池水里。</p>
+<p>受漂浮蓝细菌启发，作者把光催化氮还原（PNRR）和太阳能界面蒸发（SDIE）放在同一张浮膜上。<strong>膜的上侧直接接触氮气，水从下方补给，太阳光同时驱动还原反应并在水面局部加热，生成的氨随水蒸气离开，再被冷凝收集。</strong> 这让催化、传质和产品分离成为同一个过程里的三个相连步骤。</p>
+<h2 id="section-1">一张浮膜如何同时接住氮气、水和光</h2>
+<h3 id="section-2">给反应物和产物各开一条近路</h3>
+<p>传统装置中，催化剂浸在水中，反应主要发生在固—液界面。浮膜把催化表面放到气体、固体和液体相交的位置。气相氮可直接抵达靠近水面的催化位点，水从下侧不断补给；生成的氨可以向上进入气相。作者分别模拟两种几何布置。在分子动力学模型中，浮膜界面上吸附的氮分子约占体系总量的 44.5%，浸没体系约为 0.5%。在局部加热的浮膜模型中，起初放在表面的氨约有 58.5% 进入气相，浸没体系的氨则几乎全部进入水相。这两组比较解释了作者为什么把反应布置在水面，并用冷凝器收集上方气流。</p>
+<p><img src="../assets/20261109-0605e9dd/fig01.png" alt="浮膜与浸没催化的传质路径对照" loading="lazy" width="1418" height="551" /></p>
+<p><em>图 1｜两种反应布置下氮气靠近催化表面、氨离开表面的路径，右侧是分子动力学快照。</em></p>
+<h3 id="section-3">让光催化和光热蒸发各有分工</h3>
+<p>作者先通过静电纺丝把碳纳米管分散进聚丙烯腈纳米纤维，得到黑色纤维膜 CP。碳纳米管吸收太阳光并转为热，纤维膜则作为水面载体。随后在纤维上水热生长花状的溴氧化铋（BiOBr，文中简称 BOB）。BOB 受光激发后提供还原所需的电子，氧空位有助于形成可供反应的表面位点。这样，BOB 负责合成氨，CP 把热集中在反应所在的水面。</p>
+<p>在 1 kW/m² 模拟日照下，BOB/CP 膜面在 5 分钟内由 20.7 °C 升到 37.9 °C，约 20 分钟后达到 41.3 °C；去掉碳纳米管的 BOB/PAN 约为 28.2 °C。BOB/CP 的水蒸发速率为 <strong>1.72 kg/(m²·h)</strong>，BOB/PAN 为 0.75，纯水为 0.36。升温集中在膜附近，为水蒸气持续带出氨提供了动力。</p>
+<p><img src="../assets/20261109-0605e9dd/fig02.png" alt="从纳米纤维浮膜制备到吸光、升温和蒸发的测试" loading="lazy" width="1421" height="1459" /></p>
+<p><em>图 2｜碳纳米管纤维膜负载 BOB 微花；光谱、热像和失水曲线展示光热层怎样增强蒸发。</em></p>
+<h3 id="section-4">从进料到测量，两份水分开收集</h3>
+<p>在石英反应器中，作者把载有 BOB/CP 的蒸发膜放在 100 mL 无氨进水的水面上，先用高纯氮气吹扫，再照光 6 小时。外部泵把反应区产生的蒸气引入约 10 °C 的螺旋冷凝管。实验结束后，一份水从冷凝管收集，另一份从反应器内取样。分别测定两份水中的氨，就能比较反应器内的氨浓度与实际收集到的产品浓度。</p>
+<h2 id="section-5">冷凝液有多浓，如何形成，又怎样使用</h2>
+<h3 id="section-6">1. 浮膜让同样的催化材料产出更浓的可收集氨水</h3>
+<p>在 1 kW/m² 模拟日照下，BOB/CP 的冷凝水中氨达到 <strong>2,462.38 µmol/L</strong>，是同一装置体相水中的 <strong>4.88 倍</strong>。去掉碳纳米管后，冷凝液浓度降到 632.64 µmol/L，仅为体相水的 1.16 倍。作者还布置了两种具有气—固—液接触的光催化对照：把疏水催化膜竖插在水面，或把疏水催化颗粒分散到搅拌的水里。它们的产物留在体相水中，浮膜的冷凝液浓度是这两种装置的 <strong>5.43–6.27 倍</strong>。氮源换成 ¹⁵N₂ 后，两份水中都检测到对应的 ¹⁵NH₄⁺ 核磁信号，且冷凝水信号更强，确认了氨来自供给的氮气，也确认了产物富集的位置。</p>
+<p><img src="../assets/20261109-0605e9dd/fig03.png" alt="两份水的氨浓度、同位素验证及三相光催化对照" loading="lazy" width="1421" height="1127" /></p>
+<p><em>图 3｜比较不同光热层、光照强度及装置布置下的氨浓度，并用 ¹⁵N₂ 追踪氨的来源。</em></p>
+<h3 id="section-7">2. 局部热同时帮前端供氢、后端移走氨</h3>
+<p>作者把两个作用拆开看。第一组实验让催化膜预先吸附氨，在氩气气氛下比较脱附。浮膜把更多氨转移进冷凝液，且脱附后的氨合成能力恢复得更多。把氨加进进水、在暗处单独加热，也观察到界面温度越高，冷凝液中氨越浓。这些结果把连续移走氨和催化表面受到的产物抑制联系起来。</p>
+<p>第二组实验看氮还原所需的 *H。用不供质子的乙腈替换水后，合成明显受抑；在有光的氩气气氛下，电子顺磁共振探测到浮膜产生更强的活性氢信号，而通入氮气后信号几乎消失，表明 *H 被快速用于氮还原。作者还通过原位红外看到逐步氢化的含氮中间体，并用密度泛函计算得到交替氢化路径。沿这条路径，氮分子先吸附并获得第一个氢，随后继续氢化，最后 N–N 键断开并生成氨。三相界面改善供氮，局部热促进水供氢与氨脱附，三者共同决定了合成和分离的效果。</p>
+<p><img src="../assets/20261109-0605e9dd/fig04.png" alt="活性氢信号、脱附实验和逐步氢化路径" loading="lazy" width="1421" height="1486" /></p>
+<p><em>图 4｜独立改变温度和反应物，比较氨脱附、活性氢信号和氮还原各步的自由能。</em></p>
+<h3 id="section-8">3. 收集到的氨水可直接进入种植试验</h3>
+<p>七轮稳定性实验中，装置每天在 1 kW/m² 下照光 6 小时，其余时间避光。冷凝水氨浓度在七轮中保持高于 <strong>1,595.62 µmol/L</strong>，蒸发量变化较小。作者随后用清水、反应器体相水和冷凝水分别浇灌同样数量的芸薹（<em>Brassica rapa</em>）种子。首次萌发分别出现在第 4、3、2 天；第 22 天，用冷凝水浇灌的植株更高，叶面积也更大。这个试验把光催化产物的收集位置和使用场景接了起来。</p>
+<p><img src="../assets/20261109-0605e9dd/fig05.png" alt="七轮运行与三组芸薹浇灌对照" loading="lazy" width="1421" height="1578" /></p>
+<p><em>图 5｜运行期间的冷凝液浓度与蒸发量、三组植株的生长，以及不同产氨路线的生命周期比较。</em></p>
+<p>这项工作的工艺贡献在于，<strong>分离步骤反过来改善了反应条件</strong>。让催化发生在气液接触面，可以同时缩短氮气进入和氨离开的路径；局部加热则使同一个界面既能参与供氢，又能将产物送入冷凝器。作者借此给出了一条从太阳能合成氨到富集、直接利用的路线，也提供了一种将界面蒸发与其他光催化合成耦合的设计思路。</p>
+<h2 id="section-9">原始摘要完整中文翻译</h2>
+<p>光催化氮还原反应（PNRR）为绿色合成氨（NH₃）提供了一条有望可持续的途径，但其实际应用受到氮气（N₂）和活性氢（*H）供给缓慢、反应能垒较高，以及氨在催化剂表面累积造成的产物抑制等限制。本文展示了一种受蓝细菌启发的光催化—光热界面，将光催化氮还原与太阳能驱动的界面蒸发（SDIE）集成，把氨合成与原位产物分离耦合起来。由此构建的 PNRR–SDIE 平台加快了反应动力学和传质，同时不断从催化界面移走氨。在模拟太阳光照射下，收集的冷凝水中氨浓度达到 2,462.38 µmol/L，是传统 PNRR 系统的 5.43–6.27 倍。机理研究表明，三相界面与局部光热加热的协同作用降低了氮还原的活化能，并促进反应物输运；氨的快速脱附和蒸发则减轻了产物对反应的抑制，使合成得以持续。我们进一步利用所生成的氨促进芸薹（<em>Brassica rapa</em>）生长，验证了这一平台的实际用途，并建立了从太阳能到氨再到农业生产力的闭环路线。这项工作提供了一种将光催化合成与界面蒸发相耦合的策略，可用于分布式太阳能生产分子产物并同时进行分离。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

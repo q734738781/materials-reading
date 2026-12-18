@@ -1,0 +1,105 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>两轮实验怎样找到约 5 nm、高矫顽力的 FePt 颗粒膜？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">原始实验数据如何进入下一轮推荐？</a><a href="#section-5">两轮实测把粒径和矫顽力推到了哪里？</a><a href="#section-6">更高矫顽力来自各向异性，还是来自更少的缺陷颗粒？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T3</div><h1>两轮实验怎样找到约 5 nm、高矫顽力的 FePt 颗粒膜？</h1><div class="article-meta"><span>自主实验闭环</span><span>收录 2026-12-04</span><span>7 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s41524-026-02416-z" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Yukiko K. Takahashi、Ryo Tamura、Hiroko Nagao 等。<em>Closed-loop optimization of ultra-fine FePt-BN-C granular media via automated data analysis and multi-objective active learning</em>，<em>npj Computational Materials</em> 12, 419，2026 年。<a href="https://doi.org/10.1038/s41524-026-02416-z" target="_blank" rel="noopener noreferrer">论文页面</a> · </p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>功能性颗粒介质的优化往往受阻于高维工艺空间中穷尽式的试错探索。本文提出一种人在回路中的优化框架，将自动化数据分析与主动学习引导的优化结合，用于 FePt-BN-C 颗粒介质。在开放访问的 Research Data Express（RDE）平台中，原始透射电子显微镜图像、磁化曲线和 X 射线衍射图谱经过自动分析，提取的描述符输入 NIMO 这一开源实验规划软件包，由其提出新的实验条件。利用这一闭环框架，仅经过两轮优化，就找到了晶粒尺寸约 5 nm、矫顽力超过 2 T 的 FePt-BN-C 颗粒介质，达到与面密度向超过 3 Tbit/in² 扩展相关的晶粒尺寸和矫顽力范围。微观结构表征与微磁模拟显示，增强的矫顽力与磁各向异性提高有关，而非缺陷晶粒比例的变化。该框架为发现先进磁性颗粒介质提供了高效策略，同时揭示了工艺—结构—性能关系。</p>
+<p>硬盘介质的颗粒越小，可以容纳的记录单元越密，但磁化方向也越容易被热扰动改变。L1₀ 有序 FePt 具有较高磁各向异性，有利于微小颗粒保持磁化；进一步减小颗粒，却又会影响有序化和磁性能。制造时，还要让非磁性材料分布到晶界，将相邻 FePt 颗粒隔开，这使沉积条件、颗粒生长和磁性能彼此耦合。</p>
+<p>作者着重解决的是怎样同时获得小颗粒和较高矫顽力。<strong>他们将原始显微图像和磁化曲线自动转成可优化的指标，再用目标区间概率推荐沉积条件，经过两轮、每轮七个实际样品，找到 BN 与 C 共同分隔 FePt 颗粒的有效工艺区域。</strong> 随后的显微表征和微磁模拟进一步回答了性能为何提高，主要关联到磁各向异性的增强。</p>
+<h2 id="section-2">原始实验数据如何进入下一轮推荐？</h2>
+<h3 id="section-3">把图像、曲线和制样条件对应起来</h3>
+<p>实验采用共溅射，在 MgO 衬底上制备 6 nm 厚的 FePt 颗粒膜，再沉积碳保护层。FePt、FePt-25BN、FePt-55BN 和 C 四种靶材的相对沉积速率决定成膜组成，温度与气氛则共同影响晶粒和晶界。BN、C 在这里是用于形成非磁性晶界的分隔材料。</p>
+<p>RDE 为原始数据配置了领域分析流程。研究人员上传 TEM 图像后，深度学习图像分割模型识别颗粒，提取平均粒径 D、粒径分布、颗粒间距和密度等指标。磁化曲线先扣除 MgO 衬底随外场线性变化的抗磁背景，再提取矫顽力 μ₀Hc，即磁化反转过程中使磁化强度降到零所需的反向外场大小。XRD 则提取 FePt (001)、(002) 峰的位置、积分强度和峰宽，用于判断晶体结构和化学有序程度。溅射参数及这些结果与原始图谱一同保存在 RDE 中。</p>
+<p>本轮优化实际使用 D 和 μ₀Hc 两个目标。图谱进入平台后，它们成为与实验条件成对的数值输入，随后可直接交给实验规划器。</p>
+<p><img src="../assets/20261204-0580bf36/fig01.png" alt="从人工实验到自动分析与条件推荐的闭环" loading="lazy" width="841" height="904" /></p>
+<p><em>图 1｜研究人员制样和测量，RDE 自动提取指标，NIMO 推荐下一批实验条件。</em></p>
+<h3 id="section-4">NIMO 寻找的是同时落进指定窗口的条件</h3>
+<p>起始数据来自 FePt-C 与 FePt-BN 各 30 个样品，共 60 个不同沉积条件。它们提供了两类单分隔材料体系的经验，但没有样品同时满足初始目标 <strong>D &lt; 6 nm、μ₀Hc &gt; 2 T</strong>。</p>
+<p>待探索空间由六个可调参数构成，包括 N₂ 流量、衬底温度和四种靶材的沉积速率，共有 480 个离散组合，均包含 BN 和 C。膜厚与 Ar 流量固定。NIMO 内部用高斯过程回归，将条件映射为两种性能的预测分布；PTR，即目标区间概率，根据候选性能同时进入指定窗口的可能性排列条件。这样可以直接围绕所需的性能范围选点。</p>
+<p>每轮先取 PTR 最高的一个条件，再分别改变六个参数之一，增加六个周围条件，共制备七个样品。对于 FePt、FePt-25BN 和 FePt-55BN 沉积速率，附加条件采用与最高 PTR 条件偏离最大的可选档位，以探索这一预测区域附近的变化。研究人员完成制样和测量，RDE 分析后把新结果返回模型，再提出第二轮。两轮中用来重点展示的成功样品，都来自这六个附加变化条件。</p>
+<h2 id="section-5">两轮实测把粒径和矫顽力推到了哪里？</h2>
+<p>第一轮中，改变推荐条件的衬底温度后，得到平均粒径 <strong>5.3 nm、矫顽力 3.7 T</strong> 的富 BN 膜。第二轮中，改变 FePt-55BN 的沉积速率后，得到 <strong>4.9 nm、2.4 T</strong> 的富 C 膜。两轮各有两个条件进入预定目标窗口。较小粒径和较大矫顽力因而分别有不同的工艺选择，混合分隔材料提供了调整二者的空间。</p>
+<p><img src="../assets/20261204-0580bf36/fig02.png" alt="初始样品和两轮实验在性能空间中的位置" loading="lazy" width="841" height="827" /></p>
+<p><em>图 2｜黄色区域为粒径和矫顽力目标，红色与绿色分别为两轮实验，标出的两个代表样品均进入目标区。</em></p>
+<p>作者从单分隔材料体系和两轮成功样品中各选一个代表，进行更详细比较。</p>
+<table>
+<thead>
+<tr>
+<th>代表膜</th>
+<th style="text-align:right">TEM 平均粒径</th>
+<th style="text-align:right">实测矫顽力</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FePt-C</td>
+<td style="text-align:right">5.8 nm</td>
+<td style="text-align:right">1.3 T</td>
+</tr>
+<tr>
+<td>富 C 的 FePt-BN-C</td>
+<td style="text-align:right">4.9 nm</td>
+<td style="text-align:right">2.4 T</td>
+</tr>
+<tr>
+<td>富 BN 的 FePt-BN-C</td>
+<td style="text-align:right">5.3 nm</td>
+<td style="text-align:right">3.7 T</td>
+</tr>
+<tr>
+<td>FePt-BN</td>
+<td style="text-align:right">6.0 nm</td>
+<td style="text-align:right">2.1 T</td>
+</tr>
+</tbody>
+</table>
+<p>混合体系的平均颗粒间距由约 7.3–7.8 nm 降到约 <strong>6.5 nm</strong>，TEM 估计晶粒面密度达到 <strong>14.2–14.3 万亿晶粒/in²</strong>。同时，少于 3 nm 的极小颗粒减少，粒径分布更集中。图中这一密度统计的是物理晶粒数量；论文将约 5 nm 和超过 2 T 的材料指标，与超过 3 Tbit/in² 记录面密度所需的尺度联系起来，得到的是面向这一记录密度的材料性能范围。</p>
+<p><img src="../assets/20261204-0580bf36/fig03.png" alt="四种膜的颗粒形貌与粒径分布" loading="lazy" width="1471" height="717" /></p>
+<p><em>图 3｜混合 BN-C 的两个样品具有更小的颗粒间距和更集中的粒径分布。</em></p>
+<h2 id="section-6">更高矫顽力来自各向异性，还是来自更少的缺陷颗粒？</h2>
+<h3 id="section-7">一个需要解释的反向趋势</h3>
+<p>XRD 在四种膜中都看到 L1₀-FePt 的有序相。L1₀ 中 Fe、Pt 的有序排列有利于形成较强的磁晶各向异性，即磁化沿某一晶体方向排列更加稳定。因此，通常会预期有序度越高，各向异性越强。</p>
+<p>实测却出现另一种组合。富 BN 混合膜的矫顽力最高，面内与垂直磁化曲线推算的各向异性场也从 FePt-C 的约 7 T 升到约 9 T，但根据 XRD 积分强度估计的有序参数 S 反而最低。作者因此回到磁化反转过程，比较各向异性与微结构缺陷分别怎样影响曲线。</p>
+<p><img src="../assets/20261204-0580bf36/fig04.png" alt="磁化曲线、矫顽力、各向异性场及有序度" loading="lazy" width="1471" height="622" /></p>
+<p><em>图 4｜BN-C 混合提高矫顽力和各向异性场，XRD 有序参数却呈不同变化。</em></p>
+<h3 id="section-8">显微表征显示晶界随 BN/C 比例改变</h3>
+<p>高分辨 STEM 中，富 C 膜的晶间相主要呈无定形结构，富 BN 膜的部分晶界则出现晶格条纹。EDS 元素分布显示 Fe、Pt 集中在晶粒内部，C、B、N 主要富集在晶界；富 BN 样品的晶界 B、N 信号更强。两者共同说明，晶界由以碳为主的无定形区域，逐渐转向含 BN 富集晶畴的区域。</p>
+<p>这种边界结构变化与磁性能变化相伴出现。为进一步比较不同反转机制，作者在微磁模型中分别调节晶粒磁各向异性和缺陷组成。</p>
+<p><img src="../assets/20261204-0580bf36/fig05.png" alt="富 C 与富 BN 膜的晶界和元素分布" loading="lazy" width="1471" height="1263" /></p>
+<p><em>图 5｜晶粒被晶界相隔开，富 BN 样品的晶界出现更明显的 B、N 富集与晶格条纹。</em></p>
+<h3 id="section-9">用微磁模拟拟合整条退磁曲线</h3>
+<p>模拟采用代表颗粒膜的有限元模型，平均晶粒尺寸设为 6 nm，通过 Fastmag 求解磁化动力学。饱和磁化和交换刚度固定，拟合变量包括磁各向异性常数 K₁ 的均值与分散程度，以及三类缺陷的体积分数。它们分别是易磁化方向落在面内的错取向晶粒、含孪晶或合并结构的晶粒，以及化学无序、各向异性较弱的晶粒。显微图中能观察到前两类缺陷；各缺陷比例由曲线拟合获得。</p>
+<table>
+<thead>
+<tr>
+<th>代表膜</th>
+<th style="text-align:right">拟合 K₁</th>
+<th style="text-align:right">拟合缺陷总体积分数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FePt-C</td>
+<td style="text-align:right">1.1 MJ/m³</td>
+<td style="text-align:right">15%</td>
+</tr>
+<tr>
+<td>富 C 的 FePt-BN-C</td>
+<td style="text-align:right">2.1 MJ/m³</td>
+<td style="text-align:right">30%</td>
+</tr>
+<tr>
+<td>富 BN 的 FePt-BN-C</td>
+<td style="text-align:right">2.7 MJ/m³</td>
+<td style="text-align:right">15%</td>
+</tr>
+<tr>
+<td>FePt-BN</td>
+<td style="text-align:right">1.6 MJ/m³</td>
+<td style="text-align:right">13%</td>
+</tr>
+</tbody>
+</table>
+<p>富 C 混合膜虽然拟合缺陷比例比 FePt-C 高，矫顽力仍更大；富 BN 混合膜与 FePt-C 的缺陷比例接近，矫顽力却由 1.3 T 增到 3.7 T。四种膜之间，拟合 K₁ 的排序更能对应矫顽力的变化。这支持作者在摘要中的判断，优化样品较高的矫顽力主要关联到磁各向异性增强，缺陷比例变化本身解释不了这一趋势。</p>
+<p><img src="../assets/20261204-0580bf36/fig06.png" alt="实验退磁曲线与微磁拟合及缺陷结构" loading="lazy" width="1471" height="608" /></p>
+<p><em>图 6｜点为实测曲线、线为微磁拟合，表格给出拟合各向异性和缺陷比例，下方展示显微观察到的缺陷。</em></p>
+<p>作者保留了一个具体的物理问题。XRD 有序度降低而拟合各向异性提高的微观来源尚待解释，BN 富集晶界是否直接改变晶粒的各向异性，也需要进一步研究。这与已经获得的工艺结果相互补充，闭环先定位能同时改善两项性能的区域，细致表征和微磁比较再把值得追问的机制明确下来。</p>
+<p>这项工作把实验闭环的两端都落实了。原始显微图和磁化曲线经过统一处理进入模型，目标区间概率引导下一轮，多条件实验再返回新数据；发现的混合 BN-C 工艺区域同时带来颗粒细化和磁性能提升。它展示了领域自动分析与主动学习结合的实际用途，也说明优化结果可以继续成为研究工艺、晶界和磁化反转关系的出发点。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

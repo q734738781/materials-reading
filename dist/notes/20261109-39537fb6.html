@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AIDE 如何把公开科学数据整理成可检索、可训练的语料 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">一条数据需求怎样变成可用语料</a><a href="#section-2">把语料接进模型，比较答题和微调效果</a><a href="#section-3">语料能更快整理，也能随来源更新</a><a href="#section-4">原始摘要译文</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>AIDE 如何把公开科学数据整理成可检索、可训练的语料</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-11-09</span><span>6 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s41467-026-78887-x" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Shufang Xie、Zequn Liu、Pan Deng 等 · <em>Nature Communications</em> · 2026<br />
+<a href="https://doi.org/10.1038/s41467-026-78887-x" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<p>要让一个通用语言模型回答专业化学问题，手边可能已经有分子数据库、教材和文献。真正耗时的是决定该找哪些数据、哪些值得用，以及怎样把不同结构的记录整理成模型需要的格式。比如，同一条分子记录可以拆成供模型查阅的事实片段，也可以用分子结构和描述组成一对训练样本。两种用途保留的字段和组织方式不同，直接下载数据只能完成第一步。</p>
+<p>AIDE 把这些工作分成<strong>收集、筛选、整理</strong>三段，由不同角色的语言模型智能体接手。研究者说明领域和用途，系统交付面向这个用途的语料。作者用两条路线评价数据。一条是<strong>检索增强生成（RAG）</strong>，模型答题时先查语料，再参考取回的片段作答。另一条是<strong>监督微调（SFT）</strong>，把数据写成指令与参考回答，用来更新模型参数。</p>
+<p><img src="../assets/20261109-39537fb6/fig01.png" alt="AIDE 的三段整理流程及两种数据用途" loading="lazy" width="2168" height="1532" /></p>
+<p><strong>原文 Fig. 1</strong>　(a) 从人的数据需求走到语料交付与下游验证。(b) 对比训练时使用的指令样本与答题时检索的文本片段。(c) 概括生物医学和化学的评价任务。</p>
+<h2 id="section-1">一条数据需求怎样变成可用语料</h2>
+<p><strong>先找数据源，再决定哪些值得加工。</strong> 以论文的生物医学检索任务为例，输入是一段说明所需领域和用途的自然语言。三个收集智能体分别拟定关键词，合并后去 Hugging Face Hub 搜索已有公开数据。这个过程保留每个数据集的来源，便于之后知道检索到的文字来自什么材料。筛选智能体接着读数据集说明和少量样本，检查内容质量、相关性、语言及数据结构，给出 0–9 分的综合评价，至少 5 分才进入下一步。在随机抽出的 50 个生物医学数据集上，智能体评分与三位专家平均评分的秩相关为 <strong>0.707</strong>，即两者对数据集优先次序有较强的一致性。</p>
+<p><img src="../assets/20261109-39537fb6/fig02.png" alt="关键词扩展、数据筛选和专家评分对照" loading="lazy" width="2168" height="2036" /></p>
+<p><strong>原文 Fig. 2</strong>　(a、c) 展示从关键词合并到候选打分。(b) 把词的语义表示投到二维平面，观察三组词覆盖的区域。(d) 的每个点是一份由智能体和专家分别评分的数据集。</p>
+<p><strong>再写转换程序，由程序批量处理原始记录。</strong> 编程智能体查看数据说明、字段和示例行，为这个数据集写 Python 转换脚本。检查智能体同时看脚本和试跑结果，判断它能否执行、输出格式是否正确、原始信息是否保留齐全，再把具体修改意见交回编程智能体。论文给了一个实际例子。第一版脚本能把多选题转成包含题干和答案的文本，却漏掉了选项。检查后，修订的脚本读取选项列表、加上字母编号，再拼回正文。通过检查的脚本才批量应用到整份数据集，格式不合要求的记录会被剔除，结果再去重。统计的脚本中有 46.7% 首次通过，其余用了两到三次尝试。</p>
+<p>用途决定输出。在检索任务里，脚本把记录整理成带来源的可索引文本片段。在化学微调任务里，脚本可以从同一个数据集构造“描述转分子”和“分子转描述”等指令与回答，按方向选择相应的输入和目标字段。作者报告约三成原始条目被用于多种转换，每条记录平均得到 1.96 种用途。智能体的工作集中在理解数据集和改好脚本，数据量很大时仍由脚本处理每一行。</p>
+<p><img src="../assets/20261109-39537fb6/fig03.png" alt="编程和检查智能体如何修正转换脚本" loading="lazy" width="2168" height="2448" /></p>
+<p><strong>原文 Fig. 3</strong>　(a) 展示写脚本、试跑和反馈的循环。(b) 给出漏掉多选题选项及其修正的原例。(c、d) 分别统计脚本通过所需的尝试次数，以及原始数据被整理成几种用途。</p>
+<h2 id="section-2">把语料接进模型，比较答题和微调效果</h2>
+<p><strong>生物医学检索的增益主要来自语料覆盖。</strong> 作者固定问答模型、提示和检索设置，只换查询的语料。对照是 PubMed、教材、StatPearls 和 Wiki 的全部 15 种非空组合，以及不检索的直接答题。AIDE 的语料来自 59 个数据源，共有 5220 万个可检索片段。五项生物医学测试的平均准确率，GPT-4o-mini 从最佳人工语料组合的 80.64% 提高到 <strong>86.30%</strong>，Qwen3-32B 从 80.03% 提高到 <strong>84.42%</strong>。最大人工组合有 5420 万片段。两组片段数量接近，来源构成却相差很大。以依赖论文摘要的 PubMedQA 为例，检索库有没有 PubMed 相关材料，就明显改变了两个模型的成绩。</p>
+<p><img src="../assets/20261109-39537fb6/fig04.png" alt="生物医学检索的来源组成、语料规模和问答准确率" loading="lazy" width="2168" height="2200" /></p>
+<p><strong>原文 Fig. 4</strong>　最上行是 AIDE，最下行是不检索。左半部分列语料来源和片段数，(d) 给出五项测试的平均准确率，(e–i) 可按同一行查看每个基准的结果。</p>
+<p><strong>化学任务里，收益在微调上更明显。</strong> 在 ChemBench 的九个化学子领域，AIDE 检索库在 GPT-4o-mini 和 Qwen3-32B 上的总体准确率为 52% 和 55%，各比直接答题高约 1 个百分点。微调实验则把 AIDE 整理的约 <strong>23 万条</strong>化学指令与通用指令混合，训练 Qwen2.5，再以同一训练设置对照人工整理的 Mol-Instructions。7B 模型在九个子任务中有七个超过人工对照，例如技术化学从 48% 提高到 53%。作者也比较了指令覆盖的话题。在抽取同样多的话题标签时，AIDE 语料通常涵盖更多不同话题。这给出了理解较小训练集为何仍能取得较好效果的线索。</p>
+<p><img src="../assets/20261109-39537fb6/fig05.png" alt="ChemBench 的检索、微调结果与指令话题多样性" loading="lazy" width="2168" height="1300" /></p>
+<p><strong>原文 Fig. 5</strong>　(a–c) 比较化学检索的准确率和片段规模，(d、e) 比较两个模型尺寸的微调结果。(f) 横轴是抽取的标签数，纵轴是预期见到的不同话题数。同样的横坐标下，曲线越高代表覆盖的话题越多。</p>
+<h2 id="section-3">语料能更快整理，也能随来源更新</h2>
+<p>作者请 13 位专家估算查找、筛选、转换、验证和打包所需的时间。按问卷结果外推，人工整理约 60 个数据集需要超过 12 个工作周，AIDE 的同类整理运行约用 1–4 天。在文中记录的两次运行里，生物医学和化学整理分别耗时约 21.5 和 19.6 小时，其中模型 API 活跃时间分别为 1.1 和 2.3 小时。其余时间主要花在数据访问、下载、预处理和执行脚本。</p>
+<p><img src="../assets/20261109-39537fb6/fig06.png" alt="专家估算的整理工时与 AIDE 运行用时" loading="lazy" width="2168" height="1504" /></p>
+<p><strong>原文 Fig. 6</strong>　(a–f) 汇总 13 位专家对人工步骤的工时估算，(g) 给出 AIDE 的整理用时。</p>
+<p>作者还按数据源的时间戳分别构建截至 2022 年和 2025 年的生物医学检索库，用相同模型和检索设置重做问答。换成较新的库以后，两个模型在五项测试上均有提高，其中 PubMedQA 的 GPT-4o-mini 准确率由 43.0% 升至 91.6%。论文展示的一道关节置换后感染题也能说明更新改变了哪一步。新库能取回一个具有相近临床表现的病例，让模型参考相关线索选对病原体。</p>
+<p><img src="../assets/20261109-39537fb6/fig07.png" alt="仅更新检索库对生物医学问答的影响" loading="lazy" width="2168" height="1396" /></p>
+<p><strong>原文 Fig. 7</strong>　(a–e) 比较两个语料时间截点在五项任务上的准确率。(f) 展示语料更新后，新检索到的相似病例怎样改变一次作答。</p>
+<p>AIDE 把科研模型的数据准备变成了可以按需求重跑的流程。收集和筛选扩大有效来源，编程和检查环节把不同结构的数据转成能直接使用的语料，最后以检索问答或微调的表现检验数据是否有用。对需要持续纳入新资料的科研团队，尤其有价值的是数据源更新后可以重建语料，沿用同一套下游评价，观察新增材料是否真的改善了模型使用效果。</p>
+<h2 id="section-4">原始摘要译文</h2>
+<p>人工智能正在重塑多个领域的科学发现。然而，科学人工智能仍受到数据整理的制约。数据整理需要投入大量人工并依赖深厚的领域专业知识，带来了显著的成本和规模化障碍。在此，我们提出智能体式智能数据引擎（AIDE），这是一个将科学人工智能数据整理自动化的多智能体框架。AIDE 通过收集、筛选和组织三个阶段处理数据，形成一条将数据需求转化为可直接用于训练的数据集的端到端流程。我们在生物医学和化学领域的 14 项任务上对 AIDE 进行了基准评估。用 AIDE 整理的数据集构建的科学人工智能模型，表现与使用人工整理数据构建的模型相当或更优。AIDE 的全自动数据准备显著提高了效率和数据利用率，同时保持了质量。这些发现一致支持 AIDE 在不同科学领域和使用方式中的适用性，并表明它有潜力加快科学人工智能的发展，让更多人能够使用科学人工智能。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

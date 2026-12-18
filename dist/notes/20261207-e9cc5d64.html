@@ -1,0 +1,92 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FINDER：测试时学到的经验，究竟改变了深度研究代理的哪一步？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">为什么“写下了经验”仍会重复犯错</a><a href="#section-3">FINDER 怎样把失败变成可执行的纠正动作</a><a href="#section-4">一条经验怎样从抽象计划变成实际查询</a><a href="#section-5">效果：准确率提升伴随更多修复与更少退步</a><a href="#section-6">搜索收益来自怎样的行为变化</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>FINDER：测试时学到的经验，究竟改变了深度研究代理的哪一步？</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-12-07</span><span>10 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.35455" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>论文</strong>：Yinxi Li、Qingcheng Zeng 等，<em>FINDER: Studying and Repairing What Test-Time Learning Changes in Deep-Research Agents</em>。arXiv，2026；WSDM ’27。<br />
+<strong>原文</strong>：<a href="https://arxiv.org/abs/2611.35455" target="_blank" rel="noopener noreferrer">arXiv</a>｜<a href="https://doi.org/10.1145/3862322.3863543" target="_blank" rel="noopener noreferrer">会议论文 DOI</a>｜<a href="https://arxiv.org/abs/2611.35455">本地 PDF</a>｜<a href="https://github.com/larryinx/finder" target="_blank" rel="noopener noreferrer">作者代码</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>测试时学习（test-time learning，TTL）通过把语言模型代理自身的经验转化为可从上下文中读取的自然语言经验条目，使参数冻结的代理能够在部署后持续改进。然而，准确率的提升并不能揭示这些学到的经验究竟改变了什么；对于需要反复搜索、核对证据并决定何时作答的深度研究任务，这个问题仍缺乏充分研究。我们在 BrowseComp-Plus 上开展了一项过程层面的研究：为三个参数冻结的基座模型产生的每条错误轨迹指定一个主要失败类别，并用相同的类别对两种代表性 TTL 方法学到的经验所针对的行为进行分类。失败集中在少数类别中，但不同模型有不同的失败分布。通用 TTL 虽然提高了准确率，却未能稳定修复占主导的失败类别，即使学到的经验材料已经覆盖了这些类别。这种“覆盖与结果不匹配”表明，在经验中指出一种失败，并不足以改变导致失败的动作。</p>
+<p>基于这一发现，我们提出 FINDER：按照搜索流程的 Find（寻找）、Verify（核对）和 Decide（决策）阶段组织经验，诊断失败的一次运行在何处偏离成功运行，根据这种对照与检索器的反馈形成纠正性经验，并将其整理进容量受限的操作手册。在四个参数冻结的基座模型上，FINDER 将经评判的准确率提高了 3.7 至 19.2 个百分点；同样的诊断还表明，这些提升修复了各个基座模型自身的瓶颈，相比基线产生了少得多的性能倒退，而且无需发起更多搜索。我们的代码已公开于 github.com/larryinx/finder。</p>
+<h2 id="section-2">为什么“写下了经验”仍会重复犯错</h2>
+<p>深度研究代理通常要根据几条间接线索寻找一个目标：先把线索变成查询，找到候选对象，再跨文档核对条件，最后决定证据是否足够作答。对化学文献检索也可以作类似理解：找到一篇主题相关的论文，只完成了第一步；确认其材料、反应条件和测量对象满足问题，才有可能形成可靠回答。搜索、证据核对和结束搜索，分别可能成为瓶颈。</p>
+<p>本文讨论的 TTL 在模型外保存自然语言经验，后续任务把这些经验放进上下文，模型权重保持不变。例如，代理可能写下“先找最独特的线索”“找到候选后核对全部条件”。这种方法容易部署，也能提高最终答对率，但一句合理的提醒可能没有改变下一次实际发出的查询；改好停止策略，也可能同时损害检索或证据判断。作者因此把问题从“经验能否提高分数”推进到：<strong>经验试图改变哪个动作，实际改善是否发生在同一个环节？</strong></p>
+<p>为建立共同的诊断尺度，作者把错误分为六类：搜索与检索（SR）、实体映射（EM）、证据对应（EG）、流程控制（PC）、约束处理（CH）和信息处理（IP）。实体映射指把线索或名称正确对应到目标对象；证据对应指把来源中的内容正确用作某个判断的依据；流程控制包括搜索推进和停止。对于每条错误轨迹，DeepSeek-V4-Pro 根据问题、标准答案和完整运行过程标注一个主要失败类别；对于学到的每条经验，再标注它主要想改变哪类行为。这样就能在同一套分类下比较“经验写了什么”和“错误变了什么”。</p>
+<p><img src="../assets/20261207-e9cc5d64/fig01.png" alt="FINDER 的失败分布、经验覆盖与结果变化" loading="lazy" width="4048" height="2144" /></p>
+<p><em>Fig. 1｜左侧比较三个基座模型在不同方法下的错误类别；右侧把经验针对的行为类别与错误变化放在一起。经验大量涉及某类行为，并不意味着相应错误随之减少。</em></p>
+<p>诊断首先显示，模型的瓶颈并不相同。Qwen3.6-35B-A3B 的 464 条错误中，311 条属于检索，89 条属于流程控制，两者合计约占 86%；GPT-OSS-120B 除检索外，证据对应问题也很突出。由此，给所有模型补上一样的通用建议，未必能击中各自最需要改变的动作。</p>
+<p>更关键的是，基线已经在谈论这些问题。Qwen 的 ACE 经验中，61/124 条面向检索，但检索错误从原来的 311 条变成了 318 条。DeepSeek-V4-Flash 的 HiExp 经验有 67.7% 面向检索，检索错误仍由 189 条增至 201 条；其流程控制错误却明显减少。GPT 使用 ACE 后，检索错误由 245 条降至 219 条，证据对应错误又从 122 条增至 147 条。这里暴露的困难很具体：经验的主题覆盖与行为修复之间，还缺少一条把建议落实成有效动作的连接。</p>
+<h2 id="section-3">FINDER 怎样把失败变成可执行的纠正动作</h2>
+<p>FINDER 保存一份操作手册，由固定的阶段骨架和持续增删改的经验条目组成。三个阶段分别回答不同问题：</p>
+<ul>
+<li><strong>Find：还没有可靠候选时，下一次应怎样搜索？</strong> 如果始终没有找出可行对象，纠正重点在查询与候选发现。</li>
+<li><strong>Verify：已有候选时，怎样继续核对或补齐证据？</strong> 如果忽略了候选，或者没有沿着新线索完成下一跳，重点是验证路径。</li>
+<li><strong>Decide：证据已经出现时，怎样选择并提交答案？</strong> 如果代理仍在相近对象之间漂移、违反条件或迟迟不回答，重点是约束核对与停止决策。</li>
+</ul>
+<p>这些阶段用于组织经验和诊断失败。每次运行时，代理读取的是整份手册，随后仍按共享的 ReAct 流程运行——交替进行推理、调用工具和读取工具返回结果。阶段划分让经验更容易定位到当时的状态与动作。</p>
+<p><img src="../assets/20261207-e9cc5d64/fig02.png" alt="FINDER 的轨迹对照、工具反馈与经验整理流程" loading="lazy" width="4048" height="1800" /></p>
+<p><em>Fig. 2｜对同一问题采样多条运行轨迹，利用成功与失败之间的分歧定位问题；反思器结合检索反馈形成经验，编辑器把经验整理到 Find、Verify、Decide 手册中。</em></p>
+<p>完整的数据链从 <strong>100 道适应题</strong>开始。每个更新批次包含 4 道题，每道题由同一个冻结基座模型独立运行 4 次。该批次的所有运行读取同一份旧手册，因此，候选经验来自相同起点下的行为差异。25 个批次合计产生 400 条运行轨迹。标准答案用于判断成败及事后反思，答题代理本身只接收题目、手册和工具返回内容。</p>
+<p>只有同一题同时出现成功和失败运行时，FINDER 才提炼纠正经验：全部正确时没有待修复的失败，全部错误时没有成功参照。在混合结果中，作者选择搜索调用最少的成功轨迹，调用数相同时再比较轨迹长度，然后让反思器对照失败轨迹，寻找影响结果的分歧。例如，成功运行可能先抓住一个罕见属性找到候选，失败运行却把许多条件揉成一次检索，始终没有得到可验证对象。这样的对照把“加强搜索”推进为“在什么状态下，换成哪一种查询”。</p>
+<p>接下来，<strong>反思器可以实际调用与答题代理相同的检索器</strong>。对于 Find 和 Verify 阶段，它尝试纠正后的查询，查看返回文档，再把有效动作抽象为查询模式和适用条件。中间产物是一条带触发条件、所属阶段、具体纠正动作及支持依据的经验。Decide 阶段的失败发生在已有足够相关证据之后，经验则主要来自成功与失败的证据使用差异，例如增加提交前的条件核对，或在关键条件已确认后结束搜索。</p>
+<p>最后，编辑器检查现有手册，执行新增、修改、删除或不操作。遇到相似触发条件时优先修改或合并，避免不断叠加同义建议；系统同时限制各阶段条目数、编辑次数和整份手册的容量。更新后的手册才交给下一批题目。反思器和编辑器均使用相应的冻结基座模型，学习的结果就是这份可供后续任务读取的文本。</p>
+<p>这种“测试时学习”在本文中的评估方式也很清楚：先用上述适应题形成经验，再固定手册，评估另外 <strong>630 道互不重叠的题目</strong>。这样，评估考察的是经验对后续问题的迁移作用。</p>
+<h2 id="section-4">一条经验怎样从抽象计划变成实际查询</h2>
+<p>图 4 展示了同一道适应题产生的经验。问题要结合语言、人口及领导人姓名等线索识别一个国家。ACE 的经验建议整理领导人名单，再把姓名与其他线索交叉匹配；这是合理的调查计划，但执行它还需要一系列具体的数据获取步骤。</p>
+<p>FINDER 则针对“还没有候选”这一状态，给出从高区分度线索进入检索的动作。例如，先用涉及比斯拉马语的官方语言线索寻找候选国家，再核对其余条件。图中的有效查询示例是短而明确的语言线索；无效示例把语言、人口增长、年份等条件一次性塞入查询。这里使用的是稠密检索：问题和文档被编码成向量，再按相似性找文档，因此查询怎样表达会直接影响能否找到下一步所需的材料。</p>
+<p><img src="../assets/20261207-e9cc5d64/fig04.png" alt="同一道题中 ACE 与 FINDER 形成的经验示例" loading="lazy" width="1944" height="1784" /></p>
+<p><em>Fig. 4｜ACE 给出调查计划；FINDER 将经验写成带触发条件的检索动作，并附上有效与无效查询的对照。</em></p>
+<p>不同触发条件对应不同查询策略：有的经验先抓住单个罕见线索，其他条目则要求组合能够共同区分目标的线索。可迁移的部分是把经验绑定到当前缺少的信息，以及在实际检索器上有效的查询方式。类似地，Decide 经验会规定何时再做一次确认、何时提交答案，使“不要过早结束”和“不要无限搜索”对应到不同的证据状态。</p>
+<h2 id="section-5">效果：准确率提升伴随更多修复与更少退步</h2>
+<p>实验使用 BrowseComp-Plus 的约十万篇固定文档语料，以 Qwen3-Embedding-8B 检索，每次返回前 5 篇文档，每篇截取至 512 个 token。所有方法共享答题代理的 ReAct 模板和检索环境，评估最多允许 50 次搜索调用和 50 个交互回合，最终答案按官方评判提示词评分。</p>
+<p>比较中的 ACE 使用其反思与整理提示词，答题部分替换为共享 ReAct 代理；HiExp 是根据论文提示词实现的无训练版本。HiExp 从具体经历整理高层经验，评估时还可按相似度取回相关经历。FINDER 与 HiExp 的适应阶段均采样 400 条轨迹。这样，主比较检验的是这些上下文经验机制在同一搜索任务上的作用。</p>
+<table>
+<thead>
+<tr>
+<th>冻结的基座模型</th>
+<th style="text-align:right">原始代理</th>
+<th style="text-align:right">ACE</th>
+<th style="text-align:right">HiExp</th>
+<th style="text-align:right">FINDER</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek-V4-Flash</td>
+<td style="text-align:right">50.95%</td>
+<td style="text-align:right">53.42%</td>
+<td style="text-align:right">53.17%</td>
+<td style="text-align:right"><strong>60.32%</strong></td>
+</tr>
+<tr>
+<td>GPT-OSS-120B</td>
+<td style="text-align:right">33.33%</td>
+<td style="text-align:right">36.03%</td>
+<td style="text-align:right">35.24%</td>
+<td style="text-align:right"><strong>39.37%</strong></td>
+</tr>
+<tr>
+<td>Qwen3.6-35B-A3B</td>
+<td style="text-align:right">26.35%</td>
+<td style="text-align:right">28.03%</td>
+<td style="text-align:right">31.43%</td>
+<td style="text-align:right"><strong>45.56%</strong></td>
+</tr>
+<tr>
+<td>Qwen3.5-9B</td>
+<td style="text-align:right">40.48%</td>
+<td style="text-align:right">39.37%</td>
+<td style="text-align:right">39.68%</td>
+<td style="text-align:right"><strong>44.13%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>第一层结果是跨基座的净收益：FINDER 相比原始代理提高 3.65—19.21 个百分点。Qwen3.6-35B-A3B 的收益最大；Qwen3.5-9B 上，两个基线略降，FINDER 仍提高 3.65 个百分点，说明经验机制的差别会影响一次适应究竟带来净改善还是净退步。</p>
+<p>第二层结果回答“提升来自哪里”。对同一批题目逐题配对，FINDER 在 Qwen3.6 上把 <strong>140 道原本错误的题改对，同时将 19 道原本正确的题改错</strong>；ACE 对应为 67/57，HiExp 为 70/38。DeepSeek 上，FINDER 为 85/26；GPT 上为 73/35。这种配对能把成功修复与新引入的错误分开，解释为什么一些方法虽然解决了新题，总分却只小幅上升。</p>
+<p><img src="../assets/20261207-e9cc5d64/fig03.png" alt="FINDER 的错误类别变化与逐题修复、退步统计" loading="lazy" width="1944" height="2504" /></p>
+<p><em>Fig. 3｜上半部分展示各失败类别的发生率变化；下半部分区分原先答错后改对的题，以及原先答对后改错的题。FINDER 的收益集中于模型自身的主要瓶颈，并伴随较少退步。</em></p>
+<p>过程诊断与此相吻合。Qwen3.6 的检索错误发生率下降 11.6 个百分点，流程控制下降 6.5 个百分点；DeepSeek 的主要改善在流程控制，下降 7.1 个百分点，同时检索下降 2.5 个百分点；GPT 的检索下降 5.6 个百分点。这里的发生率以全部 630 道评估题为分母。对三个进行详细诊断的模型，FINDER 都改善了检索，同时没有任何一个失败类别恶化超过 2 个百分点。收益因模型而异，但方向更贴近各自原有的错误集中区。</p>
+<p>消融进一步检验分阶段经验是否有用。移除某阶段的已学条目时，固定的阶段骨架仍然保留。Qwen3.6 的完整 FINDER 准确率为 45.56%；移除 Find 条目后降至 41.90%，移除 Verify 后为 43.02%，移除 Decide 后为 42.70%；同时移除后两类条目则降至 40.16%。这说明寻找候选、核对证据与结束决策所积累的经验，都对最终表现有贡献。</p>
+<h2 id="section-6">搜索收益来自怎样的行为变化</h2>
+<p>平均搜索次数提供了第三个重要对照。FINDER 在 DeepSeek 上平均少搜 2.44 次，准确率提高 9.37 个百分点；在 Qwen3.6 上平均多搜 3.10 次，提高 19.21 个百分点。作为对照，Qwen 上 ACE 和 HiExp 分别多搜 9.13 次和 7.21 次，准确率提升却小得多。GPT 和 Qwen3.5-9B 的 FINDER 平均搜索次数也略有增加。因此，不同模型会以不同的搜索量变化获得收益，关键要继续看新增搜索是否提供了所需信息。</p>
+<p><img src="../assets/20261207-e9cc5d64/fig05.png" alt="准确率提升与平均搜索次数变化" loading="lazy" width="1928" height="1072" /></p>
+<p><em>Fig. 5｜横轴是相对原始代理的平均搜索次数变化，纵轴是准确率变化。FINDER 的准确率收益与搜索量变化并不呈现统一的增减关系。</em></p>
+<p>作者进一步只看“原本答错、后来答对”的题。在 Qwen3.6 新解决的 140 道题中，平均搜索调用变化只有 <strong>+0.01 次</strong>，重复查询却平均减少 <strong>7.46 次</strong>，达到搜索预算上限的比例从 17.1% 降至 0。DeepSeek 新解决的 85 道题平均少用 5.75 次搜索。GPT 的修复题则没有同样明显的重复查询下降。这些对照把方法的作用落到具体行为上：对最突出的修复集合，经验帮助代理避免重复尝试、找到更有用的入口，并在证据足够时作答。</p>
+<p>最终，FINDER 在四个基座上保留了 11—19 条经验，而 ACE 为 116—319 条，HiExp 为 31—53 条。少量条目配合明确的触发条件、动作和持续编辑，构成了可在后续任务中使用的手册。</p>
+<p>本文的贡献因而包括一条完整的研究路径：先用同一套失败分类把经验内容与实际结果连接起来，发现“已经提到问题”与“已经改变行为”的落差；再用同题成功、失败轨迹的分歧找到纠正位置，以真实检索反馈形成动作，最后用逐题修复、退步及工具使用情况解释总分变化。对于科研检索代理，可借鉴的是这种诊断和经验形成方式：把找不到候选、证据没有对上、已经足够却不作决断分开，针对发生偏差的那一步积累可执行经验。本文的实证落在固定文档语料的多步检索问答上，这也给出了上述结论所对应的任务与工具环境。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

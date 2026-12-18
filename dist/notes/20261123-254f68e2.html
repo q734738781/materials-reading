@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MOFGen：从全原子晶体生成走到四种 MOF 的实验合成 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">为什么生成 MOF 还需要一条合成筛选链？</a><a href="#section-2">从一个 Zn 节点要求出发，结构怎样生成？</a><a href="#section-3">逐级筛选怎样把点云变成实验候选？</a><a href="#section-4">四个实验结果，各自验证了哪种设计方式？</a><a href="#section-5">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>MOFGen：从全原子晶体生成走到四种 MOF 的实验合成</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-11-23</span><span>4 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s43588-026-01058-x" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>System of agentic AI for the discovery of metal–organic frameworks</strong><br />
+Théo Jaffrelot Inizan、Sherry Yang、Aaron Kaplan 等，Nature Computational Science，2026 年 11 月 20 日。<br />
+<a href="https://doi.org/10.1038/s43588-026-01058-x" target="_blank" rel="noopener noreferrer">论文</a> · <a href="https://github.com/tjaffrel/mofgen" target="_blank" rel="noopener noreferrer">代码</a> · </p>
+<h2 id="section-1">为什么生成 MOF 还需要一条合成筛选链？</h2>
+<p>金属有机框架（MOF）由金属节点和有机连接体组成周期多孔网络。设计时既要让连接体化学合理，也要让它与金属节点接成稳定的三维框架。即使计算结构能够弛豫，连接体也可能难以制备，或者实验条件使它形成另一种配位结构。</p>
+<p>MOFGen 把这几层问题连在一起：语言模型提出组成，全原子扩散模型生成晶体，低成本模型和 DFT 逐级优化，再结合连接体合成评估与化学家的判断，把候选送入高通量实验。论文的核心进展是将最多 256 个原子的完整 MOF 生成接到实验选择，并合成了四种重点展示的 AI-MOF。</p>
+<p><img src="../assets/20261123-254f68e2/fig01.png" alt="MOFGen工作流程" loading="lazy" width="1166" height="841" /></p>
+<p><em>图1：组成提议、全原子扩散、结构优化、可合成性评估和实验合成的衔接。</em></p>
+<h2 id="section-2">从一个 Zn 节点要求出发，结构怎样生成？</h2>
+<p>以指定 Zn₄O 金属次级构筑单元为例。次级构筑单元就是可反复用于组装网络的金属簇及其配位连接形式。LinkerGen 先读取实验连接体的 SMILES 示例；SMILES 是表达原子和化学键的分子字符串。语言模型根据这些示例及金属节点约束生成连接体，并按配比组合成 MOF 化学式。</p>
+<p>化学式随后进入 CrystalGen。它把晶体表示为点云：每个原子对应分数坐标和原子序数。模型从 256 个随机位置、随机原子类别开始，逐步去噪，把相关原子移动到更合理的位置，将多余位置变成空位置。生成过程由目标化学式引导，因此语言模型负责提出化学组成，扩散模型负责给出整个晶体的原子布局。</p>
+<p>训练数据结合实验 CoRE/CSD 与计算 MOF 数据，共约 50 万个框架。实验数据提供真实化学，计算结构补充组成和拓扑多样性。本研究以 Zn 基框架为重点，每个化学式生成十个候选，共得到 259,559 个结构。</p>
+<h2 id="section-3">逐级筛选怎样把点云变成实验候选？</h2>
+<p>第一层 QForge 检查孔结构，要求孔限制直径大于 2.5 Å、可达孔体积分数超过 30%，且可达体积大于不可达体积。随后用 MACE-MP-0 机器学习势和 GFN1-xTB 半经验量子方法进行结构优化，再检查孔隙。这样可以快速处理远离平衡几何的生成结构，将昂贵 DFT 留给较有希望的候选。</p>
+<p>接下来，SynthABLE 把框架拆回金属节点和有机连接体，利用合成路线软件、合成复杂度评分和专家规则判断连接体是否值得尝试。这里有一个重要现象：从最终三维结构拆出的连接体，化学分布比语言模型最初提出的连接体更广。也就是说，组成条件没有把最终分子的连接方式完全固定，晶体生成过程本身也在探索连接体化学。</p>
+<p><img src="../assets/20261123-254f68e2/fig02.png" alt="连接体空间与合成评估" loading="lazy" width="1089" height="854" /></p>
+<p><em>图2：生成连接体与实验连接体的分布，以及连接体合成难度的模型评估。</em></p>
+<p>Allchemy 对抽样连接体给出较高的可合成比例，作者进一步请实验人员盲评，并把专家判断和更保守的结构规则用于实验排序。最终实验优先考虑单一连接体、已知金属节点，以及带至少两个羧酸基、部分或完全芳香化的连接体，从而得到 349 个高置信候选连接体供实验选择。</p>
+<p>另一层 QHarden 对筛后的框架清理游离原子和片段，并依次进行 PBE-D4、r²SCAN-D4 优化；D4 用于补充色散相互作用。正文介绍了约 3000 个高层级 DFT 优化结构，并比较形成能、分解温度预测、脱溶剂稳定性和体积模量。这些结果共同用于理解候选框架的稳定性与柔性。</p>
+<p><img src="../assets/20261123-254f68e2/fig03.png" alt="框架性质与拓扑" loading="lazy" width="1089" height="1356" /></p>
+<p><em>图3：生成框架的稳定性和力学性质分布，以及不同网络拓扑的结构实例。</em></p>
+<h2 id="section-4">四个实验结果，各自验证了哪种设计方式？</h2>
+<p>实验人员选择候选和筛选参数，用 OT-2 液体工作站执行 96 孔并行配液，再进行加热、结晶和衍射表征。实验参数包括金属与连接体比例、浓度、调节剂、温度和时间。</p>
+<p>四个重点结果体现了三种转化方式。AI-MOF-1 使用模型重新找到的反式黏康酸连接体，将它从已有的 Al 框架化学迁移到 Zn 节点，得到 MOF-5 型网络的扩展结构。AI-MOF-2 则由生成的多环芳香连接体启发，化学家把较难合成的结构调整为可采购的苝二羧酸，再形成 Zn 框架。</p>
+<p>AI-MOF-3 和 AI-MOF-4 使用模型建议的二甲基富马酸连接体。在 DEF 中微波加热得到 AI-MOF-3；换为 DMF 并改变加热条件后，形成 AI-MOF-4。后者的单晶衍射显示两个 DMF 分子配位到 Zn 节点，使对称性从立方变为正交。这是同一连接体在不同实验条件下产生不同节点环境的具体结果。</p>
+<p><img src="../assets/20261123-254f68e2/fig04.png" alt="四种AI-MOF的结构和衍射" loading="lazy" width="1166" height="636" /></p>
+<p><em>图4：四种连接体—框架设计及实验、模拟粉末衍射图样的比较。</em></p>
+<p>这项工作最值得借鉴的是生成与实验之间的分工：全原子模型扩展可提议的框架，逐级优化整理几何，连接体与节点规则控制实验入口，化学家进一步选择或修改设计，机器人提高条件筛选效率。四种 MOF 的合成使这条链落实到了真实晶体，也展示了人工修改与实验条件在生成结构转化中的作用。</p>
+<h2 id="section-5">原始摘要完整中文翻译</h2>
+<p>生成模型和机器学习有望加速用于 CO₂ 捕集和集水的金属有机框架材料发现，但在探索巨大化学空间并同时保证可合成性方面仍面临重大挑战。在此，我们提出 MOFGen，一个由相互连接的智能体构成的智能体人工智能系统：提出 MOF 组成的大语言模型、生成晶体结构的扩散模型、优化和筛选候选的量子力学智能体，以及由专家规则和机器学习引导的合成可行性智能体。</p>
+<p>MOFGen 在广泛的实验报道 MOF 和计算数据库上训练，生成了数十万个 MOF 结构及可合成的有机连接体。我们方法的独特之处在于，能够以原子精度生成大型 MOF 结构，超越传统生成模型局限于数十个原子的尺度。这一方法通过高通量实验及四种“AI 构想”MOF 的成功合成得到验证。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

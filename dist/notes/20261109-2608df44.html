@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GSD：怎样把图神经网络学到的原子关系写成公式 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">从材料图到可计算的描述符</a><a href="#section-2">带隙与水合自由能分别由什么局部环境决定</a><a href="#section-3">多齿吸附中，哪一对原子连起来会改变结果</a><a href="#section-4">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T4</div><h1>GSD：怎样把图神经网络学到的原子关系写成公式</h1><div class="article-meta"><span>性质、表征与材料表示</span><span>收录 2026-11-09</span><span>4 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.07719" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Yuxuan Yao、Harald Oberhofer、Karsten Reuter、Wenbin Xu，<em>Graph Symbolic Distillation: Decoding Graph Data into Interpretable Formulas across Materials and Chemistry</em>，arXiv，2026 年 11 月 5 日。<a href="https://arxiv.org/abs/2611.07719" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<p>同一个分子可以用好几个基团同时抓住金属表面。要解释吸附为什么变强，除了看有哪些原子和官能团，还要知道哪一个基团接到了哪一个位点。若先把表面和分子的电子性质各自平均，再把平均值交给符号回归，决定吸附的具体配对就被压平了。图神经网络能保留原子间的连接，不过经过若干层计算之后，很难看出这些连接最终怎样贡献到预测。</p>
+<p>作者提出<strong>图符号蒸馏</strong>（GSD）。思路是先让图网络学会做预测，再用公式替换其中的数值变换，同时保留信息沿哪些边传播、在哪个层级求和或取极值。最后得到的描述符仍然可以沿着原图逐个原子计算。</p>
+<h2 id="section-1">从材料图到可计算的描述符</h2>
+<p>每个样本先写成一张图。节点保存原子种类、配位或电子性质，边保存距离、键型或连接类别。<strong>消息传递</strong>指的是用一条边两端的原子信息更新这条边，再将相连边的信息汇总给原子，最终汇总整张图。例如，先为一个 Rh 原子与它连接的 O、C 和 Rh 分别打分，再取这组邻居中的最小值，最后对全图节点平均。邻域取最小值和全图平均的先后顺序本身就携带科学含义。</p>
+<p><img src="../assets/20261109-2608df44/fig01.png" alt="图1，从原子图、架构搜索和教师网络到图符号公式" loading="lazy" width="1080" height="612" /></p>
+<p><em>图1｜先用任务数据搜索消息传递的计算顺序和汇总方式，训练教师模型，再逐层蒸馏并剪枝成可读公式。</em></p>
+<p>第一步为当前任务找合适的图计算结构。作者把候选限定为从边到节点、再到图级输出的合法序列，中间可以插入额外边或节点层。蒙特卡洛树搜索逐步选择操作和汇总方式，包括求和、平均、最大值和最小值。每次把未完成的序列补成一个能训练的网络，用验证误差给这条搜索路径反馈，再对较好的结构做五折比较。</p>
+<p>第二步把选出的结构训练成<strong>教师网络</strong>，记录每一层更新函数的输入和输出。符号回归把原始输入经过乘、除、平方等运算组成候选项，从中找出少数项来重现每一个输出通道。需要时可加入稀疏线性修正。把这些表达式接回原网络中的边、节点与图级位置，联合调整系数以预测实际目标。</p>
+<p>第三步沿层级删除贡献很小的项，保留能从原始特征算起的分支。每个分支既包括底层公式，也包括它到最终输出之间的邻域和全图汇总路径。作者将这样的分支称为<strong>图基元</strong>。最后用少数图基元的加权和加上截距得到性质预测。</p>
+<p><img src="../assets/20261109-2608df44/fig02.png" alt="图2，架构搜索进程和公式压缩" loading="lazy" width="1080" height="1317" /></p>
+<p><em>图2｜不同任务的架构搜索收敛速度不同。生成符号内核后可复用它，在保留基元数和预测误差之间选择。</em></p>
+<h2 id="section-2">带隙与水合自由能分别由什么局部环境决定</h2>
+<p>对受应变的 γ-CsPbI₃，模型从 Pb–I 键长和方向构造两条分支。第一条先对每个原子的邻域平均逆键长，再从晶体中取最小值。第二条先对邻域平均沿晶体 z 方向的键投影绝对值，再取全图最大值。前者描述局部键尺度，后者捕捉最强的面外取向。两个极值描述符与截距的线性组合，在所采样的应变构型上给出 0.0163 eV 的整体均方根误差。</p>
+<p><img src="../assets/20261109-2608df44/fig03.png" alt="图3，受应变γ-CsPbI₃的带隙和两个极值描述符" loading="lazy" width="1080" height="1095" /></p>
+<p><em>图3｜紧凑公式将局部 Pb–I 键长与面外取向分别聚合成两个项。</em></p>
+<p>FreeSolv 的目标是小分子从气相进入水中的自由能变化。公式一条分支累加各原子邻域的局部极性贡献，另一条对氧、氢键给体和键长等构成的局部强度取全分子平均，再加上原子数项。由此，增加含氧或给氢键基团的影响，还取决于它所在的邻域以及分子变大后每个原子的平均贡献。作者据此提出可以检验的设计思路：在较弱极性的邻域放入新基团，可能比把它放在局部极性已较强的位置更能改变水合。</p>
+<p><img src="../assets/20261109-2608df44/fig04.png" alt="图4，水合自由能公式中的局部极性与分子大小" loading="lazy" width="1080" height="1146" /></p>
+<p><em>图4｜从邻域最大值出发，分别对分子求和与求平均，得到两种不同的极性统计。</em></p>
+<h2 id="section-3">多齿吸附中，哪一对原子连起来会改变结果</h2>
+<p>对金属表面的复杂吸附物，一条基元把成对原子的电子性质组合起来，例如一个原子的电子亲和能与其邻居的 sp 态填充量相乘，再用邻域最小值选择当前原子的代表性连接。另一条基元结合功函数、配位数和电负性，保留电子与配位条件联合变化最强的局部环境。它们分别从实际连接出发，最后才汇总到整个吸附构型。</p>
+<p><img src="../assets/20261109-2608df44/fig05.png" alt="图5，复杂吸附物的图基元和CH₂CO在Rh(211)上的预测" loading="lazy" width="1080" height="1353" /></p>
+<p><em>图5｜三齿 CH₂CO 吸附时，Rh–O 和 Rh–C 连接对局部最小值的贡献强于 Rh–Rh 连接。</em></p>
+<p>以 Rh(211) 上的三齿 CH₂CO 为例，DFT 吸附焓为 −0.97 eV。先汇总全局特征再回归的公式给出 −0.01 eV，保留连接的两基元公式得到 −0.90 eV。把公式拆开可以追踪差异从哪里来。直接回归中，汇总后的边类别组合给出 +0.58 eV，抵消了大部分负项。图公式将 Rh–O、Rh–C 和 Rh–Rh 的邻域分数分别算出，再汇成 −0.40 eV 的第一基元，与第二基元和截距相加。</p>
+<p>在整个复杂吸附数据集上，选定的稀疏残差蒸馏模型整体 RMSE 为 0.21 eV，压缩到两个图基元后为 0.66 eV，四项直接回归为 0.69 eV。这个比较显示了公式复杂度和预测精度如何取舍。在 88 个至少三齿的构型中，两个图基元在 56 个构型上的绝对误差小于直接回归。GSD 带来的能力是把邻域的组织方式也变成可检查的描述符，使研究者可以顺着公式定位哪些局部结构值得进一步计算或实验。</p>
+<h2 id="section-4">原始摘要完整中文翻译</h2>
+<p>图数据为众多化学和材料体系中相互连接的结构与相互作用提供了自然的表示。图神经网络能够从这类数据中学习复杂关系，但把这些表示转化成可解释的描述符与科学认识仍然具有挑战。我们提出图符号蒸馏（GSD），一种将图数据解码为可解释符号公式的框架。GSD 识别与任务相关的消息传递架构，并在保留图连接关系和聚合操作的同时蒸馏它们所学到的变换。在涵盖体相材料、分子和表面的三个案例中，GSD 不仅从基本的节点与边特征恢复了专家定义的描述符，还揭示了这些特征在复杂图中组织起来后所产生的关系，包括 γ-CsPbI₃ 带隙变化中的局部几何极值描述符、水合自由能背后的局部极性与大小关系，以及多齿吸附中与位点有关的电子性质与连接关系的耦合。因此，GSD 提供了一条从图数据走向可解释描述符和新的可检验科学认识的通用路线。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

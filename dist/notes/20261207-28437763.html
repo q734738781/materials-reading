@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MTP-GPU：让高层级矩张量势同时跑得快、拟合得快 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">方法怎样做：减少中间导数存储，让计算图和硬件同时发挥作用</a><a href="#section-7">得到了什么结果：高层级求值、完整拟合与精度选择</a><a href="#section-11">对领域贡献在哪里</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T7</div><h1>MTP-GPU：让高层级矩张量势同时跑得快、拟合得快</h1><div class="article-meta"><span>采样与高性能原子模拟</span><span>收录 2026-12-07</span><span>10 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.03837" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>论文</strong>：<em>MTP-GPU: Accelerating moment tensor potential evaluation and training on graphics processors</em><br />
+<strong>作者</strong>：Pavel Maslov、Mikhail Logunov、Alexander Shapeev、Nikita Orekhov<br />
+<strong>出处</strong>：arXiv，2026<br />
+<strong>链接</strong>：<a href="https://arxiv.org/abs/2612.03837" target="_blank" rel="noopener noreferrer">官方页面</a>｜<a href="https://arxiv.org/abs/2612.03837">原始 PDF</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>通用机器学习势几乎能够描述任意化学体系，但其计算成本限制了可达的体系规模和时间尺度。对于大规模分子动力学（MD），矩张量势（MTP）等紧凑、面向特定体系的势仍是实用选择，但随着模型层级提高，其速度优势会缩小。本文提出 MTP-GPU，一种在 LAMMPS 中进行 MTP 求值、在 MLIP-3 中进行势拟合的 CUDA 实现。对于采用层级 12 势的 1000 原子体系，它在单张 H200 上达到每天 0.55 微秒的模拟速度，在成本较低的 RTX 4500 Ada 上达到每天 0.26 微秒。加速来自不存储矩张量的雅可比矩阵、在每个依赖层内并行计算独立张量缩并，以及在运行时选择共享内存或全局内存存储，从而避免大型模型受到共享内存容量的限制。拟合所需的损失梯度与最小二乘组装也在 GPU 上运行，MD 还可选择单精度模式。我们针对金属、硅、二氧化硅和 Ta–V–Cr–W 合金，将 MD 性能与 MTP-Kokkos 比较。对于层级 16 的金属势，MTP-GPU 在 A100 和 H200 上快 2—3 倍；在层级 16 及以上的全部已测比较中领先，而对于层级 8 的合金模型，MTP-Kokkos 更快。单精度在数据中心 GPU 上进一步带来约 1.5 倍加速，在 RTX 4500 Ada 上带来约 7 倍加速；对于层级 24 的模型，GPU 最小二乘组装使总拟合时间接近减半。同一算法还产生了更快的 CPU 求值器：在 AMD EPYC Zen 4 处理器上，它运行层级 16 金属势时，比 MLIP-2 快 3.4—6.2 倍，比 MTP-Kokkos 的 CPU 版本快 2.1—3.6 倍。最后，我们将多组分合金从层级 4 到 28 的精度与 MD 成本联系起来，为实际选择模型层级提供依据。</p>
+<p>高精度势能模型的价值，最终需要落实到能模拟多少原子、跑多长时间，以及增加新数据后多久能重新拟合。MTP 通过逐步增加基函数来提高表达能力，但复杂合金等体系需要的高层级模型，也会产生更大的计算图和更多中间数据。计算与存储开销一起增长，紧凑势原有的速度优势便被削弱。</p>
+<p>MTP-GPU 的主要进展，是将这条计算链重新组织，使同一个势的能量、力和拟合导数都更高效。它在高层级模型上超过已有 GPU 实现，将训练中的最小二乘组装一并搬到 GPU，还用可选精度和层级扫描说明怎样选择实际的精度—成本组合。约千位点金刚石的空位聚集算例，则把这种性能转换成了单卡数天完成微秒轨迹的研究能力。</p>
+<h2 id="section-2">方法怎样做：减少中间导数存储，让计算图和硬件同时发挥作用</h2>
+<h3 id="section-3">从邻域几何到能量，MTP 在计算什么</h3>
+<p>以合金中的一个原子为中心，输入是截断半径内邻居的相对位置和元素种类。MTP 先用径向函数描述邻居距离，再将这些权重与方向组合成不同阶的“矩张量”。零阶矩概括加权邻居数量，一阶矩包含方向分布，二阶矩进一步包含局部形状信息。把这些张量相乘并缩并——将指标配对求和——可以得到整体旋转后保持不变的标量基函数。</p>
+<p>原子能量是这些标量基函数的加权和，总能量再对全部原子求和；对坐标求导得到力，同一组导数也用于应力计算。径向函数的系数和标量基函数的权重，通过 DFT 能量、力与应力数据拟合。本文的加速比较在给定任务中使用相同的已拟合系数，改变的是计算这些量的实现方式。</p>
+<p><strong>模型层级 L 决定保留哪些基函数。</strong> 更高层级允许更复杂的张量组合，表达能力随之增加。它与后面用于并行调度的“依赖层”是两件事：前者改变模型大小，后者只是同一个模型内部的计算先后顺序。</p>
+<p><img src="../assets/20261207-28437763/fig01.png" alt="MTP 的邻域表示与 MTP-GPU 的四项计算改进" loading="lazy" width="1824" height="1308" /></p>
+<p><em>Fig. 1｜上排从邻域、径向函数、矩张量、缩并走到能量和力；下排对应邻居数据传输、径向复用、依赖层并行和免存雅可比的两遍求力。底部指出，拟合同时涉及径向系数与基函数权重。</em></p>
+<h3 id="section-4">两遍访问邻居，按需生成导数并立即使用</h3>
+<p>第一步先减少重复数据与运算。LAMMPS 把原子坐标和邻居索引传给 GPU，由 GPU 重建相对位移，避免为每条邻居记录重复传输整条位移向量。对同一个邻居、同一个径向通道，径向函数只计算一次，供多个矩张量分量复用。径向复用改进了原有 MLIP-3 的计算；MTP-Kokkos 已经采用这一思路，因此两者的进一步差异还来自后续调度和求导方式。</p>
+<p>求力时，传统实现可能存下每个矩张量分量对每个邻居三个坐标分量的导数。若有 B 个矩分量、n 个邻居，这个雅可比数组就有 3Bn 个数，而且每个原子都需要相应空间。</p>
+<p>MTP-GPU 将过程分成两遍。第一遍遍历邻居形成矩张量，沿缩并图正向得到能量，再反向传播，得到每个矩分量对能量的影响，即伴随量 \(\partial E_i/\partial M_b\)。第二遍重新访问邻居，现场生成坐标导数 \(\partial M_b/\partial\mathbf r_{ij}\)，并立即与伴随量相乘、加到位移的能量导数中：</p>
+<p>\[
+\frac{\partial E_i}{\partial\mathbf r_{ij}}
+=\sum_b\frac{\partial E_i}{\partial M_b}
+\frac{\partial M_b}{\partial\mathbf r_{ij}}.
+\]</p>
+<p>由此完成力的累积。导数仍然被计算，但庞大的雅可比不再写入内存、随后再读回来。径向函数和坐标幂等可复用量，使第二遍的重建更便宜。层级 24 的 C/N 模型有 581 个矩分量，这一步省掉的是每个原子的 \(3\times581\times n\) 个中间数。</p>
+<h3 id="section-5">依赖层并行与分层存储，解决高层级模型的另一半问题</h3>
+<p>张量缩并本身是一个有依赖关系的计算图。比如由向量 u、w 同时计算 \(s=u\cdot u\) 和 \(t=u\cdot w\)，两项彼此独立，可以并行；再计算 \(z=st\)，则必须等前一层完成。MTP-GPU 按这种关系划分依赖层，在层内让不同线程处理不同目标节点，层间同步；反向求导按逆序执行。同一目标的多项贡献先在寄存器中加完，再写回一次，减少反复读写。</p>
+<p>GPU 的一个线程块共同处理一个原子邻域，线程之间需要共享矩值和伴随量。共享内存访问快，但容量有限；高层级模型的这些数组可能大到无法容纳。MTP-GPU 为 MD 提供两类存储方案：径向和几何数据保留在共享内存，矩值与伴随量则可以放共享内存，也可以放全局工作区。程序在实际模型上短暂计时，选择较快的可用方案并缓存这个选择。这样，节省雅可比降低了总数据量，依赖层调度提供了并行工作，分层存储又让大型计算图能继续运行。</p>
+<p>同样的两遍算法也用于 CPU，但针对缓存和向量化重新排布数据：把可复用的邻居量连续存放，让多个独立求和交错推进。CPU 结果说明，这种算法和数据组织本身就能加速求值。</p>
+<h3 id="section-6">拟合重复使用同一批构型，还要加速最小二乘组装</h3>
+<p>拟合会对同一批 DFT 构型反复尝试不同参数。程序把这些构型的几何留在 GPU，重复计算能量、力、应力和损失对系数的梯度，减少重新传输的工作。对于大型训练模型，训练工作区也可以放在全局内存；论文的层级 28 合金拟合显式采用了这一配置。</p>
+<p>MTP 的能量对基函数权重是线性的。训练因此还需要把能量、力和应力对应的基函数及导数整理成最小二乘方程。只加速损失梯度后，这项组装可能成为新的主要耗时。MTP-GPU 进一步在 GPU 上构建加权矩阵和右端项，CPU 保留较小的线性方程求解和进程间的数据汇总。于是，MD 中的一次快速求值、拟合中的多次参数评价，以及线性部分的矩阵组装，接到了同一条加速路线。</p>
+<h2 id="section-7">得到了什么结果：高层级求值、完整拟合与精度选择</h2>
+<h3 id="section-8">同一块 GPU 上，高层级势的完整 MD 更快</h3>
+<p>作者比较 Al、Mo、晶态硅、非晶硅、石英及 Ta–V–Cr–W 合金，计时包括邻居表、势计算、通信和时间积分的完整 LAMMPS 循环。每种条件使用相同势系数，并选 MTP-Kokkos 两种 GPU 路径中较快的一种作为对照。</p>
+<p>以下同卡对照均使用双精度（FP64）。层级 16 的 Al、Mo，在原子数不低于约 16000 的各尺寸上，性能提高的中位数如下：</p>
+<table>
+<thead>
+<tr>
+<th>同卡 FP64 比较</th>
+<th style="text-align:right">Al 加速倍数</th>
+<th style="text-align:right">Mo 加速倍数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A100 80 GB</td>
+<td style="text-align:right">2.80</td>
+<td style="text-align:right">3.09</td>
+</tr>
+<tr>
+<td>H200 NVL</td>
+<td style="text-align:right">1.99</td>
+<td style="text-align:right">2.15</td>
+</tr>
+<tr>
+<td>RTX 4500 Ada</td>
+<td style="text-align:right">1.52</td>
+<td style="text-align:right">1.58</td>
+</tr>
+</tbody>
+</table>
+<p><img src="../assets/20261207-28437763/fig02.png" alt="层级16金属势在三种GPU上的完整MD成本" loading="lazy" width="1800" height="1304" /></p>
+<p><em>Fig. 2｜上排 Al、下排 Mo，三列依次为 A100、H200、RTX 4500 Ada。纵轴越低越快。青色为 MTP-GPU，两条灰线是 MTP-Kokkos 的每原子线程块和每原子线程实现。</em></p>
+<p>复杂度扫描给出的选择更具体：层级 18—26 的 Si–O 势在全部已测条件下更快；合金的层级 8 仍由 MTP-Kokkos 领先，层级 12 在一个小体系 H200 条件下也略慢，而从层级 16 到 28，MTP-GPU 在全部已测条件下领先。这说明高层级计算图提供的工作量与新实现的优势能够相互匹配。</p>
+<p><img src="../assets/20261207-28437763/fig03.png" alt="模型层级与体系尺寸改变MTP-GPU相对优势" loading="lazy" width="1796" height="1656" /></p>
+<p><em>Fig. 3｜纵轴是相对较快 Kokkos 路径的加速倍数，大于 1 表示 MTP-GPU 更快。a、b 为 Si–O 层级扫描，c、d 显示合金由层级 8 到高层级的交叉，e 显示层级 26 的尺寸效应。</em></p>
+<p>硬件选择也随模型变化。在双精度下，同一算法的 128 核 EPYC 9554 节点运行层级 16 的 Al 比单张 H200 快约 1.4 倍；到了层级 28 合金，单张 H200 比该节点快约 1.31 倍。若在同一节点使用两张 GPU，至少 16000 原子的工作负载，其吞吐量中位数约提高到单卡的 1.9 倍。</p>
+<p>可选单精度模式主要在原子邻域内部使用 FP32，跨原子能量求和、力散射等保留 FP64。与本实现的双精度相比，它在 A100、H200 上再加速约 1.5 倍，在 RTX 4500 Ada 上的中位数约为 7.4 倍。后者的双精度算术能力相对较弱，因此改变精度后收益尤其大。</p>
+<h3 id="section-9">把矩阵组装搬到 GPU，完整拟合时间接近再减半</h3>
+<p>对包含 476 个含氮缺陷金刚石构型的层级 24 C/N 模型，原始 MLIP-3 在一个 64 核 EPYC 9554 上完成拟合需 165.71 分钟。换成一张 H200，若只在 GPU 上计算损失和梯度、最小二乘仍由 CPU 组装，总时间为 10.07 分钟；进一步使用 GPU 组装后降至 5.05 分钟，主机资源也由 48 个进程减至 8 个。</p>
+<p><img src="../assets/20261207-28437763/fig04.png" alt="C/N层级24模型的完整拟合时间" loading="lazy" width="1792" height="960" /></p>
+<p><em>Fig. 4｜第二、三根柱比较同用 H200、但最小二乘组装位置不同的双精度方案。第四根柱使用另一个混合精度开发实现，并复用重缩放过程中的已组装系统。纵轴为对数。</em></p>
+<p>图中最后一个开发实现还结合混合精度与重缩放过程中的矩阵复用，将总时间降到 3.37 分钟，约为原始 CPU 运行速度的 49 倍。四次拟合得到相近的训练误差：能量约 4.33—4.34 meV/atom，原子力向量 RMSE 约 0.332—0.333 eV/Å。这组结果说明，快速拟合需要继续处理求值之后的线性代数耗时，各阶段共同决定完整训练速度。</p>
+<h3 id="section-10">增加层级需要看精度收益，微秒模拟则展示时间尺度价值</h3>
+<p>作者用同一套 5373 个训练构型、1338 个测试构型，拟合层级 4—28 的七个 Ta–V–Cr–W 模型，再在 H200 上对同一个 128000 原子体系测量 MD 成本。力误差随层级升高而降低，但计算成本增长更快：从层级 4 到 16，测试力向量 RMSE 降低约 63%，成本增加约 2.2 倍；从 24 到 28，力误差只再降低约 4.3%，成本却增加约 3.57 倍。</p>
+<table>
+<thead>
+<tr>
+<th>合金模型层级</th>
+<th style="text-align:right">测试能量 RMSE（meV/atom）</th>
+<th style="text-align:right">测试力向量 RMSE（eV/Å）</th>
+<th style="text-align:right">H200 MD 成本（μs/atom/step）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16</td>
+<td style="text-align:right">5.17</td>
+<td style="text-align:right">0.268</td>
+<td style="text-align:right">0.121</td>
+</tr>
+<tr>
+<td>24</td>
+<td style="text-align:right">3.70</td>
+<td style="text-align:right">0.208</td>
+<td style="text-align:right">0.790</td>
+</tr>
+<tr>
+<td>28</td>
+<td style="text-align:right">4.18</td>
+<td style="text-align:right">0.199</td>
+<td style="text-align:right">2.82</td>
+</tr>
+</tbody>
+</table>
+<p>该次数据划分和拟合预算下，层级 24 的测试能量误差最低，层级 28 的力误差略优。三元组分外分布测试的能量误差更高，且没有随层级单调下降。因而实际选择可以围绕目标量展开：先确定所需的能量或力精度，再选择达到目标的模型层级与运行资源。</p>
+<p><img src="../assets/20261207-28437763/fig05.png" alt="TaVCrW合金的模型精度与MD成本" loading="lazy" width="1784" height="916" /></p>
+<p><em>Fig. 5｜a 比较留出集和两组外分布能量误差；b 将测试力向量误差直接画在 H200 的 MD 成本上。右侧从 24 到 28 的曲线已很平，新增计算量换来的力误差改善较小。</em></p>
+<p>精度模式的选择也经过了对应测试。固定势和构型时，GPU 单精度相对双精度参考的最大能量差为 0.007 meV/atom，而用于精度比较的 C/N 势相对参考数据的能量 RMSE 为 5.5 meV/atom。Al、硅、合金及 C/N 的四条 50 ps 能量守恒系综（NVE）轨迹中，FP32 能量漂移幅度均未超过对应的未扰动 FP64 轨迹。单精度能量噪声会影响依赖精细能量差的线搜索，作者因此将发布版的这一模式用于 MD 和基于力的 FIRE 结构松弛，常规拟合保持双精度。</p>
+<p>实际材料过程采用另一套层级 12 碳势：从一个 1000 位点的周期金刚石胞中移去十个分散碳原子，在 2500 K 的恒温恒容（NVT）条件下以 1 fs 步长模拟。单精度运行在 H200 上推进约 553 ns/day，在 RTX 4500 Ada 上推进约 262 ns/day，完成一微秒轨迹分别约需 1.8 天和 3.8 天。到 500 ns 时，十个空位已扩散并聚成一个团簇。</p>
+<p><img src="../assets/20261207-28437763/fig06.png" alt="金刚石中分散空位在500纳秒后形成团簇" loading="lazy" width="1496" height="788" /></p>
+<p><em>Fig. 6｜两幅图显示同一周期胞、同一朝向下的初始状态与 500 ns 状态。橙色标记空位参考位置，蓝色和浅青色为附近第一、第二壳层碳原子，呈现分散缺陷向单个团簇聚集的过程。</em></p>
+<h2 id="section-11">对领域贡献在哪里</h2>
+<p>MTP-GPU 将高层级 MTP 的计算需求拆成可以分别处理的工作：复用邻域中重复的径向信息，用依赖层暴露缩并图的并行性，按需重建导数以减少存储，再按模型与设备选择中间量的位置。相同思路同时改善 CPU 求值、GPU 动力学和拟合中的导数计算，最小二乘组装的 GPU 实现则进一步缩短完整训练。</p>
+<p>这项工作的实际意义，是让高层级紧凑势能够承担更长轨迹和更频繁重拟合，同时给出如何选择资源的具体依据。速度、模型层级和数值精度需要一起考虑：模型层级决定表达能力，硬件与实现决定每步成本，合适的精度模式又能进一步改变可达时间尺度。金刚石微秒轨迹与合金的精度—成本曲线，分别展示了这两种收益。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

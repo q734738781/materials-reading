@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>晶体扩散中途定元素，为什么能让训练更久的模型发现更多新结构？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">模型继续训练后，能不能换一种方式读出它学到的东西？</a><a href="#section-3">怎么从带噪状态选定一个元素？</a><a href="#section-4">训练更久后，发现率为什么继续上升？</a><a href="#section-5">加上性质条件，收益由目标决定</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T1</div><h1>晶体扩散中途定元素，为什么能让训练更久的模型发现更多新结构？</h1><div class="article-meta"><span>材料生成与逆向设计</span><span>收录 2026-12-11</span><span>5 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.39316" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Yucheng Jin、Chengqian Zhang、Han Wang，<em>Retaining intermediate element identities enables longer training to improve crystal discovery</em>，arXiv 预印本，2026 年 11 月 29 日。<a href="https://arxiv.org/abs/2611.39316" target="_blank" rel="noopener noreferrer">论文</a> · </p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>延长晶体扩散模型的训练可以提高稳定性，但会降低新颖性，从而限制同时满足亚稳、唯一和新颖（MSUN）的候选占比继续提高。本文提出中间元素身份锁定采样（IILS）。它把带噪的中间元素状态投影成具体元素后固定下来，同时继续对原子坐标和晶格去噪，无需修改已训练的模型。配合包含化学信息的元素表示，IILS 保持了较高的新颖性，使完整采样的表现基本达到饱和后，MSUN 仍能继续提高。在 MP20 上，该方法取得 53.0% 的 MSUN，而本文基准比较中表现最好的已发表模型为 37.1%。这种 MSUN 优势在所测试的不同架构和数据集中均可观察到。结果表明，即使完整采样的 MSUN 已趋于饱和，延长训练仍有可能进一步改善晶体发现。</p>
+<h2 id="section-2">模型继续训练后，能不能换一种方式读出它学到的东西？</h2>
+<p>一个无条件晶体扩散模型要同时决定三件事：每个原子位点是什么元素，原子在晶胞里的位置，以及晶胞的大小和形状。它从含噪状态出发，反复调整这三类变量。训练越久，模型通常越善于生成低能结构，但在这项研究中，按原流程一直去噪到底，输出也越来越多地回到已知结构附近。对晶体发现来说，稳定性与新颖性需要一起看。</p>
+<p>作者的做法是<strong>在同一条生成轨迹中提前决定各位点的元素，再让同一个模型把坐标和晶胞调整完</strong>。这让后期模型学到的稳定构型规律，仍能接到元素组成尚未收敛时保留下来的替代方案上。</p>
+<p><img src="../assets/20261211-139b42ec/fig01.png" alt="元素锁定流程和训练曲线" loading="lazy" width="1121" height="753" /></p>
+<p><em>图 1｜在扩散时间从 1 走向 0 的途中，两种采样在同一时刻分支。锁定元素身份后，延长训练继续提高同时满足三项发现标准的比例。</em></p>
+<h2 id="section-3">怎么从带噪状态选定一个元素？</h2>
+<p>作者先给每种元素安排一个八维单位向量，让模型能用向量位置表达化学相似性。具体做法是取预训练 DiffCSP 晶体结构预测模型的元素嵌入，计算所有元素对的余弦相似度，再做特征分解，保留最大的八个非负特征值对应的成分，最后把每个元素向量归一化。这就是文中的化学相似性球面编码 CSSE-CSP。在去噪过程中，当连续向量处在几种元素之间时，它与哪些元素接近，也有了化学含义。</p>
+<p>标准采样从时间 1 向 0 去噪，元素、原子坐标和晶胞一路同步更新。IILS 先走同样的过程，到中间时刻（主实验取 0.2），对每个位点的带噪元素向量查找余弦相似度最高的元素码，把位点固定成该元素。锁定当下保持坐标和晶胞不动，后续步骤继续让它们随去噪调整。模型权重沿用原检查点，标准采样和 IILS 可以从同一份初始噪声开始比较。</p>
+<p>为了知道收益究竟来自元素还是几何，作者把 IILS 中间选出的元素直接放进标准采样最终得到的坐标与晶胞，然后用原子间势弛豫。这样已有 <strong>40.3%</strong> 的 MSUN，完整 IILS 则是 <strong>42.4%</strong>。对照中，随机选差不多比例的位点，再按元素向量相似度或经验离子替换统计选新元素，只得到 <strong>1.1%</strong> 和 <strong>9.1%</strong>。这个差距说明，有用的替换信息已经在含噪晶体的局部环境里形成，提前读出这些元素有实际价值。</p>
+<p><img src="../assets/20261211-139b42ec/fig02.png" alt="把中间元素装回标准采样几何的对照" loading="lazy" width="1121" height="493" /></p>
+<p><em>图 2｜中间元素配上原轨迹的最终几何，已达到接近完整 IILS 的发现率。全局替换规则保留了较高的新颖性，但很少同时通过能量筛选。</em></p>
+<p>看最终被常规采样定为 Cl 的位点，CSSE 的中间候选经常还包括 Br、F、I。用普通独热编码时，各元素向量两两等距，中间选择较少反映这种化学联系。早早锁定元素也会影响成品的能量，锁得太早，许多位点还没有形成可靠的局部化学选择。图 3 中，配合 CSSE-CSP 时取 0.2，在不同检查点、数据集与模型上都接近各自扫描到的最佳位置。</p>
+<p><img src="../assets/20261211-139b42ec/fig03.png" alt="中间身份的化学相容性和锁定时刻" loading="lazy" width="1121" height="1239" /></p>
+<p><em>图 3｜元素编码决定中途有哪些可选元素，锁定时刻则控制模型保留多少早期选择。</em></p>
+<h2 id="section-4">训练更久后，发现率为什么继续上升？</h2>
+<p>MSUN 把三个条件放在一起计算：生成晶体弛豫后，估计的能量距热力学凸包不超过 0.1 eV/原子，候选之间没有重复，并且与参考库中的结构不同。MP20 是含至多 20 个原子的无机晶胞数据集。作者在 MP20 上让带 CSSE-CSP 的 DiffCSP 从 1,000 轮继续训到 100,000 轮。在这一系列检查点上，完整采样的 MSUN 从 <strong>21.5% 降到 11.3%</strong>，IILS 从 <strong>33.2% 升到 53.0%</strong>；后期两种采样的亚稳比例都继续增加，但 IILS 的新颖比例仍接近 80%。同期方法比较里，已发表配置的最高 MSUN 为 Creator-MV-DiT 的 <strong>37.1%</strong>。</p>
+<p>收益也见于不同架构与数据来源。Crystalite 在 MP20 的同配置比较中由 <strong>22.2% 升至 41.8%</strong>；DiffCSP 在 AlexMP20 上由 <strong>36.2% 升至 68.9%</strong>。把 MP20 的候选再限制到不含稀土、至多四种元素，IILS 仍从 <strong>24.7%</strong> 提高到 <strong>33.9%</strong>。这些数字说明，把中间元素用起来后，模型能在同一化学筛选范围内留下更多满足三项条件的结构。</p>
+<p><img src="../assets/20261211-139b42ec/fig04.png" alt="多模型、数据集与组成约束下的发现率" loading="lazy" width="1121" height="1103" /></p>
+<p><em>图 4｜多组配对实验比较完整采样与锁定采样，其中组成过滤检验了增益能否在较简化的候选范围内保留。</em></p>
+<h2 id="section-5">加上性质条件，收益由目标决定</h2>
+<p>作者还在有性质标签的 AlexMP20 上微调模型，生成带隙、磁密度或体模量接近给定值的晶体。评估时要求第一性原理计算的性质落在目标的 ±10% 以内，再与 MSUN 取交集。使用相同化学编码和检查点，3.0 eV 带隙目标的联合命中率从 <strong>2% 到 3%</strong>，磁密度目标从 <strong>16% 到 34%</strong>。对 250 GPa 的体模量目标，IILS 虽把 MSUN 从 <strong>39% 提到 46%</strong>，同时命中发现和性质条件的比例却从 <strong>22% 降至 17%</strong>。这一对照体现了作者强调的取舍。锁住元素选择会改变化学空间，而目标性质对这种变化的响应各不相同。</p>
+<p><img src="../assets/20261211-139b42ec/fig05.png" alt="带隙磁密度和体模量目标下的联合命中" loading="lazy" width="1121" height="1119" /></p>
+<p><em>图 5｜上排对照单独通过两种门槛与同时通过的比例，下方给出满足两种条件的计算候选。</em></p>
+<p>这项工作把晶体扩散的“什么时候定元素”和“什么时候定几何”变成了两个可分别设计的选择。尤其值得借鉴的是同轨迹对照。它保留相同起点和训练权重，把性能改善追到途中形成的具体元素分配，并显示这种改善依赖元素编码和取样时刻。今后比较不同训练检查点时，生成流程本身也值得一并比较。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

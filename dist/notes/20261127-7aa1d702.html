@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XCAPE 怎样把粉末衍射峰表变成原子坐标？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">先确定原子可以占哪些位置，再优化具体坐标</a><a href="#section-5">已知结构能找回多少，为什么需要进化搜索？</a><a href="#section-6">实验峰表中的结构重建，以及此前没有匹配结构的候选</a><a href="#section-10">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>XCAPE 怎样把粉末衍射峰表变成原子坐标？</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-11-27</span><span>8 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.23760" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Yunsung Lim、Seungwoo Hwang、Seungwu Han。<em>Physics-Guided Crystal Structure Elucidation from Powder X-Ray Diffraction with Universal Machine-Learning Interatomic Potentials</em>，arXiv:2611.23760，2026 年 11 月 18 日。<a href="https://arxiv.org/abs/2611.23760" target="_blank" rel="noopener noreferrer">论文页面</a> ·  · <a href="https://github.com/yslim1/XCAPE" target="_blank" rel="noopener noreferrer">代码</a></p>
+<p>粉末 X 射线衍射（PXRD）能快速给出一组峰的位置和强度，但从这些峰反推原子位置，往往会遇到多个可行答案。不同晶面的衍射峰会重叠，轻元素的信号弱，原子序数接近的元素又不容易凭强度区分。一些 Powder Diffraction File（PDF）数据库条目因此记录了成分、晶胞和空间群，却仍然没有完整的原子坐标。</p>
+<p>XCAPE 把这些已有信息当作结构搜索的约束，再加入原子间相互作用的能量判断。<strong>对称性规定原子可以怎样排布，实验衍射规定排布应产生怎样的峰，机器学习势则判断哪些排布在能量上合理。</strong> 三者共同引导进化搜索，得到能与实验峰表对应的候选结构。</p>
+<h2 id="section-1">先确定原子可以占哪些位置，再优化具体坐标</h2>
+<h3 id="section-2">输入已知的成分、晶胞和空间群</h3>
+<p>XCAPE 的输入包括化学式、每个晶胞中的化学式单元数 Z、晶胞参数、空间群以及 PXRD 峰表。例如图 1 中的 Fe₄N 条目给出 Z = 1、立方晶胞边长及空间群；搜索要确定 Fe、N 在这个晶胞里如何安排。晶胞和空间群保持为实验给出的值，待求的是原子坐标。</p>
+<p>空间群带来一种便于操作的结构表示，即 <strong>Wyckoff 位点</strong>。一个 Wyckoff 位点代表一组由对称操作相互关联的位置。名称中的数字表示它在晶胞中生成多少个等价位置，字母区分不同类型。选定元素占据哪些位点之后，还可能留下若干可连续变化的位置参数。论文将“空间群加上各元素占据的 Wyckoff 位点组合”称为 WPS。一套 WPS 因此可以对应许多具体坐标。</p>
+<h3 id="section-3">在两层搜索空间中变异</h3>
+<p>第一层改变位点占据。例如将 Li 从一个四重位点移到另一个四重位点，将一个八重位点拆成两个四重位点，或交换两个同样多重度位点上 Li、Mg 的分配。这些动作改变离散的 WPS，同时守住元素数量和对称约束。作者另外设计了重新配置操作，将某元素占据的一整套位点换成另一套总数相同的位点组合，使较远的占位方案也能连接起来。</p>
+<p>第二层保持 WPS，只重采样一个或多个位点的自由位置参数。它回答的是，在已选定的占位方式中，原子具体放在哪里更合适。五种改变位点组合的动作和两种重采样坐标的动作相配合，分别探索“占什么位”和“具体坐标是多少”。</p>
+<p><img src="../assets/20261127-7aa1d702/fig01.png" alt="XCAPE 的输入、进化搜索与两类变异" loading="lazy" width="1432" height="1448" /></p>
+<p><em>图 1｜从实验条目提取约束，生成结构并优化，再按能量与衍射残差选亲代；下方展示位点重排和坐标重采样。</em></p>
+<p>第一代随机生成 50 个符合成分和空间群的结构。每个候选随后用通用机器学习原子间势 SevenNet-Omni 进行原子位置松弛，得到局部能量较低的几何构型。原子距离过短或优化不收敛的构型被移除。新一代中约 10% 保持随机生成，其余通过亲代变异产生，让搜索能够积累有用结构，同时继续探索新区域。</p>
+<h3 id="section-4">能量和衍射强度分别保留有希望的亲代</h3>
+<p>松弛后的每个结构都计算 PXRD，再与实验峰表比较。作者使用残差因子 RF，先在容许的角度偏差内匹配峰，再缩放计算强度，累计实验与计算强度的平方差，并按实验强度归一化。多余的计算峰和没能解释的实验峰都会增加残差，RF 越小，峰表越接近。</p>
+<p>亲代池保留能量低或者 RF 小的结构，经过去重后最多容纳 25 个候选。这样，一个衍射较接近、尚有优化空间的结构和一个能量有利、衍射尚未充分匹配的结构都能留下后代。</p>
+<p>搜索结束时，程序报告两个互补答案。稳定性优先的答案是 RF ≤ 0.45 的候选中能量最低者；衍射优先的答案则是在距离本次搜索最低能量不超过 50 meV/atom 的候选中选 RF 最小者。RF = 0.45 的阈值来自作者对 100 组已知晶体结构与对应实验条目的比较，用来容纳真实实验中噪声、择优取向和样品差异造成的强度偏差。</p>
+<h2 id="section-5">已知结构能找回多少，为什么需要进化搜索？</h2>
+<p>作者先用 77 个已知结构生成模拟 PXRD。数据涵盖三元氧化物、氮化物、卤化物、硫化物，以及部分超过 100 个原子的四元固体电解质。提供成分、Z、晶胞和空间群，隐藏原子坐标，让 XCAPE 重建结构。</p>
+<p>每代 50 个结构、最多 100 代的设置下，程序找回 <strong>71/77 个参考结构，成功率 92.2%</strong>。其中 24 个在初始随机种群中即可找回，60 个在前 10 代、即不超过 500 个候选内找回。更复杂的案例则需要多次改变 WPS 和重采样位置。位点组合越多，成功路径中通常需要更多次占位变动；对称性越低、独立坐标越多，位置重采样也越频繁。</p>
+<p><img src="../assets/20261127-7aa1d702/fig02.png" alt="模拟衍射基准中的结构恢复与变异路径" loading="lazy" width="1432" height="905" /></p>
+<p><em>图 2｜结构恢复率、所需候选数量，以及离散占位变化和连续坐标变化各自对应的搜索复杂度。</em></p>
+<p>为比较搜索方法，作者选出原始测试中较慢的 14 个案例，与纯随机搜索以及采用 SPINNER 置换操作的 S_XCAPE 比较。XCAPE 在其中 10 个案例中更快，另有 1 个并列。纯随机方法通常在预算内找不到参考结构，说明继承有用占位和逐步变异能帮助搜索积累进展。</p>
+<p>作者也从部分 S_XCAPE 表现更好的案例中发现，无对称限制的松弛能经过暂时破坏对称性的路径，进入目标结构所在的能量盆地。因此，后续实验采用可选的混合松弛方案，另外取每代能量最低的 30% 候选，在固定晶胞下进行无对称约束的坐标优化。这批结果单独保存，用于最后选解。它们扩展了结构优化的可达路径，主搜索仍按 WPS 进行。</p>
+<p><img src="../assets/20261127-7aa1d702/fig03.png" alt="重复运行与其他搜索策略的比较" loading="lazy" width="1432" height="1006" /></p>
+<p><em>图 3｜较难案例的重复运行结果，以及 XCAPE、纯随机和 S_XCAPE 找回参考结构所需的代数。</em></p>
+<h2 id="section-6">实验峰表中的结构重建，以及此前没有匹配结构的候选</h2>
+<h3 id="section-7">12 个实验条目全部恢复参考结构</h3>
+<p>模拟谱与参考结构完全对应，真实实验会产生额外偏差。作者接着选择同时有 PDF 实验条目和 ICSD 参考结构的 12 个案例。XCAPE 在 100 代内找回全部 12 个结构，恢复结构的 RF 为 0.02–0.44。结果覆盖氧化物、氮化物、硫化物和合金等不同结构类型。</p>
+<p><img src="../assets/20261127-7aa1d702/fig04.png" alt="实验条目与恢复结构的逐例比较" loading="lazy" width="1432" height="1378" /></p>
+<p><em>图 4｜12 个实验 PXRD 案例的恢复代数、衍射残差，以及 ICSD 和 XCAPE 原子结构的对应。</em></p>
+<h3 id="section-8">从已有原型指认中找到新的占位方案</h3>
+<p>作者随后重新分析了先前用数据库原型进行结构指认的 <strong>96 个实验条目</strong>，包括此前未通过验证的 33 个，以及此前已指认、但相对竞争相能量较高的 63 个。旧方法从已有结构原型里挑选模板，XCAPE 则能直接探索符合实验对称性的不同 WPS。</p>
+<p>判断候选稳定性时，作者计算它相对于 Materials Project 竞争相组合的能量差，称为凸包能量。接近凸包表示该结构的能量接近同一化学体系中最有竞争力的相或相组合。为进行可比评价，候选及竞争相都用同一种计算方法重新松弛，包括晶胞与原子位置。</p>
+<p>XCAPE 重现了 40/63 个此前已指认条目的结构，也为 18/33 个此前未解决条目给出了与原型信息一致的候选。对其余不同于旧指认的结果进一步查找独立 ICSD 结构，其中 15 个有可用参考，XCAPE 恢复了其中 14 个 ICSD 结构。新搜索因而能找到与旧原型指认不同、却与独立结构记录一致的解。</p>
+<p><img src="../assets/20261127-7aa1d702/fig05.png" alt="重新分析旧条目的结构匹配和稳定性" loading="lazy" width="701" height="628" /></p>
+<p><em>图 5｜96 个条目的选择、与旧结构指认的匹配比例，以及双方候选的凸包能量比较。</em></p>
+<p>在没有对应 ICSD 结构的条目中，作者进一步用 RF ≤ 0.45 和机器学习势下凸包能量 ≤ 10 meV/atom 筛选，得到九个有希望的候选，包括八个卤化物和一个硫化物。其中四个属于稀土金属 AMoF₇ 这一类结构，显示同一结构家族中的占位搜索可以帮助解释多个实验条目。</p>
+<p><img src="../assets/20261127-7aa1d702/fig06.png" alt="已有独立参考的重建，以及九个候选原子结构" loading="lazy" width="1432" height="1389" /></p>
+<p><em>图 6｜上方对照实验峰表与独立 ICSD 结构，下方是九个没有匹配 ICSD 条目的候选。</em></p>
+<h3 id="section-9">改用另一套能量描述，再以 DFT 检查候选</h3>
+<p>SevenNet-Omni 提供对应不同第一性原理参考数据的通道。作者先用学习 PBE(+U) 计算的通道开展搜索，再用学习 r2SCAN 计算的通道重新评价能量，部分条目也重新搜索。两者采用不同的电子交换关联近似，会改变平衡几何与能量排序，所以改变势能面既可能调整某个已找到结构的稳定性，也可能让搜索走到新的结构。</p>
+<p>例如 CaAgF₄ 和 YbTlI₆ 在 r2SCAN 通道下进入距凸包 10 meV/atom 内的范围。NiPb₂F₆ 则通过 r2SCAN 通道的重新搜索找到低能候选，计算峰表与实验的 RF 为 0.05。作者由此又增加三个候选，使没有匹配 ICSD 结构、与实验 PXRD 相符且在机器学习势下具能量竞争力的候选总数达到 <strong>12 个</strong>。</p>
+<p><img src="../assets/20261127-7aa1d702/fig07.png" alt="不同参考精度下的候选稳定性和新增结构" loading="lazy" width="1432" height="905" /></p>
+<p><em>图 7｜PBE(+U) 与 r2SCAN 通道的评价及搜索比较，以及 CaAgF₄、YbTlI₆ 和 NiPb₂F₆ 的结构。</em></p>
+<p>最终，作者对 12 个候选开展 DFT 几何优化和稳定性计算，其中 <strong>10 个距 Materials Project 凸包不超过 10 meV/atom</strong>。另两个候选 NaCeS₃ 和 K₃YbF₆ 分别为 17.9 和 17.5 meV/atom。结果将实验衍射提供的几何约束、快速机器学习势搜索和第一性原理能量评价接成了一条结构指认流程。</p>
+<p>这项工作的贡献是让缺少原子坐标的实验条目成为可操作的结构求解任务。对称性将搜索收缩到允许的占位和坐标，专门设计的变异连接不同占位方案，通用势快速优化原子排列，衍射与能量共同挑选候选。作者得到的是与已有实验峰表相符的结构模型，可作为继续收集完整衍射谱、开展结构精修的起点，也为自动化合成之后的物相解析增加了一种计算工具。</p>
+<h2 id="section-10">原始摘要完整中文翻译</h2>
+<p>从粉末 X 射线衍射（PXRD）中确定唯一的原子坐标仍然具有挑战性，因为峰重叠、轻元素的弱散射、原子序数相近元素之间有限的散射对比，以及实验噪声，使这一逆问题欠定。本文提出 XCAPE（XRD 约束加速预测引擎），一种将实验获得的成分、晶胞参数、空间群和 PXRD 数据融入对称性感知进化搜索的晶体结构预测框架。XCAPE 使用专门设计的变异操作探索 Wyckoff 位点构型，同时根据能量稳定性和衍射吻合程度评价候选，并使用通用机器学习原子间势（MLIP）加快几何优化。该框架从模拟 PXRD 图谱中恢复了 77 个数据库基准结构中的 71 个，成功率为 92.2%，并从实验 PXRD 图谱中恢复了全部 12 个参考结构。它进一步给出了 12 个候选结构指认，这些结构与实验 PXRD 图谱一致，在无机晶体结构数据库（ICSD）中没有匹配条目，并在 MLIP 层面具有热力学竞争力。密度泛函理论（DFT）计算表明，这 12 个候选中有 10 个位于凸包以上 10 meV/atom 以内。通过连接实验衍射数据与物理上合理的原子模型，XCAPE 可以为此前未解析的材料提供结构认识，并支持自动化研究流程中的加速材料发现。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

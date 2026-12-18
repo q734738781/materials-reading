@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LEH-MACE：让彼此独立的分子保留各自的激发谱 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">从原子结构组装激发矩阵</a><a href="#section-2">把训练数据从平衡构型扩展到激发态会到达的区域</a><a href="#section-3">真正拉开差距的是高一些的激发态和组合体系</a><a href="#section-4">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>LEH-MACE：让彼此独立的分子保留各自的激发谱</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-11-18</span><span>4 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.11019" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Pascal Friederich · <a href="https://arxiv.org/abs/2611.11019" target="_blank" rel="noopener noreferrer">arXiv:2611.11019</a> · 机器学习势训练与泛化</p>
+<p>计算两个彼此远离的分子时，基态总能量等于各自基态能量之和。低能局域激发的规律不同。假如 A 的最低激发需要 3 eV，B 的最低激发需要 4 eV，把二者放在足够远的位置，仍可以分别激发 A 或 B。组合体系应当包含两个独立分子的局域激发谱，最低激发是两份谱中较低的一条。同样的分子放两份，每条局域激发能级应出现两次。用原子贡献的和或平均直接输出一串激发能，很难同时满足这些要求。LEH-MACE 让模型输出一个可以拼接的矩阵，再从矩阵求出能级。</p>
+<h2 id="section-1">从原子结构组装激发矩阵</h2>
+<p>给定分子的元素和坐标，MACE 编码器先用周围原子的信息构建每个原子的表示。一个小网络将原子表示变成矩阵的对角元素，另一个小网络读取一对原子的表示及其距离，给出非对角耦合。文中每个原子对应一个潜在通道，5 Å 以内才有直接耦合。这样组装出实对称的局域激发哈密顿量。它是按激发能和力训练的有效矩阵，特征值从低到高给出单重激发能。基态能量仍由同一编码器上的原子能量求和得到。将第 n 个激发能加到基态能量上即可得到该态的总能量，对坐标求负梯度就得到该态的力。</p>
+<p><img src="../assets/20261118-4047fccf/fig01.png" alt="局域激发矩阵、分块规则与训练流程" loading="lazy" width="840" height="353" /></p>
+<p><em>图1｜MACE 原子特征组装出激发矩阵，分离分子对应互不耦合的矩阵块。</em></p>
+<p>当两个分子相距足够远，跨分子的耦合为零，原子特征也互不影响，矩阵就由两个互不耦合的对角块组成。整体的特征值恰好等于两个块各自的特征值合在一起，再按能量排序。这就是本文的<strong>尺寸一致性</strong>。如果分子内部存在一条相连的共轭骨架，局部耦合仍能通过矩阵的特征模式表现出跨越多个原子的激发。</p>
+<h2 id="section-2">把训练数据从平衡构型扩展到激发态会到达的区域</h2>
+<p>激发后分子的原子会沿新的势能面移动，单靠基态平衡结构很难学习这些区域的力。作者从 QCDGE 分子出发，取平衡构型、基态热运动构型，以及初步模型在 S₁ 或 S₂ 激发态上推进动力学得到的构型。参考标签来自含时密度泛函理论（TD-DFT），包括基态能量和力、低能单重激发能，以及前三个激发态的力。最终发布的数据包含 <strong>106,933 个分子的 303,061 个构型</strong>，其中 <strong>203,040</strong> 个构型有激发态力。</p>
+<p><img src="../assets/20261118-4047fccf/fig02.png" alt="训练集与测试集以及激发态采样覆盖" loading="lazy" width="847" height="604" /></p>
+<p><em>图2｜激发态轨迹能补上基态热采样很少进入的低激发能和大扭转区域。</em></p>
+<p>作者用同一训练集和测试集看模型如何受数据量影响。与训练分子相似的热构型上，数据充足时，局域哈密顿量和同编码器的直接 softmin 读出在能量和力上表现接近。softmin 是重点给较低原子预测值赋权的平滑最小值，在最低激发态上尤其有用。到了训练尺寸之外，局域矩阵的优势变得明显。</p>
+<p><img src="../assets/20261118-4047fccf/fig03.png" alt="不同分子尺寸上的学习曲线" loading="lazy" width="847" height="646" /></p>
+<p><em>图3｜比较训练构型增加时，小分子和较大分子的激发能及 S₁ 力误差。</em></p>
+<h2 id="section-3">真正拉开差距的是高一些的激发态和组合体系</h2>
+<p>在模型没见过的长梯形共轭分子上，LEH 的 S₂ 和 S₃ 平均误差约 <strong>0.24 eV</strong>，同一编码器的 Direct-softmin 为 <strong>0.58 eV</strong>。相比之下，S₁ 单独比较时，两者分别约为 0.60 和 0.66 eV。结构化读出的收益主要出现在最低激发态以上。</p>
+<p><img src="../assets/20261118-4047fccf/fig04.png" alt="更大分子、共轭分子和分子对上的迁移误差" loading="lazy" width="843" height="615" /></p>
+<p><em>图4｜随着测试对象从训练尺寸附近扩展到染料、长共轭分子和分子对，读出方式之间的差距拉大。</em></p>
+<p>在分子对测试中，把同一对分子分开算和放在 10 Å 处一起算，LEH 对局域激发给出相同的合并谱，两个相同分子的能级成对出现。以 TD-DFT 分子对为参考，LEH 在不同分子、相同分子的配对上，S₁–S₃ 平均误差分别为 <strong>0.15 和 0.17 eV</strong>，与对应单分子约 0.18 eV 相近。Direct-softmin 和 X-MACE 的分子对平均误差则分别达到约 <strong>0.55 和 0.64 eV</strong>。作者另将 Direct-softmin 分别预测的两份单分子谱手工合并，误差降至约 0.15 eV，说明这一比较的差异来自怎样把原子表示读成能谱。</p>
+<p><img src="../assets/20261118-4047fccf/fig05.png" alt="单分子能级与分子对能级的比较" loading="lazy" width="843" height="715" /></p>
+<p><em>图5｜a、b 比较分别计算和合在一起计算的能级，c、d 比较不同间距和不同激发态的误差。</em></p>
+<p>作者还进行了三轮激发态主动学习，用模型跑 S₁ 动力学，选出低能隙、扭转或模型间分歧大的构型回算 TD-DFT，补入 <strong>68,119</strong> 个构型。更新后的两个模型都能更好地跟随参考动力学。对于测试中的较大发色团，Direct-softmin 沿 S₁ 参考轨迹的表现更准确。分子对或多个激发态的预测与单个发色团的 S₁ 动力学，对读出方式有不同要求。LEH 的主要进展是给前一类任务提供了能随体系大小组合、同时维持正确分解规则的能谱表示。</p>
+<p><img src="../assets/20261118-4047fccf/fig06.png" alt="主动学习与激发态轨迹" loading="lazy" width="842" height="784" /></p>
+<p><em>图6｜比较主动学习前后沿参考轨迹的能量预测，并展示两种读出在五个测试分子上的表现。</em></p>
+<h2 id="section-4">原始摘要完整中文翻译</h2>
+<p>通用机器学习原子间势有望让跨化学空间的激发态模拟成为常规工具，但与基态能量不同，激发能并非原子贡献之和。互不相互作用的分子的激发态是各自激发态的并集，而采用池化的多态读出至多能在最低态上重现这一规律。我们提出 LEH-MACE，将激发能表示为由原子中心矩阵块组装而成的局域激发哈密顿量的特征值，从而使这一并集关系严格成立。我们为十万余个分子的约三十万个平衡、热运动和激发态构型生成了 TD-DFT 能量和力。随着测试分子离训练数据越来越远，LEH-MACE 相对直接读出的优势变大，尤其体现在 S₁ 以上的状态，在长共轭低聚物上，S₂ 和 S₃ 的误差约为直接读出的二分之一。对于分子对，只有 LEH-MACE 保持了单分子预测的准确度，而在较大发色团的 S₁ 动力学上，softmin 读出仍然更优。因此，严格的尺寸一致性是迈向这类通用势模型的一步。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

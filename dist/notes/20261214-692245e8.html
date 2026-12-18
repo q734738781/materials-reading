@@ -1,0 +1,79 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SevenNet-Charge 能从冻结的原子势里读出三维电子密度吗？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">一个学过能量和力的模型，还记得电子分布在哪里吗？</a><a href="#section-3">从每个原子的特征，到键上任意一点的电子密度</a><a href="#section-4">原子势究竟帮了多少？再看这些密度能算出什么</a><a href="#section-6">为什么同一组原子坐标，可能有两份大不相同的密度标签？</a><a href="#section-7">用便宜的 PBE 学共同规律，昂贵的 HSE06 标签能省多少？</a><a href="#section-8">把原子模拟和电子密度分析接起来</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>SevenNet-Charge 能从冻结的原子势里读出三维电子密度吗？</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-12-14</span><span>9 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.10687" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>Yerim Chae、Sung Eun Jerng、Jung-Hoon Lee、Yang Jeong Park</strong>  ·  <em>Frozen foundation interatomic potentials enable fast and data-efficient electron density prediction</em>  ·  2026 年 12 月 7 日<br />
+<a href="https://arxiv.org/abs/2612.10687" target="_blank" rel="noopener noreferrer">arXiv 预印本 2612.10687</a> · <a href="https://arxiv.org/abs/2612.10687">论文 PDF</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>根据 Hohenberg–Kohn 定理，基态电子密度决定材料的所有基态性质。用 Kohn–Sham 密度泛函理论（DFT）计算这一密度的成本随体系规模的三次方增长。现有机器学习模型在 Materials Project 的 PBE 电子密度数据上从头训练，归一化平均绝对误差（NMAE）已低于 0.7%。然而，密度误差之间如此微小的差别能否使性质计算更快或更准确，很少有人实际检验。每个模型也仍然受限于训练数据所用的交换关联泛函和赝势。</p>
+<p>在此，我们提出 SevenNet-Charge。它复用一个基础机器学习原子间势（MLIP）冻结后的特征表示，该势已在数百万个结构的能量和力上完成预训练，我们只训练一个轻量的密度读出模块。在 Materials Project 测试集上，SevenNet-Charge 的 NMAE 达到 0.60%。由其预测密度得到的非自洽带隙和 Bader 电荷，平均绝对误差分别为 0.062 eV 和 0.027 e，精度与专用模型相当或更高，而推理速度快 10 至 15 倍。由于读出模块将泛函和赝势作为输入，一个模型即可覆盖多种 DFT 设置。所需的 HSE06 标签数降至原来的约 40%，同时误差低于现有模型所报告的数值。这些结果表明，利用预训练的基础机器学习原子间势，可以高效预测电子密度。</p>
+<h2 id="section-2">一个学过能量和力的模型，还记得电子分布在哪里吗？</h2>
+<p>机器学习势接到晶体结构后，可以直接给出能量和原子受力。训练它的时候，模型只要能判断原子换个位置以后能量怎么变，就能完成任务。可要知道两颗原子之间的电子怎样分布，甚至从晶体里拿走一个氧原子后电子去了哪里，需要的是空间中每一点的电子密度 ρ(r)。</p>
+<p>这两件事能否共用一个模型，决定了过去积累的海量原子模拟数据能为电子结构计算做多少事。用来训练通用势的结构已有数百万个，保存了完整三维密度网格的常用晶体数据集却只有十万量级。作者发现，<strong>固定已经训练好的 SevenNet-Omni，让一个新网络学习从附近原子的中间特征读出指定位置的电子密度，就可以达到专用密度模型的精度。</strong> 同一个晶体的全部网格点共用一份原子特征，换泛函或赝势时，计算条件也可以交给这个新网络处理。</p>
+<h2 id="section-3">从每个原子的特征，到键上任意一点的电子密度</h2>
+<p>以晶体中两颗原子连线上的一点为例。输入包括元素、原子坐标、晶格，以及想查询的空间位置 r。作者把这个位置叫作“探针”。如果把整套 DFT 网格的坐标依次交给模型，最终就能拼出一张三维密度图。</p>
+<p><strong>先让原子彼此交换信息。</strong> SevenNet-Omni 按原子间距离建图，每个原子逐层接收邻近原子的信息。作者保留了起始的元素表示和五层相互作用后的逐原子特征。一部分特征是标量，旋转整个晶体后数值不变。另一部分携带方向，随晶体一起旋转，这叫作等变特征。对同一颗原子来说，沿着化学键和朝向空隙的两个点，即使与原子等距，也可以凭这些方向信息加以区分。</p>
+<p><strong>再从探针所在的位置读附近原子的信息。</strong> 对每个探针，程序在周期性边界下找出 5 Å 内的原子及其周期镜像。距离决定每个原子贡献多大。带方向的特征还要沿原子指向探针的方向做投影，具体用球谐函数描述这个方向，再与相应的原子特征相乘求和。这样，移动探针能读到不同的值，把晶体和探针一起转动则保持密度不变。</p>
+<p><img src="../assets/20261214-692245e8/fig01.png" alt="从冻结的 SevenNet 原子特征按位置和计算条件读取密度" loading="lazy" width="1416" height="1377" /></p>
+<p><em>图 1｜a 左侧的原子势只运行一次。右侧在每层提取探针附近的信息，b、c 展开距离和方向的处理，d 展示泛函与电荷怎样调节输出。</em></p>
+<p><strong>计算条件决定要读出哪一种密度。</strong> 每个原子都有自己的赝势标识，整个晶胞则共享泛函类型和净电荷。读出网络把这些信息加入原子特征的处理，再按泛函和电荷对各层汇总的特征分别缩放、平移。六组特征拼成一个 1,376 维向量，最后由小型神经网络给出该点的一个密度值。探针只需汇总一次邻近信息，省去了让海量网格点逐层参与图网络计算的开销。</p>
+<p>训练中固定原势约 2,575 万个参数，更新读出模块约 674 万个参数。监督信号来自 DFT 网格，除了让预测值贴近参考密度，也让密度增加最快的方向与参考结果一致。每次只抽取部分网格点，在占体积很小、密度却变化剧烈的原子核附近增加采样。推理时再分批查询完整网格。</p>
+<h2 id="section-4">原子势究竟帮了多少？再看这些密度能算出什么</h2>
+<p>即使给一个随机初始化的原子网络，读出模块照样知道元素种类和原子离探针多远，也能学到一部分密度规律。作者因此保持读出模块的结构相同，比较冻结预训练原子势和冻结随机网络两种做法。</p>
+<p>在每个测试结构抽取 256 个网格点比较时，只用 <strong>1,141 个结构</strong>的密度训练，预训练势给出的误差为 1.49%，随机网络为 2.32%。给随机网络一侧增加到 <strong>28,520 个结构</strong>，误差仍有 1.64%。这说明原势训练时积累的环境信息，确实可以抵掉相当一部分密度标注成本。最终联合训练的模型在 2,000 个测试晶体完整网格上的 NMAE 为 0.604%。这个量先把单个晶体各点的绝对误差加起来，除以参考密度绝对值之和，再对晶体取平均。</p>
+<p><img src="../assets/20261214-692245e8/fig02.png" alt="预训练收益、带隙与电荷精度、推理与性质计算时间" loading="lazy" width="1434" height="957" /></p>
+<p><em>图 2｜a 比较相同读出模块接在两种原子网络上所需的数据量。b、c 比较带隙与原子电荷，d 至 f 区分密度推理和性质计算的耗时。</em></p>
+<p>性质计算分成两条路线。<strong>Bader 电荷</strong>直接沿密度梯度把空间划分到各个原子，对每个区域积分，就知道有多少价电子分到这个原子。作者分别对预测和 DFT 的价电子密度做划分，比较了 471 个晶体中的 4,268 个原子。</p>
+<p><strong>带隙</strong>还需要解电子态。常规自洽场计算（SCF）反复用密度构建有效势、求电子态，再由电子态更新密度，直到前后相符。这里先把预测网格归一到正确的总电子数，再让 VASP 固定这份密度求解电子态，省去外层密度更新。VASP 使用的投影缀加波（PAW）方法还需要每个原子核附近的局域轨道占据信息。作者给三个模型都配上相同的、来自自洽 DFT 的单中心占据矩阵，单独检验替换网格密度的影响。</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">非磁性、有带隙的 256 个结构，带隙平均绝对误差</th>
+<th style="text-align:right">Bader 电荷平均绝对误差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SevenNet-Charge</td>
+<td style="text-align:right"><strong>0.062 eV</strong></td>
+<td style="text-align:right"><strong>0.027 e</strong></td>
+</tr>
+<tr>
+<td>ChargE3Net</td>
+<td style="text-align:right">0.068 eV</td>
+<td style="text-align:right">0.031 e</td>
+</tr>
+<tr>
+<td>EAC-Net</td>
+<td style="text-align:right">0.101 eV</td>
+<td style="text-align:right">0.033 e</td>
+</tr>
+</tbody>
+</table>
+<p>在这组带隙比较中，ChargE3Net 的网格密度误差为 0.90%，略低于 SevenNet-Charge 的 0.93%，带隙误差的次序却反了过来。把整个晶胞所有点的偏差加在一起，不能直接告诉我们哪些偏差恰好影响了价带顶或导带底。</p>
+<p>这里还要看 PAW 占据矩阵从哪里来。EdenGNN 另有一个网络预测 PAW 占据矩阵，本文重点研究原子势能否给出网格密度。作者在 7 个有带隙晶体上做了一个直观比较。保持 SevenNet-Charge 的密度不变，搭配孤立原子的初始占据时，带隙误差为 0.69 eV，换成收敛占据后降至 0.08 eV。核附近的信息对这一步相当重要。</p>
+<p><img src="../assets/20261214-692245e8/fig03.png" alt="六个不同误差分位的晶体能带对照" loading="lazy" width="1425" height="1317" /></p>
+<p><em>图 3｜橙线用预测网格密度和 DFT 占据矩阵求得，黑色虚线用收敛密度求得。六个例子从能带误差的第 10 百分位排到第 95 百分位。</em></p>
+<p>把整条能带画出来还能看出误差出在哪里。图 3a 的两组线几乎重合。到图 3e、f，能带随波矢变化的形状还在，导带整体低了约 0.2–0.3 eV。图 3f 的带隙也随之从参考的 1.12 eV 缩到 0.84 eV。</p>
+<h3 id="section-5">哪一步真正快了十几倍？</h3>
+<p>在同一张 GPU 上，用相同网格预测 100 个晶体的密度，SevenNet-Charge 相对 ChargE3Net 和 EAC-Net 的逐结构加速比中位数分别为 <strong>10.3 倍和 14.8 倍</strong>。接下来怎样使用密度，决定了最终能节省多少时间。</p>
+<ul>
+<li>把预测密度当作自洽计算的起点，30 个晶体的测试没有缩短总时间。</li>
+<li>固定密度算带隙，仍需迭代求解电子态。按作者统计的密度推理加非自洽计算，两步合计耗时的中位比值为常规自洽计算的 <strong>0.63</strong>，其中 PAW 占据矩阵已给定。</li>
+<li>直接从密度算电荷，省去了电子态求解。对各含 1,000 个原子的硅和 CaO 超胞，把 Bader 划分也计入预测一侧后，常规自洽计算耗时仍分别是它的 <strong>10 倍和 32 倍</strong>。</li>
+</ul>
+<h2 id="section-6">为什么同一组原子坐标，可能有两份大不相同的密度标签？</h2>
+<p>VASP 的 POTCAR 文件规定了哪些电子当作价电子显式处理。例如把 Ni 的赝势从 Ni_pv 换成 Ni，原先显式计算的一部分半芯电子会划入芯层。哪怕所有原子都没动，靠近镍核的价电子密度也会明显变化。一个只接收元素和位置的模型，遇到同样的输入只会给出同一张图。</p>
+<p><img src="../assets/20261214-692245e8/fig04.png" alt="改变赝势约定时镍和铜附近的电子密度残差" loading="lazy" width="1371" height="1338" /></p>
+<p><em>图 4｜a、b 中的红色表示预测过高，蓝色表示预测过低。右列提供了实际赝势标识，Ni 和 Cu 周围的大块残差随之消退。</em></p>
+<p>作者找出 13 个在两套数据中几何相同、赝势版本不同的晶体。相对 HSE06 数据的参考密度，两个沿用 PBE 训练集赝势约定的专用模型误差约为 8% 至 38%，SevenNet-Charge 为 0.29% 至 1.17%。固定赝势、仅把泛函从 PBE 换成 HSE06，两份 DFT 密度之间的差异中位数仅为 0.04%。这组对照说明，跨数据集时，<strong>先说明网格上究竟计入了哪些电子</strong>，往往比继续压低单一数据集的平均误差更关键。</p>
+<h2 id="section-7">用便宜的 PBE 学共同规律，昂贵的 HSE06 标签能省多少？</h2>
+<p>杂化泛函 HSE06 引入部分精确交换，计算往往比 PBE 昂贵十倍以上。作者固定同一个预训练原子势，让读出模块从两个不同起点学习 HSE06 密度。一条从随机权重开始，另一条先学 PBE 密度再转到 HSE06。</p>
+<p>从头训练读出模块，用完 5,644 个 HSE06 标签，误差为 1.23%。根据学习曲线插值，先学 PBE 的读出模块只需约 <strong>2,200 个 HSE06 标签</strong>即可达到同样水平。用 2,822 个标签实际测得 1.15%，低于 ChargE3Net 和 ELECTRAFI 在各自数据划分、约 5,600 个标签下报告的 1.53% 和 1.35%。最终模型把约 11.4 万个 PBE 结构、全部 HSE06 训练样本和带电数据放在一起学习，在 1,000 个 HSE06 测试结构上的完整网格误差降至 <strong>0.885%</strong>。</p>
+<p><img src="../assets/20261214-692245e8/fig05.png" alt="PBE 迁移到 HSE06 的学习曲线与固定密度 r²SCAN 计算" loading="lazy" width="1443" height="810" /></p>
+<p><em>图 5｜a 中橙线先学 PBE，黑线直接学 HSE06，星号是联合训练结果。b 至 d 用预测的 PBE 密度做固定密度 r²SCAN 计算。</em></p>
+<p>作者还试了另一种用法。对训练时没见过的 r²SCAN 泛函，先让网络给出 PBE 密度，配上收敛的 PBE 占据矩阵，再交给 r²SCAN 求电子态。在 50 个晶体上，相对自洽 r²SCAN 带隙，直接沿用 PBE 带隙的误差是 0.42 eV，这样重算后为 0.17 eV。图 5d 中的 CsCaCl₃ 很直观，PBE 给出 5.33 eV，固定预测密度重算得到 6.19 eV，靠近自洽 r²SCAN 的 6.05 eV。</p>
+<h2 id="section-8">把原子模拟和电子密度分析接起来</h2>
+<p>最后一个例子最接近实际的原子模拟。作者用 SevenNet-Omni 弛豫含中性空位的 CaO、GaN 和 Si 超胞，再用同一套势的特征读出电子密度。用缺陷晶体的电子密度减去相同大小的完整晶体的电子密度，就能看到删去一个原子后，周围的成键电荷和邻居弛豫共同带来怎样的变化。</p>
+<p><img src="../assets/20261214-692245e8/fig06.png" alt="中性空位周围的密度变化和空位中心局域电子" loading="lazy" width="1446" height="1359" /></p>
+<p><em>图 6｜c 中依次是 DFT、模型给出的密度变化及二者之差。b 最右图的蓝斑对应 CaO 氧空位中心低估的电子密度。</em></p>
+<p>密度读出模块没有专门用缺陷结构训练过。在离空位 1.5–6 Å、避开原子核的区域，四个超胞中预测和 DFT 密度变化的相关系数为 0.993–0.997。CaO 的空位正中心则有一个很具体的例外。氧离开后，电子可以局域在这个没有原子核的位置，形成所谓的 F 中心。模型在这里仅给出 DFT 密度的 47% 至 65%。作者据此提出，下一步可专门补入局域缺陷电子和非平衡构型的密度数据。</p>
+<p>这项工作给原子势多了一种用途。计算结构和力时学到的逐原子环境，可以供整张电子密度网格反复调用。对大超胞的电荷分析，直接收益是省下电子态求解。对不同精度的 DFT 数据，收益是让便宜计算学到的空间分布规律继续服务于昂贵计算。哪一种模型更值得用，最终取决于要从密度求什么性质、需要什么计算条件，以及走完这条计算路径实际要花多少时间。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

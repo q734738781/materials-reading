@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>只用基态数据训练的 Skala，怎样预测分子的激发能？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">从基态密度到吸收峰</a><a href="#section-3">优势集中在哪类激发？</a><a href="#section-4">电流修正为什么对少数跃迁特别重要？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>只用基态数据训练的 Skala，怎样预测分子的激发能？</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-12-07</span><span>5 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.02286" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Pulkit Joshi、Marek Sierka。<em>Real-Time TDDFT with the Skala Neural-Network Functional: Excitation Energies and Current-Density Correction</em>，arXiv:2612.02286，2026 年。<a href="https://arxiv.org/abs/2612.02286" target="_blank" rel="noopener noreferrer">论文页面</a> ·  · <a href="https://doi.org/10.5281/zenodo.24678368" target="_blank" rel="noopener noreferrer">对照数据</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>我们报告了通过 GauXC 在 TURBOMOLE 中实现神经网络交换关联泛函 Skala，并将其用于采用电流密度修正动能密度的实时含时密度泛函理论。虽然 Skala 不含精确交换，训练中也未使用分子激发能，但在从 QUEST 数据库选出的 34 个光学允许价激发态上，其平均绝对误差为 0.21 eV，相比之下，CAM-B3LYP 为 0.26 eV，meta-GGA 泛函 TPSS 和 r²SCAN 均为 0.39 eV。在其中 26 个 π→π* 态上，Skala 的平均绝对误差是所测九种泛函中最低的。对于 QUEST 电荷转移集合中的分子，Skala 的准确度低于 PBE0 和 CAM-B3LYP，并且其误差随 QUEST 标注的电荷转移程度增大；对于用 def2-TZVPD 基组计算的里德堡态，Skala 也低于这两种泛函的准确度。汇总 49 个价激发态后，Skala 的平均绝对误差为 0.24 eV，接近 CAM-B3LYP 的 0.23 eV。电流修正降低了所考察的全部 50 个价激发能，其中 π→π* 态平均降低 0.022 eV，小分子 n→π* 和 σ→π* 态最多降低 0.306 eV。这与一阶估计一致，而对平均绝对误差的影响不超过 0.02 eV。</p>
+<p>用基态能量训练的交换关联泛函，要进入激发态计算，首先得回答两个问题。网络给出的能量和势能否直接驱动电子密度随时间演化？电子开始运动后，模型输入中的动能密度又该怎样处理？作者把 Skala 接入实时含时密度泛函理论（实时 TDDFT），用电子偶极矩的振荡计算光谱。在这套 QUEST 对照中，Skala 对常见的 π→π* 价激发预测得尤其好，电荷转移程度较高的态则表现出明显的系统低估。</p>
+<h2 id="section-2">从基态密度到吸收峰</h2>
+<p>交换关联泛函给出电子交换和关联的能量。Skala 使用自旋分辨的电子密度、密度梯度和动能密度作为输入，并通过网络连接同一原子周围的不同积分网格点。计算需要把能量随密度变化的导数变成交换关联势，这一步可由网络反向传播获得。线性响应 TDDFT 还要用到势随密度变化的导数，即交换关联核。作者独立做对照时，用两次势的计算来近似一次核作用。实时传播每一步只需要当前的势，所以可沿用训练好的网络参数。</p>
+<p>实际流程从闭壳层分子的 Kohn–Sham 基态开始。先沿一个笛卡尔方向施加弱高斯电脉冲，产生很小的电子扰动。TURBOMOLE 用当前的复数密度矩阵给 GauXC 提供网格输入，Skala 返回交换关联能及其导数，GauXC 将导数组装成交换关联矩阵，再交回时间传播器更新密度矩阵。记录偶极矩随时间的变化并做傅里叶变换，就能从吸收谱峰的位置读出光学允许激发的能量。</p>
+<p><img src="../assets/20261207-a2be9075/fig01.png" alt="Skala 接入实时传播的单步计算流程" loading="lazy" width="1470" height="516" /></p>
+<p><em>图 1｜复数密度矩阵生成网格量，Skala 的能量导数经链式法则组装成交换关联矩阵。</em></p>
+<p>把电流纳入计算的原因是，空间依赖的轨道相位变换会改变原始动能密度 τ，即使电子密度保持相同。将顺磁电流密度 j 的贡献 |j|²/(2ρ) 从 τ 中扣除，得到规范不变的动能密度 τ̃。闭壳层基态可以取实轨道，此时 j 为零，两种输入相同。外场诱发电流后，两种输入开始给出不同的响应。作者相应扩展了 GauXC 的复数密度矩阵接口，并把电流修正的链式求导项带回传播。</p>
+<p>对 72 个可以匹配的基准态，未加电流修正的 Skala 在 TURBOMOLE 实时传播与 PySCF 独立线性响应中的激发能平均相差约 0.001 eV，最大相差 0.010 eV。一氧化碳的一个吸收峰清楚展示了两件事：同一种 Skala 输入的两条计算路线重合，加入电流修正后吸收峰向低能移动 0.294 eV。</p>
+<p><img src="../assets/20261207-a2be9075/fig02.png" alt="一氧化碳的吸收峰及其电流修正" loading="lazy" width="717" height="483" /></p>
+<p><em>图 2｜CO 的 1¹Π 吸收峰在电流修正后左移，两个三角分别标示独立线性响应结果与 QUEST 参考值。</em></p>
+<h2 id="section-3">优势集中在哪类激发？</h2>
+<p>QUEST 提供由高阶电子结构方法得到的垂直激发能参考值，也就是在基态几何保持固定时需要的激发能。作者选择可在各泛函间一一对照的光学允许单重态，比较 47 个分子中的 72 个态。这里的 π→π* 表示电子从 π 成键轨道跃迁到反键轨道。电荷转移意味着激发后电子密度在分子内发生明显空间转移，里德堡态则具有空间分布很弥散的电子。</p>
+<table>
+<thead>
+<tr>
+<th>比较对象</th>
+<th style="text-align:right">Skala</th>
+<th style="text-align:right">CAM-B3LYP</th>
+<th style="text-align:right">PBE0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主集合的 34 个价激发态</td>
+<td style="text-align:right">0.21 eV</td>
+<td style="text-align:right">0.26 eV</td>
+<td style="text-align:right">0.31 eV</td>
+</tr>
+<tr>
+<td>电荷转移分子集合的 15 个价激发态</td>
+<td style="text-align:right">0.32 eV</td>
+<td style="text-align:right">0.18 eV</td>
+<td style="text-align:right">0.25 eV</td>
+</tr>
+<tr>
+<td>def2-TZVPD 下的 23 个里德堡态</td>
+<td style="text-align:right">0.29 eV</td>
+<td style="text-align:right">0.22 eV</td>
+<td style="text-align:right">0.14 eV</td>
+</tr>
+</tbody>
+</table>
+<p>在主集合里，Skala 的优势主要来自 26 个 π→π* 态，这组的平均绝对误差为 <strong>0.22 eV</strong>，其余八种泛函均为 0.31 eV 或更高。电荷转移集合的情形不同。按 QUEST 标注，Skala 在未标注、弱转移和强转移三组上的平均绝对误差依次为 0.13、0.44 和 0.62 eV，15 个态的能量均被低估。作者将这一趋势和模型缺少长程精确交换联系起来。里德堡态对能描述更远处电子密度的弥散基函数也很敏感。换用 aug-cc-pVTZ 后，乙烯和甲醛的四个测试里德堡态比 def2-TZVPD 结果降低 0.34–1.21 eV。</p>
+<p><img src="../assets/20261207-a2be9075/fig03.png" alt="三组激发能的误差对照" loading="lazy" width="1461" height="552" /></p>
+<p><em>图 3｜主集合价激发、电荷转移集合和里德堡态分别比较九种泛函，蓝色为 Skala。</em></p>
+<h2 id="section-4">电流修正为什么对少数跃迁特别重要？</h2>
+<p>电流修正对 Skala 的 50 个价激发态都给出负位移。42 个 π→π* 态平均下降 <strong>0.022 eV</strong>，从孤对电子或 σ 轨道出发的另外 8 个态平均下降 <strong>0.153 eV</strong>。最明显的两个例子是 CF₂ 的 −0.306 eV 和 CO 的 −0.294 eV。对于全部主集合，误差从 0.23 变为 0.21 eV，主要改善来自后一类跃迁。</p>
+<p>作者用一阶近似解释了位移的方向和大小。计算时将跃迁电流最强的位置与网络在这些位置对动能密度的敏感度重叠起来。跃迁电流经过的区域里，Skala 对动能密度的能量导数平均为正，修正因此给出负位移。这一近似与直接实时传播得到的位移平均相差约 0.002 eV，也解释了为什么在零电流基态上训练的同一网络，能在不同跃迁里产生大小差别明显的修正。</p>
+<p><img src="../assets/20261207-a2be9075/fig04.png" alt="不同泛函的电流位移与 Skala 一阶近似" loading="lazy" width="1470" height="528" /></p>
+<p><em>图 4｜左图比较四种泛函的电流位移，右两图比较 Skala 与 r²SCAN，以及完整计算与一阶估计。</em></p>
+<p>这项工作把基态训练的神经泛函接进了可直接产生光谱的电子动力学计算，并用详细的跃迁类型对照说明哪些激发从这套表示中受益。主集合的 π→π* 态表现最好，电荷转移和弥散里德堡态则把长程交换和基组的影响显露了出来。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

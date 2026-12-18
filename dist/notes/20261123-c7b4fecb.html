@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桌面 GPU 怎样容纳十亿原子的通用图势计算？关键是完整感受野的分块 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">从显存上限转为计算时间问题</a><a href="#section-2">外壳为什么要宽到 20 Å？</a><a href="#section-3">实际把规模推进到了哪里？</a><a href="#section-4">为了结构弛豫，作者还修复了角度截断</a><a href="#section-5">最值得借鉴的实现思路</a><a href="#section-6">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>桌面 GPU 怎样容纳十亿原子的通用图势计算？关键是完整感受野的分块</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-11-23</span><span>4 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2611.20585" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>Scaling a Universal Graph Neural Network Force Field to Billions of Atoms on Desk-Side GPUs</strong><br />
+Jaehyung Lee、Kamal Choudhary，arXiv，2026 年 11 月 16 日。<br />
+<a href="https://arxiv.org/abs/2611.20585" target="_blank" rel="noopener noreferrer">论文</a> · <a href="https://github.com/atomgptlab/scalingmat" target="_blank" rel="noopener noreferrer">代码</a> · </p>
+<h2 id="section-1">从显存上限转为计算时间问题</h2>
+<p>图神经网络势要保存原子、邻接边、角度以及多层中间特征，求力时还要反向传播。即使计算量随原子数近似线性增长，一张 GPU 也可能先被中间张量占满。通用势覆盖元素和化学环境更广，单原子的计算成本通常较高。</p>
+<p>本文研究如何让一个研究组能够拥有的桌面级 GPU 系统完成大结构的单点能量和力评估。作者以 ALIGNN-FF 为例，把晶胞切成核心块，并给每块补足整个模型感受野内的邻居。这样 GPU 只保留一块的计算图，整个体系可以逐块处理。</p>
+<p><img src="../assets/20261123-c7b4fecb/fig01.png" alt="整体分块计算方案" loading="lazy" width="1067" height="614" /></p>
+<p><em>图1：从通用图势、核心与外壳分块，到桌面设备上的大尺度能量和力计算。</em></p>
+<h2 id="section-2">外壳为什么要宽到 20 Å？</h2>
+<p>ALIGNN-FF 同时使用原子图与键的线图。原子图传递邻居信息，线图把键角关系加入消息传递。虽然一条直接相互作用边的截断半径是 5 Å，多层传播使一个中心原子的能量能够依赖更远原子。这个完整影响范围叫感受野，本模型为 20 Å。</p>
+<p>因此，不能只把晶胞切开并保留 5 Å 邻居。作者为每个核心立方块添加 20 Å 外壳，包含其中全部原子，再把核心加外壳作为一个独立团簇输入原模型。只对核心所属原子的局部能量求和，避免不同块重复计算总能量。</p>
+<p><img src="../assets/20261123-c7b4fecb/fig02.png" alt="核心与外壳怎样分工" loading="lazy" width="605" height="601" /></p>
+<p><em>图2：蓝色核心的能量计入总和，橙色外壳提供完整环境；力的贡献回写到核心和外壳原子。</em></p>
+<p>力的汇总比能量更重要。一个核心原子的局部能量也依赖外壳原子位置，因此，自动微分要对该块所有原子求导，再按全局原子编号把这些力累加。不能只保留核心原子的力。不同块之间无需逐层通信，最后汇总能量和力即可；代价是同一个外壳会被多个块重复计算。</p>
+<p>在没有触及每原子最大邻居数限制的情况下，补足感受野使分块结果与完整计算图相同，差别来自浮点求和顺序。作者用能整体装入内存的 8000 原子构型比较，双精度能量差约为 2×10⁻¹⁵ eV/atom，力差约为 4×10⁻¹³ eV/Å。</p>
+<h2 id="section-3">实际把规模推进到了哪里？</h2>
+<p>GB10 设备具有 128 GB CPU/GPU 统一内存。对本模型，单张完整图在使用层检查点技术时能够计算 216,000 个原子的力。层检查点通过反向传播时重算部分中间结果，减少保留的激活张量。</p>
+<p>分块以后，显存由单块尺寸决定，增大体系只需要增加块数。在十亿原子的 Si 构型上，能量与力计算共消耗约 43.2 GB10·小时，运行在八台设备分配的十二个任务上；各块峰值 GPU 内存不超过约 31.9 GB。最大演示进一步达到约二十亿原子，在九台 GB10 上完成能量和力评估，总成本约 72.3 GB10·小时。</p>
+<p><img src="../assets/20261123-c7b4fecb/fig03.png" alt="计算时间和内存标度" loading="lazy" width="1067" height="524" /></p>
+<p><em>图3：完整图的内存随体系增大而增长，分块计算则把内存固定在单块规模，时间随块数增长。</em></p>
+<p>对超大规则晶体，作者还采用按需生成坐标：每块从晶格规则恢复自身和邻居，并用全局原子编号决定相同的随机位移，避免每个任务都保存整套十亿原子坐标。这把二十亿原子晶体任务的主机内存降到几 GB 量级。</p>
+<p>三个应用示范包括：含约 4800 个晶粒、10.21 亿原子的 Si 多晶；约 1.02 亿原子的 Si/SiO₂/Al 微电子栅叠层；以及水中的约 107 万原子卫星烟草花叶病毒。前两者用局部能量图定位晶界和界面环境，第三个用于展示这种复杂构型的规模与计算成本。</p>
+<p><img src="../assets/20261123-c7b4fecb/fig04.png" alt="多晶和微电子界面的局部能量图" loading="lazy" width="1052" height="836" /></p>
+<p><em>图4：小多晶弛豫结果、十亿原子多晶及微电子叠层的局部能量分布。</em></p>
+<h2 id="section-4">为了结构弛豫，作者还修复了角度截断</h2>
+<p>在检验势模型时，作者发现原有角度消息在键长跨越 3.5 Å 时出现不连续，导致多晶结构优化的最大力停滞。于是给键消息和角度消息都乘上平滑开关，并在相同 MatPES-r²SCAN 数据上重新训练，得到 AFF-r2SCAN-smooth。</p>
+<p>平滑版本使一个 155,281 原子的多晶在 658 步弛豫后达到最大力低于 0.05 eV/Å，同时改善了短程微正则动力学的能量守恒。本文的大规模计算使用这一平滑版本，因此内存扩展和力的连续性分别在实现中得到处理。</p>
+<h2 id="section-5">最值得借鉴的实现思路</h2>
+<p>这项工作把通用消息传递势的大体系计算，组织成独立局部任务：核心能量归属明确，外壳覆盖完整感受野，自动微分的力再全局累加。其规模突破主要服务于大结构单点分析。十亿原子的每一步求力仍需数十设备小时，而约十万原子尺度的动力学已能达到每天数十皮秒的吞吐量。</p>
+<p>对其他有限感受野、按原子分解能量的模型，这一实现给出了可参考的分块路线；使用时应按实际网络传播范围确定外壳，而不是只读取第一层截断半径。它以更高的重复计算换取较低的设备通信与固定显存占用，使完整器件和大多晶的原子级评估更容易进入单个课题组。</p>
+<h2 id="section-6">原始摘要完整中文翻译</h2>
+<p>机器学习力场能够模拟十亿原子体系，但通常需要高性能超级计算集群。我们表明，通过立方块—外壳分解，通用图神经网络力场 ALIGNN-FF 可以在 NVIDIA GB10 等具有 128 GB 统一内存的桌面计算机上评估超过十亿原子的能量和力。外壳包含模型 20 Å 感受野内的所有原子，从而使结果精确。</p>
+<p>单台 GB10 以一张完整图计算力时可容纳 216,000 个原子。立方块—外壳分解消除了这一限制，使九台 GB10 能够完成二十亿原子的评估。我们还展示了三个案例：十亿原子多晶、一亿零二百万原子的微电子栅叠层，以及水中的一百零七万原子卫星烟草花叶病毒。这使实验相关尺寸下的单点评估进入单个研究组可及的范围。代码公开于 https://github.com/atomgptlab/scalingmat。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

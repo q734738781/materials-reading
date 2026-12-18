@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pt 纳米晶在 CO 中能维持原形多久？iEKMC 把原子迁移变成可选的实验时间窗 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">怎样从一次次原子跳迁得到整颗粒的寿命</a><a href="#section-4">如何用实验对照，再把温度与粒径变成可选条件</a><a href="#section-7">原始摘要完整中文翻译</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T10</div><h1>Pt 纳米晶在 CO 中能维持原形多久？iEKMC 把原子迁移变成可选的实验时间窗</h1><div class="article-meta"><span>跨尺度催化</span><span>收录 2026-11-09</span><span>5 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acs.nanolett.6c03871" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Lei Ying、Qingli Tang、Beien Zhu、Yi Gao。<em>Quantifying and Managing the Structural Lifetimes of Nanocrystalline Model Catalysts in CO</em>，<em>Nano Letters</em>，2026 年 11 月 2 日。<a href="https://doi.org/10.1021/acs.nanolett.6c03871" target="_blank" rel="noopener noreferrer">论文页面</a> · </p>
+<p>同样是 Pt 纳米晶，立方体主要暴露 {100} 晶面，八面体主要暴露 {111} 晶面。把两种形貌拿来做模型催化，研究者可以比较不同表面原子排列的反应行为。但 CO 一旦吸附，棱边和角上的 Pt 原子会移动，原本有明确晶面的颗粒会逐渐变圆。同一颗粒在 CO 贫化后还可能重新长出清晰的晶面。于是，实验需要知道的是<strong>给定粒径和工况，预先制备的形貌能保持到什么时候</strong>。</p>
+<p>这类变化由单个表面原子的一次次迁移积累而成，实验却可能持续数小时。作者改造了环境动力学蒙特卡洛（EKMC），利用 CO 重排比 Pt 迁移快得多的特点，在保留显式颗粒形貌的同时加快模拟，再用轨迹建立粒径、温度和形貌寿命之间的关系。</p>
+<h2 id="section-1">怎样从一次次原子跳迁得到整颗粒的寿命</h2>
+<h3 id="section-2">先让 CO 在当前表面重排，再让 Pt 更新表面</h3>
+<p>以放在 800 K、1,000 Pa CO 下的一颗 5 nm Pt 立方纳米晶为例。程序输入是具有明确晶面、棱和角的 Pt 原子结构，以及温度和 CO 压力。普通 EKMC 把演化表示为一串离散事件：CO 吸附、脱附或沿表面扩散，Pt 则在表面位点之间迁移。局部模型用 Pt 的配位环境、Pt 与 CO 的相互作用以及邻近 CO 分子的相互作用估计能量，再根据当前结构计算迁移能垒与事件速率。动力学蒙特卡洛根据这些速率抽取下一事件，并推进物理时钟。因此，随着 Pt 改变表面，下一步 CO 的分布也会变。</p>
+<p>瓶颈在于，普通 EKMC 花了大量计算步骤反复抽取 CO 事件，决定颗粒外形的 Pt 迁移却少得多。改进后的 iEKMC 将模拟分成循环的两段。第一段固定 Pt 骨架，让 CO 做一批吸附、脱附和扩散，接近当前形貌上的准稳态分布；这里的准稳态指 CO 的统计分布已经接近在该骨架上维持的状态。第二段只推进一批较慢的 Pt 迁移。Pt 表面改变后，下一轮再让 CO 适应新表面。这把快过程对慢过程的影响保留下来，同时让计算更集中地采样真正改变形貌的事件。</p>
+<p><img src="../assets/20261109-951c6e8e/fig01.png" alt="iEKMC 的两个阶段及与普通 EKMC 的比较" loading="lazy" width="1073" height="698" /></p>
+<p><em>图 1｜a 交替采样 CO 重排和 Pt 迁移；b、c 分别比较能量轨迹和颗粒形貌。</em></p>
+<p>作者以普通 EKMC 的轨迹为参照，选定每轮 10,000 个快事件和 10,000 个慢事件。5 nm 立方颗粒演化约 1.2 ms 时，普通方法和 iEKMC 的最长与最短卡尺长度之比分别从 1.67 降到 1.11 和 1.12。这个比值可理解为从不同方向量颗粒宽度后，用最大值除以最小值，越接近 1，颗粒越圆。两条轨迹经历了相近的圆化过程，而 iEKMC 在单核 CPU 基准中的效率约为普通方法的 <strong>83 倍</strong>。</p>
+<h3 id="section-3">用同一把尺比较颗粒：它何时越过形貌阈值？</h3>
+<p>作者比较了六种初始形貌，包括立方体、八面体、截角八面体和具有台阶的颗粒。在 800 K、1,000 Pa CO 下，约 5 nm 的颗粒都先由低配位的角原子、棱边原子向邻近晶面迁移，逐渐长出新的外层。不同初始晶面的消退方式不同，但约 0.1 s 后均趋向相似的圆化形貌，表面同时保留延展的 {111} 台面和粗糙的台阶区，CO 覆盖度约 0.3。</p>
+<p><img src="../assets/20261109-951c6e8e/fig02.png" alt="不同初始形貌的 Pt 颗粒怎样圆化" loading="lazy" width="665" height="728" /></p>
+<p><em>图 2｜六种初始形貌的 CO 覆盖度和宽度比随时间变化；三组原子快照展示不同的早期圆化路径。</em></p>
+<p>接着，作者固定立方体这一初始形貌，只改变粒径。给每条模拟轨迹规定一个相同的“终点”——颗粒宽度比第一次降至 1.25 的时刻，记为特征重塑时间 <em>t⁎</em>。在 3–10 nm 范围内，<em>t⁎</em> 近似与粒径的 <strong>3.37 次方</strong>成正比。不同尺寸的颗粒走的是相似的迁移与长层路径，但大颗粒达到同样程度的圆化慢得多；按拟合关系，直径翻倍，对应的特征时间约增至 10 倍。</p>
+<p><img src="../assets/20261109-951c6e8e/fig03.png" alt="颗粒尺寸如何改变达到同一圆化程度所需的时间" loading="lazy" width="846" height="806" /></p>
+<p><em>图 3｜不同粒径的宽度比先后跨过同一阈值，特征时间在双对数坐标上近似落在直线。</em></p>
+<h2 id="section-4">如何用实验对照，再把温度与粒径变成可选条件</h2>
+<h3 id="section-5">从 CO 贫化时的原位再晶面化检验时间尺度</h3>
+<p>作者用已发表的原位透射电镜实验作参照。在 710 K 的振荡 CO 氧化中，局部 CO 分压低于 100 Pa 时，一个约 40 nm 的 Pt 颗粒从圆化状态转向更明显的晶面，观测到的变化发生在 4.3 s 内。用这个时间和前述粒径幂律估算，10 nm 和 5 nm 颗粒的对应窗口约为 0.040 s 和 0.0039 s。</p>
+<p>随后，作者把已经圆化的 10 nm 和 5 nm 颗粒放到 710 K、50 Pa CO 的模拟环境中，每种尺寸各跑四条轨迹。颗粒在上述窗口内都变得更有棱面，且台阶和高指数位点的占比下降。以 5 nm 为例，{100} 与 {111} 位点合计从 37.7% 增至 46.1%；10 nm 颗粒则从 42.4% 增至 50.4%。这里，实验给出了大颗粒发生再晶面化的时间和形貌参照，小颗粒轨迹显示了尺度缩放后的变化过程。</p>
+<p><img src="../assets/20261109-951c6e8e/fig04.png" alt="CO 贫化时模拟颗粒的再晶面化与原位电镜的对照" loading="lazy" width="949" height="714" /></p>
+<p><em>图 4｜用 40 nm 颗粒的原位观察推算较小颗粒的时间窗，并比较电镜形貌、模拟快照和晶面位点比例。</em></p>
+<h3 id="section-6">形貌可以维持毫秒，也可以跨过一天</h3>
+<p>为了把温度对 Pt 迁移的影响与 CO 覆盖度变化分开，作者调节 CO 条件，使不同温度下的覆盖度与参照状态大致相当，约为 0.3 个单层。在 300–1,000 K 的 5 nm 立方颗粒模拟中，以 <em>1/t⁎</em> 表示圆化快慢，得到近似 Arrhenius 关系，表观活化能为 <strong>1.22 eV</strong>。改用更贴近表面位点的问题——{100} 台面比例降为初始值的一半要多久——则得到相近的 <strong>1.20 eV</strong>。</p>
+<p>作者把粒径的幂律和温度的热活化关系合并，得到以粒径和温度为坐标的寿命图。在约 0.3 个单层的 CO 覆盖度下，预测窗口从不足毫秒延伸到超过一天；例如图中 350 K 下的小立方颗粒进入日级区域。模拟快照也显示，350 K 时立方体和八面体分别演化约 3.9 和 4.2 小时后，整体晶面仍清晰，只出现局部缺陷。实验若要比较预设晶面的反应行为，就能用这张图把目标观测时长和可选粒径、温度对应起来。</p>
+<p><img src="../assets/20261109-951c6e8e/fig05.png" alt="温度对形貌寿命的影响和粒径—温度图" loading="lazy" width="1187" height="900" /></p>
+<p><em>图 5｜温度越低，圆化越慢；寿命图标出不同粒径和温度组合下的预期观测窗口。</em></p>
+<p>这项工作的跨尺度连接始于局部 Pt 原子迁移，经过颗粒外形和晶面比例的时间轨迹，最后落到原位催化实验该选什么粒径、温度和测量时长。形貌稳定性由此成为能在实验前估算的量，也能帮助判断在哪些工况下，表面重构本身就是实验所观察的催化行为的一部分。</p>
+<h2 id="section-7">原始摘要完整中文翻译</h2>
+<p>金属纳米晶在反应性气氛中的动态重构，对形貌可控模型催化的静态范式提出了挑战。量化它们在工作条件下的结构寿命至关重要，然而，预测原子尺度动力学在宏观时间尺度上的演化仍是一个基本难题。本文利用改进的环境动力学蒙特卡洛（iEKMC）方法，将原先难以预测的结构寿命转变为可管理的变量。该方法突破了传统时间尺度限制，预测了 CO 气氛下 Pt 纳米晶在宏观时间范围内的形貌重塑动力学。通过解析初始形貌、颗粒尺寸和温度的共同影响，我们建立了定量框架，用于确定金属纳米晶在反应条件下的重塑时间，结果与基准实验一致。我们证明，选择适当的粒径与反应条件组合，可以有效减缓重构，使预先设计的金属纳米晶形貌在日尺度观测窗口内得以保持。这项工作以可预测的方式评估和管理工作状态下的形貌稳定性，从而恢复了形貌可控模型催化的核心有效性。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>
