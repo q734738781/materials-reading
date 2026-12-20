@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LoQI 如何保留指定立体构型，用更少的尝试找到柔性分子的低能构象 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">同一个分子，为什么起点这么重要</a><a href="#section-3">2.8 亿个构象怎样变成训练目标</a><a href="#section-4">如何让模型知道哪个方向才是指定的手性</a><a href="#section-5">单次生成能把搜索带到多低的能量</a><a href="#section-6">分子变得柔软以后，算力省在哪里</a><a href="#section-7">大环和晶体结构给出了另一种检验</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T1</div><h1>LoQI 如何保留指定立体构型，用更少的尝试找到柔性分子的低能构象</h1><div class="article-meta"><span>材料生成与逆向设计</span><span>收录 2026-12-21</span><span>7 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s43588-026-01072-z" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　Filipp Nikitin、Dylan M. Anstine、Roman Zubatyuk、Saee Gopal Paliwal、Olexandr Isayev，<em>Scalable low-energy molecular conformer generation with quantum mechanical accuracy</em>，Nature Computational Science，2026 年 12 月 15 日。<a href="https://doi.org/10.1038/s43588-026-01072-z" target="_blank" rel="noopener noreferrer">论文</a> · <a href="https://github.com/isayevlab/LoQI" target="_blank" rel="noopener noreferrer">代码</a> · <a href="https://doi.org/10.1184/R1/31428449.v1" target="_blank" rel="noopener noreferrer">ChEMBL3D</a> · <a href="https://doi.org/10.1184/R1/31441570.v1" target="_blank" rel="noopener noreferrer">训练数据与模型</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>理解分子的几何结构对于认识生物活性和化学反应性至关重要。然而，构象空间极其庞大，立体化学又十分复杂，限制了生成三维结构的计算方法。我们将分子构象数据集与生成式扩散模型相结合，以解决这一问题。我们推出了 ChEMBL3D，其中包含 180 万种类药化合物的 2.8 亿个分子几何结构。这些结构使用 AIMNet2 神经网络势进行优化，在计入隐式溶剂效应的条件下达到了接近量子力学计算的精度。该数据集涵盖处于多种质子化状态、具有多种立体构型的有机分子。随后，我们开发了在 ChEMBL3D 上训练、能够识别立体化学的扩散模型 LoQI。借助图增强，LoQI 能生成具有指定立体化学的分子结构，推动了以往生成方法的发展。该模型优于传统方法，能量准确性最多提高了十倍，并能有效地找回最优构象。在大环分子、柔性分子和晶体结构上的基准测试证实了该方法搜索低能构象的高效率。</p>
+<h2 id="section-2">同一个分子，为什么起点这么重要</h2>
+<p>沿着一个单键转动分子的一端，远处的两个基团可能靠近、形成氢键，也可能挤在一起。保持化学键的连接关系，分子就能摆出许多空间形状，这些形状叫作<strong>构象</strong>。如果每个可旋转键各有三种偏好的取向，10 个键便有近 6 万种组合。一次几何优化沿着力的方向走，通常会落在起点附近的能量极小值。即使用了很准的势函数，从一批相似的起点出发，也可能反复找到同一种折叠方式。</p>
+<p>LoQI 想把挑选低能构象的工作提前到生成起点时。作者把一次大规模构象搜索中找到的低能结构教给扩散模型。遇到新分子，模型根据指定的原子连接和立体构型，直接提出一套有希望落入低能区域的坐标，再由神经网络势把它优化到附近的极小值。<strong>可旋转键越多，少试几次就能找到好起点的价值越明显。</strong></p>
+<h2 id="section-3">2.8 亿个构象怎样变成训练目标</h2>
+<p>作者从 ChEMBL 中约 210 万个分子出发，枚举中性和离子化状态，补齐记录里未指定的立体中心。一个分子由此可以对应多种分子状态。再用 Omega Classic 为各状态产生候选构象，每次最多 200 个，累计得到约 5.05 亿个初始结构。</p>
+<p>接下来要在统一的能量标准下比较这些候选。作者使用的 AIMNet2 是一个从量子化学计算中学到能量和力的神经网络势，训练时拟合的是 ωB97M-D3/def2-TZVPP 密度泛函计算，并用连续介质模型 CPCM 表示水的极化响应。借助 AIMNet2，作者可以批量调整原子位置，让构象逐步松弛下来。检查成键关系、去除重复结构、保留最低能量以上 6 kcal/mol 窗口内的构象后，ChEMBL3D 收录了约 179 万个分子、242 万种分子状态和 2.8 亿个构象。</p>
+<p><strong>训练时，每个分子标识符只取一个目标结构。</strong> 作者在该标识符对应的已枚举状态及候选构象中，选出 AIMNet2 优化后绝对能量最低的那个。整座数据库记录了搜索到的众多局部极小值，交给 LoQI 的监督信号则集中在这些搜索的最优结果上。训练样本的权重由这项低能筛选决定，和按某一温度下的玻尔兹曼概率抽取平衡构象有着不同的物理含义。</p>
+<p><img src="../assets/20261221-c2f44417/fig05.png" alt="ChEMBL3D 的构建、LoQI 的输入以及坐标更新模块" loading="lazy" width="1320" height="680" /></p>
+<p><em>图 5　上方是候选生成、势能优化与筛选，下方是模型如何更新原子坐标。</em></p>
+<h2 id="section-4">如何让模型知道哪个方向才是指定的手性</h2>
+<p>分子可以自由改变构象，同时又有必须保持的<strong>构型</strong>。例如一个四面体碳原子连有四个不同取代基，它们的两种镜像排列分别标为 R 和 S。把其中一种整体照镜子，所有原子之间的距离都保持不变，手性却翻转了。只给元素、普通化学键和距离，很难让模型明确知道输入要求的是哪一边。</p>
+<p>看图 2a 的溴、氯、氟、氢四个取代基。作者按立体化学优先级选出最低的氢，用无向的辅助边把它连接到另外三个原子，再用有向边让溴、氯、氟连成一圈。<strong>R 和 S 对应相反的环绕方向。</strong> 双键两端的取代基则按同侧、对角分别添加两类辅助边，编码 E/Z 构型。这些边只在网络中传递空间关系，分子的真实成键关系保持固定。</p>
+<p><img src="../assets/20261221-c2f44417/fig02.png" alt="R/S 以有向环表示，E/Z 以同侧和对角边表示" loading="lazy" width="1370" height="475" /></p>
+<p><em>图 2　左图看辅助边的方向，右图比较各模型保留指定构型的比例。</em></p>
+<p>训练时向目标几何结构加入不同强度的噪声，让模型学习怎样还原原子位置。实际生成时，原子类型、电荷和带有立体信息的分子图已给定。模型从噪声坐标出发，在每一步用注意力网络结合成键关系、当前距离和去噪进度，判断各对原子应当怎样影响彼此的位置。坐标更新层利用原子间的相对方向和向量叉积修正位置，整体旋转分子时，修正方向也跟着旋转。经过 25 步去噪，得到一套三维坐标。</p>
+<p>在留出分子上，LoQI 正确保留了 <strong>97.6% 的四面体碳手性中心和 99.9% 的立体双键</strong>。同样在 ChEMBL3D 上重训的扩散模型 DMT-B 分别为 84.8% 和 99.8%。两者对双键已经相当接近，区别主要体现在四面体手性上。</p>
+<h2 id="section-5">单次生成能把搜索带到多低的能量</h2>
+<p>在 37,075 个训练时未见的分子上，各方法先为每个分子给出一个构象，再用 AIMNet2 做几何优化。作者用优化后的能量减去 ChEMBL3D 已找到的最低能量，记作 ΔE。这个参考值来自有限次搜索，因此 ΔE 可以为负。表中 ΔE 小于 0.1 的一列把达到参考水平和找到更低能量的情况都计作成功。</p>
+<table>
+<thead>
+<tr>
+<th>每个分子尝试一次</th>
+<th style="text-align:right">ΔE 中位数（kcal/mol）</th>
+<th style="text-align:right">ΔE &lt; 0.1 kcal/mol</th>
+<th style="text-align:right">松弛释放能量中位数（kcal/mol）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RDKit</td>
+<td style="text-align:right">3.39</td>
+<td style="text-align:right">10.4%</td>
+<td style="text-align:right">64.50</td>
+</tr>
+<tr>
+<td>Omega Classic</td>
+<td style="text-align:right">1.42</td>
+<td style="text-align:right">15.7%</td>
+<td style="text-align:right">13.19</td>
+</tr>
+<tr>
+<td>同数据重训的 DMT-B</td>
+<td style="text-align:right">0.45</td>
+<td style="text-align:right">33.4%</td>
+<td style="text-align:right">43.42</td>
+</tr>
+<tr>
+<td><strong>LoQI</strong></td>
+<td style="text-align:right"><strong>0.33</strong></td>
+<td style="text-align:right"><strong>38.5%</strong></td>
+<td style="text-align:right"><strong>3.48</strong></td>
+</tr>
+</tbody>
+</table>
+<p>摘要里“最多十倍”的一个直观对应，就是相对 RDKit，优化后的能量差中位数从 3.39 缩小到 0.33 kcal/mol。最后一列则看同一个构象从刚生成到完成优化，能量总共降了多少。LoQI 给出的结构只需再降 3.48 kcal/mol 就到达附近的极小值，可见模型既更容易选中有利的折叠方式，也把起点放得更靠近局部稳定结构。</p>
+<p>更有意思的是，<strong>14.0% 的分子只试一次，就找到了比数据库参考值低逾 0.1 kcal/mol 的构象</strong>。作者从中选取了 88 个按 AIMNet2 计算至少降低 1 kcal/mol 的例子，改用密度泛函理论（DFT）重新优化。成功完成计算的 77 个分子中，56 个仍至少降低 0.5 kcal/mol，20 个落在正负 0.5 kcal/mol 之间，1 个升高超过 0.5 kcal/mol。图 1 左侧的 CHEMBL2057703 只改变了几个局部基团的朝向，AIMNet2 和 DFT 算出的能量降幅分别为 6.5 和 6.9 kcal/mol。</p>
+<p><img src="../assets/20261221-c2f44417/fig01.png" alt="三个低能构象例子，以及 77 个分子的 AIMNet2 和 DFT 能量差" loading="lazy" width="1320" height="428" /></p>
+<p><em>图 1　绿色为 LoQI 找到的构象，灰色为数据库参考。右图的蓝点在 DFT 重优化后仍有明显能量优势。</em></p>
+<h2 id="section-6">分子变得柔软以后，算力省在哪里</h2>
+<p>作者把可旋转键从 0 到 25 分组，每组约 300 个分子。每个方法最多试 100 次，每次都要做几何优化。看图 3a 的黑线，有约 20 个可旋转键时，LoQI 在约九成分子上达到了上述能量阈值，Omega Classic 约五成，RDKit 约三成。再看 LoQI 的粉线，只尝试 20 次，成功比例仍在七成上下。</p>
+<p><img src="../assets/20261221-c2f44417/fig03.png" alt="不同可旋转键数、不同尝试次数下的低能构象搜索结果" loading="lazy" width="1320" height="1033" /></p>
+<p><em>图 3　a 显示达到参考能量水平的比例，b 显示能量进一步降低至少 0.5 kcal/mol 的比例。曲线颜色表示尝试次数。</em></p>
+<p>这个区别直接关系到计算预算。在论文的 50 原子测试组里，生成并优化一个构象，LoQI 平均约 400 毫秒，RDKit 约 330 毫秒。LoQI 的优势在于达到同一搜索成功率时，需要分别优化的候选数更少。对高度柔性的分子，减少一次起点尝试，就省去一整次沿势能面迭代求力和优化的开销。</p>
+<p>图 3c 还有一个可旋转键数为零的例子。按 RDKit 的定义，它没有可以单独列出来旋转的键，环系本身仍能改变折叠形状。LoQI 直接调整全部原子的坐标，在这个分子上找到了能量再低 0.68 kcal/mol 的构象。这样的自由度在大环中尤其重要，因为环上一处的转动要与其余部分协调，才能满足闭环几何。</p>
+<h2 id="section-7">大环和晶体结构给出了另一种检验</h2>
+<p>在 MPCONF196 的六个代表性大环上，作者每种生成 100 个构象，再比较低能候选与高水平量子化学参考结构。把两个结构尽量叠合后，用对应原子位置偏差的均方根（RMSD）衡量它们相差多远。图 4 中，较小的 POXTRD 为 1.0 Å，更灵活的 SANGLI 为 1.9 Å。具有多个手性中心的紫杉醇与实验晶体结构相差 1.2 Å。</p>
+<p><img src="../assets/20261221-c2f44417/fig04.png" alt="六种大环的构象叠合以及紫杉醇与晶体结构的比较" loading="lazy" width="1370" height="1210" /></p>
+<p><em>图 4　左侧的灰色大环来自量子化学参考，右侧的灰色紫杉醇来自晶体结构。绿色为生成构象。</em></p>
+<p>晶体中周围分子的接触还会改变一种构象的相对稳定性。作者拿 2,879 个晶体中的结合态分子，分别用 LoQI、RDKit 和 CONFORGE 各搜索至多 250 个构象，取三者合起来找到的最低能量作为参照。晶体结合构象与隐式水中孤立分子低能构象之间的能量差中位数为 1.85 kcal/mol。用距这一共同参照 1 kcal/mol 以内作为目标，LoQI 也能用较少的尝试达到相同覆盖率。</p>
+<p>这项工作把两种计算放在了各自最能发挥作用的位置。先在大量分子上用机器学习势反复搜索，再让扩散模型学习搜索中胜出的几何结构。换到新分子，模型负责提出满足指定立体构型的低能起点，势函数负责局部优化和能量比较。对于反复面对新结构的计算任务，前期的大规模搜索由此变成了可以跨分子复用的经验。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

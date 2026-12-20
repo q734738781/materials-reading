@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MACE 算表面能只差约 10 meV/Å²，为什么表面相变氧压能差三个数量级？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">氧压升高时，RuO₂ 的富氧表面何时变得更稳定？</a><a href="#section-3">哪些体相训练数据有助于预测表面能？</a><a href="#section-4">让势函数自己找平衡，误差会怎样变化？</a><a href="#section-5">为什么组成越相近，算得越准的能量反而能给出更差的相界？</a><a href="#section-6">固定组成以后，筛选低能重构仍然很有用</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>MACE 算表面能只差约 10 meV/Å²，为什么表面相变氧压能差三个数量级？</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-12-21</span><span>8 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.17754" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　Kyle Noordhoek、Christopher Akiki、Armand J. Lannerd、Christopher J. Bartel，<em>Evaluating foundational machine learning interatomic potentials on solid-state surface thermodynamics</em>，2026 年 12 月 10 日。<a href="https://arxiv.org/abs/2612.17754" target="_blank" rel="noopener noreferrer">arXiv 预印本</a> · <a href="https://github.com/Bartel-Group/FP-Surface-Benchmarking" target="_blank" rel="noopener noreferrer">数据与代码</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>基础势模型（FP）以低几个数量级的计算成本提供了接近密度泛函理论（DFT）的精度，加速了高通量材料设计与发现。然而，这些用体相数据训练的势模型能否直接迁移到表面，仍是一个开放问题。本研究对 MACE 系列基础势模型在表面热力学上的表现开展了大规模基准测试，涵盖约 2,500 种不同的体相氧化物组成、约 12,500 种不同的表面终止方式和约 135 万个表面构型。我们发现，体相训练的基础势可以很好地泛化到表面能的静态估算，相对 DFT 的平均绝对误差约为 10 meV/Å²。用基础势弛豫非平衡表面结构时，基础势预测的势能面与 DFT 计算的势能面存在差异，表现为基础势低估了自身弛豫后的表面能，但平均误差仍然较小。</p>
+<p>除了各个表面组成的能量，准确描述表面热力学还取决于能否正确排列源自同一母体晶体的竞争表面结构。表面稳定性的数学关系决定了，表面组成差异很小时，微小的解理能误差会被放大。本研究测试的基础势在预测竞争表面之间的转变化学势时，误差约为 1 eV，导致所预测的转变温度和氧压出现很大偏差。当任务换成对符合化学计量比的表面重构进行排序时，稳定性只取决于固定组成下的相对解理能，基础势便能相当准确地保留 DFT 算出的相对能量排序。总之，研究结果证实，基础势现在就可以用作低成本的高通量筛选工具，同时也凸显了准确预测表面相变所要求的极高精度。</p>
+<h2 id="section-2">氧压升高时，RuO₂ 的富氧表面何时变得更稳定？</h2>
+<p>即使指定了 RuO₂ 的 (110) 晶面，最外层露出哪些原子仍有几种选择。这样的表层组成和排列称作<strong>表面终止</strong>。图 1a 中，桥氧终止保留了体相的化学计量比。富氧终止在配位不饱和的 Ru 位点上又多了一类氧。还有一种缺氧的 Ru 终止。在给定环境下，表面能最低的终止最稳定。</p>
+<p>把周围氧气当成能与表面交换氧原子的储库，就能理解这三种表面怎样竞争。温度固定时，调高氧分压会提高氧化学势 $\mu_{\mathrm O}$，让表面吸收额外的氧在热力学上更有利。于是图中富氧终止那条线随氧化学势升高而下降，桥氧终止的线保持水平。两条线在约 −0.7 eV 处相交，最低能终止从桥氧变为富氧。缺氧终止在图示范围内始终没有成为最低能态。</p>
+<p><img src="../assets/20261221-df3f8040/fig01.png" alt="RuO₂ 的三种终止及相界移动示意" loading="lazy" width="1124" height="523" /></p>
+<p><em>图 1｜左图最低的线给出稳定终止。右图用假想的模型预测演示，线的高度略有偏差，交点就会沿横轴移动。</em></p>
+<p><strong>预测表面能看的是一条线有多高，预测相变条件看的是两条线在哪里相交。</strong> 这一区别决定了体相训练的 MACE 可以把表面结构筛选推进到哪一步。作者逐一测试了计算单个构型的能量、让模型驱动原子弛豫、用弛豫结果寻找相界这三个环节，又用固定组成的重构排序做了对照。</p>
+<h2 id="section-3">哪些体相训练数据有助于预测表面能？</h2>
+<p>作者从 Open Catalyst 2022（OC22）里取出没有吸附物的氧化物表面。每个表面用一块上下暴露于真空的晶体薄片表示。由同一母体晶体切出薄片后，DFT 会给出从刚切开到原子逐渐调整至平衡的整条轨迹。作者重算了与薄片能量基准一致的体相参考能，筛去未收敛轨迹与异常构型，得到 2,489 种组成、8,010 个晶面、12,581 种终止和 1,353,096 个静态构型。三种 MACE 势都直接用于预测，训练时均未见过 OC22。</p>
+<p>先把轨迹每一帧的坐标固定，交给模型算一次能量。薄片能量扣除相应的体相参考能，再计入与环境交换氧的能量，除以上下两面的总面积，就得到单位面积的表面能。每个模型都用与自身训练数据相容的体相和氧参考，避免把不同 DFT 设置造成的能量偏移混入结果。</p>
+<p><img src="../assets/20261221-df3f8040/fig02.png" alt="三个 MACE 基础势的单点误差分布和计算流程" loading="lazy" width="1124" height="509" /></p>
+<p><em>图 2｜固定 DFT 轨迹上的原子坐标，三种势的表面能平均绝对误差依次为 13、9 和 8 meV/Å²。</em></p>
+<p>MACE-MP-0 主要见过接近平衡的体相构型，倾向于把切出表面的代价估低。MACE-MPA-0 增加了 Alexandria 的大量结构，低估有所缓和。MACE-OMat-0 的训练集还包含随机扰动和分子动力学生成的非平衡体相构型，静态预测的平均偏差已经略偏正。作者认为，这些扭曲的局部环境有助于模型处理晶体切开后失去对称性的原子邻域。</p>
+<p>再看原子所受的力，就能定位最难预测的地方。作者把 9,913 块厚度至少为 10 Å 的薄片沿深度分层，比较每个金属阳离子身边还保留了多少氧邻居。最外层平均只剩体相配位数的约 52%，到 4.5 Å 深处才接近体相。恰在最外侧约 2 Å 内，三种模型的力误差都维持高位，OMat 相对 MP 的优势也最大。作者又在计算中把两块钙钛矿沿相互匹配的晶格接合，让相邻固体补足界面原子的配位。在 65 个收敛的界面上，原先自由表面上明显的能量低估基本消失，支持了欠配位是偏差重要来源的解释。</p>
+<p><img src="../assets/20261221-df3f8040/fig03.png" alt="作用力误差与金属氧配位随深度的变化" loading="lazy" width="1124" height="546" /></p>
+<p><em>图 3｜越靠近真空一侧，金属原子周围的氧配位缺失越明显，模型和 DFT 给出的力相差越大。</em></p>
+<h2 id="section-4">让势函数自己找平衡，误差会怎样变化？</h2>
+<p>真实筛选时，通常只有刚切好的薄片。作者固定薄片晶格，让 MACE 根据自己预测的力移动原子，同时用同一个势优化体相参考。等到最大原子受力小于 0.03 eV/Å，再将模型找到的平衡表面能与 DFT 各自弛豫后的结果比较。三种势此时都倾向于低估表面能，平均绝对误差依次变成 <strong>21、14 和 13 meV/Å²</strong>。表现最好的 MACE-OMat-0 依然只偏离该组 DFT 平均表面能约八分之一。</p>
+<p><img src="../assets/20261221-df3f8040/fig04.png" alt="MACE 从刚切开的薄片开始优化后得到的表面能误差" loading="lazy" width="1124" height="509" /></p>
+<p><em>图 4｜改用各模型自行弛豫后的结构，三组误差分布都向低估一侧移动。</em></p>
+<p>这会不会只是初始结构选得不好？用 MACE-OMat-0 分别从刚切开的薄片和已经由 DFT 弛豫好的薄片出发，两次最终表面能的平均绝对差只有 4 meV/Å²。结合图 3 可以理解，即使从 DFT 极小值出发，模型仍会给表层原子施加相当大的力，把它们推向自己势能面上的另一处极小值。更换起点后，低估仍然存在。</p>
+<p><img src="../assets/20261221-df3f8040/fig05.png" alt="不同起点经 MACE-OMat-0 弛豫后的表面能对比" loading="lazy" width="1124" height="514" /></p>
+<p><em>图 5｜两种起点得到的能量大多落在对角线附近，差值的中位数为零。</em></p>
+<h2 id="section-5">为什么组成越相近，算得越准的能量反而能给出更差的相界？</h2>
+<p>回到图 1 的两条线。一块对称薄片每面面积为 $A$，比体相化学计量多出的氧原子数为 $\Delta N_{\mathrm O}$，缺氧时这个数取负。定义 $\Gamma_{\mathrm O}=-\Delta N_{\mathrm O}/(2A)$，它给出表面能随氧化学势变化的斜率。每种终止的直线可以写成</p>
+<p>$$
+\gamma(\mu_{\mathrm O})=\gamma_{\mathrm{cleavage}}+\Gamma_{\mathrm O}\mu_{\mathrm O}.
+$$</p>
+<p>截距是论文定义的解理能。比较两种终止时，把两条线的高度设为相等，就得到交点 $\mu_{\mathrm O}^{\mathrm{crit}}=-\Delta\gamma_{\mathrm{cleavage}}/\Delta\Gamma_{\mathrm O}$。因此，只要两面的过量氧面密度接近，斜率之差就很小。两条几乎平行的线稍微上下错开，交点就会左右移动很远。<strong>相界误差取决于两个解理能之差算偏了多少，还要再除以两个表面的斜率差。</strong></p>
+<p>作者对 18,386 个转变点作了比较。MACE-MP-0、MACE-MPA-0、MACE-OMat-0 的临界氧化学势平均绝对误差分别为 <strong>1.07、0.89 和 0.85 eV</strong>。最有说服力的对照来自图 6b、c。作者以 0.028 个氧原子/Å² 为界，将 MACE-OMat-0 的转变点按斜率差大小分成两组。斜率差小的那组，相对解理能绝对误差的中位数仅为另一组的 <strong>0.62 倍</strong>，临界化学势绝对误差的中位数却达到另一组的 <strong>2.6 倍</strong>。</p>
+<p><img src="../assets/20261221-df3f8040/fig06.png" alt="三种模型的相界误差及按氧面密度差分组的对照" loading="lazy" width="1124" height="544" /></p>
+<p><em>图 6｜青色代表斜率相近的表面对。它们在 c 中能量差算得更准，在 b 中交点却偏得更远。</em></p>
+<p>相界误差的分布有长尾。即使取表现最好的 MACE-OMat-0，临界化学势绝对误差的<strong>中位数</strong>也有 0.29 eV。按理想气体关系，固定温度时，每个氧原子的化学势随 $\tfrac12 k_{\mathrm B}T\ln p_{\mathrm{O_2}}$ 变化。把化学势误差反算成氧压的偏差倍数，就要取指数。在 1,000 K 下，0.29 eV 对应约 <strong>840 倍</strong>的氧压偏差，几乎覆盖作者所举超高真空实验中从 $10^{-11}$ 到 $10^{-8}$ atm 的整个调压范围。若固定氧压为 $10^{-9}$ atm，用氧的热化学数据换算，同样的误差对应约 <strong>134 K</strong> 的转变温度偏移。</p>
+<p><img src="../assets/20261221-df3f8040/fig07.png" alt="相界化学势误差与转变温度和氧压误差的换算" loading="lazy" width="797" height="624" /></p>
+<p><em>图 7｜下轴是临界化学势绝对误差，上方两条轴分别把它换成氧压倍数和温度偏移。</em></p>
+<h2 id="section-6">固定组成以后，筛选低能重构仍然很有用</h2>
+<p>两种表面的组成完全相同时，问题本身会改变。两条线斜率相同，调节氧压不会改变它们的相对高低。要找出稳定结构，直接比较哪个截距更低就够了。作者因此选了九种钙钛矿氧化物的 (001) 面，每种都比较阳离子交换、棋盘状、条纹状和锯齿状四种保持化学计量比的重构。</p>
+<p>在 DFT 优化好的几何上，MACE-OMat-0 把 78% 的重构排在了正确名次，在 <strong>9 个体系中选对 8 个</strong>最低能结构。让模型从这些几何继续弛豫，正确名次比例为 67%，最低能结构仍选对 <strong>6 个</strong>。排错的情形几乎都集中在能量非常接近的两种排列之间，例如 CaTiO₃ 的锯齿状和条纹状重构。</p>
+<p><img src="../assets/20261221-df3f8040/fig08.png" alt="九种钙钛矿表面重构的静态与弛豫排序" loading="lazy" width="1124" height="445" /></p>
+<p><em>图 8｜形状区分四类重构，绿色表示排序与 DFT 一致。比较同一材料上几个能量接近的点，能看到名次互换。</em></p>
+<p>这组结果给表面结构搜索提供了具体分工。面对大量重构候选，可以先让体相训练的势快速找出一组低能结构，再交给 DFT 精修。进一步要据此确定催化剂在什么温度和氧压下更换表面终止，最需精算的是<strong>过量氧面密度接近、又彼此竞争的那几种结构之间的能量差</strong>。增加非平衡体相训练数据能改善各环节的预测，作者认为若要把相界精度推进到可以直接指导实验的水平，还需在训练时引入表面构型，或针对目标表面微调。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

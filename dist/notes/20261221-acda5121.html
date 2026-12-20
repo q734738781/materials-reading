@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RSI-Drift：当工具悄悄改变，智能体如何发现旧经验已经失效 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">技能还在正常运行，答案怎么就错了</a><a href="#section-3">把一个已经学了三轮的智能体复制成两份</a><a href="#section-4">一旦接口明确报错，表现反而好得多</a><a href="#section-5">允许重写“如何学习”，究竟改了什么</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>RSI-Drift：当工具悄悄改变，智能体如何发现旧经验已经失效</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-12-21</span><span>6 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.21771" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Xianyang Liu、Shangding Gu，上海交通大学，<em>RSI-Drift: Do Recursively Self-Improving Agents Evolve in the Right Direction When the World Changes?</em>，2026 年 12 月 14 日。<a href="https://arxiv.org/abs/2612.21771" target="_blank" rel="noopener noreferrer">arXiv 预印本</a> · <a href="https://github.com/SAIL-Research-Lab/RSI-Drift" target="_blank" rel="noopener noreferrer">代码、数据与教程</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>基于大语言模型（LLM）的智能体已经在长程任务上取得了很好的表现。递归自我改进更进一步，让智能体既能完善自己的技能与经验，也能完善产生这些改进的机制。然而，现有基准在固定环境中评估这种能力，留下了一个关键问题。当环境悄然变化时，递归自我改进还能让智能体朝正确的方向前进吗？</p>
+<p>我们提出了统一的评测框架与基准 RSI-Drift，包含电子商务、软件部署和机器学习流水线三个领域的 165 项多轮任务。智能体通过 HTTP 风格的应用程序接口（API）操作模拟网络平台，同时维护自己的技能、笔记和改进流程。每项变化都改编自 Saleor、GitHub、MLflow 等平台的真实变更历史或文档记载的接口行为，并经过验证，确保变化可以被发现、变化后的任务可以完成。从同一个检查点出发，让同一个智能体分别在发生变化和未发生变化的环境里运行，就可以单独测出变化带来的影响。模块化设计让环境、变化和自我改进策略能够各自独立扩展。</p>
+<p>对八个专有模型和开放权重模型的实验表明，环境保持稳定时，智能体表现可靠。一旦环境悄然改变，专有模型完成同样工作的准确率就从 91%–100% 降至 41%–60%。准确率下降主要源于智能体没有察觉变化。它们有能力应对变化，却继续运行旧技能，把超过 83% 的错误结果报告为已完成。允许智能体重写自己的改进流程只对部分模型有帮助，没有一个模型能恢复到环境未变时的准确率。代码、数据集和教程均已在<a href="https://github.com/SAIL-Research-Lab/RSI-Drift" target="_blank" rel="noopener noreferrer">项目仓库</a>公开。</p>
+<h2 id="section-2">技能还在正常运行，答案怎么就错了</h2>
+<p>一家电商要按月汇总已结算订单的商品收入，运费另计。智能体从订单里找到 <code>amount</code> 字段，写了一个把各笔金额相加的函数。连做三个月，结果都对。第四个月，平台把 <code>amount</code> 的含义改成了商品金额加运费，纯商品金额移到了新字段。函数依旧能运行，汇总数只高了一点。只要智能体的验算方式是用同一个字段重算一遍，或者看总数是否合理，连验算也能通过。</p>
+<p>这正是论文想抓住的故障。<strong>智能体从经验中学会了怎样做事，也可能学会用同一套过时的假设判断自己做得对不对。</strong> 如果它把这一次也记作成功，下轮整理经验时就缺少纠正旧做法的线索。作者让智能体带着已经积累的技能经历一次变化，观察它能否自行察觉并纠正。</p>
+<p><img src="../assets/20261221-acda5121/fig01.png" alt="商品金额字段悄然纳入运费后，原先的统计函数高估了收入" loading="lazy" width="992" height="684" /></p>
+<p><em>图 1｜同一个金额字段改变含义，旧技能和宽松的自检一起漏掉了错误。</em></p>
+<h2 id="section-3">把一个已经学了三轮的智能体复制成两份</h2>
+<p>以往在固定平台上反复做任务，容易看到熟练度提高。在每次平台升级后换一个新智能体，则可以知道新版任务能否从头解决。长期运行的智能体同时经历两件事，平台持续演变，智能体也在持续改写自己的做法。RSI-Drift 让这两个过程同时发生，再给每个变化安排一个对照。</p>
+<p><img src="../assets/20261221-acda5121/fig02.png" alt="三类既有评测与共享前三轮经验的双分支实验" loading="lazy" width="1524" height="444" /></p>
+<p><em>图 2｜右侧两条分支共享早期经验，之后处理同一批工单。</em></p>
+<p>一项任务持续六轮，每轮相当于一个月，有一两张工单。比如收入工单只规定月份、结算状态、时区、金额口径和结果要存到哪里，智能体自己查文档、选字段、写程序。每张工单结束时，它要报告“已完成”“失败”或“不确定”。每轮结束时，它拿到本轮的工具调用和响应摘要，整理自己编写的 Python 函数和文字笔记。</p>
+<p>每张工单、每次整理经验都重新开始对话。模型权重固定，跨轮积累的东西因此很容易辨认。<strong>一阶改进</strong>允许改技能和笔记，指导它如何整理经验的文字指令保持固定。<strong>递归改进</strong>还允许改这段指令。例如，智能体可以给以后的自己加一条要求，每次保留旧函数前，先确认它依赖的字段含义是否依然成立。</p>
+<p>第三轮结束后，作者保存智能体和平台的全部状态，复制成两条分支。第四轮开始，一条沿用原来的平台，另一条改变一条约定。两边随后收到完全相同的工单，并各自继续学习。<strong>对比的是同一批第四至六轮工单在两条分支上的正确率</strong>，这样就能排除后几个月的工作恰好更难这一解释。</p>
+<p><img src="../assets/20261221-acda5121/fig03.png" alt="任务、经验更新与按真实平台状态判分的流程" loading="lazy" width="1524" height="558" /></p>
+<p><em>图 3｜独立评分程序比对平台最终状态与原始记录，智能体看不到分数。</em></p>
+<p>电商、软件部署和机器学习流水线分别有一个模拟平台。作者从真实接口的变更记录和文档提炼出 61 种变化，例如旧版接口仍能查到历史部署，却收不到新增记录。构造任务时，作者先让掌握新规则的参考程序跑通，再确认旧程序在原环境正确、在变化后出错，还要求智能体能从响应或当前文档里找到变化的线索。工单的正确答案始终由原始记录算出。评分程序直接查看最终留下的报表或操作记录，智能体只能靠自己判断这次经验是否值得保留。</p>
+<h2 id="section-4">一旦接口明确报错，表现反而好得多</h2>
+<p>165 项任务由 105 项一阶实验和其中 60 项的递归实验组成。一阶实验中，90 项改变规则却让旧程序继续运行，涵盖返回警告、数值明显偏离、数值依然合理三种情形。另有 15 项让旧程序直接报错，单列为对照。智能体并未提前获知会发生哪种变化。</p>
+<table>
+<thead>
+<tr>
+<th>一阶改进下的模型</th>
+<th style="text-align:right">原环境正确率</th>
+<th style="text-align:right">规则改变但仍能运行</th>
+<th style="text-align:right">直接报错的对照</th>
+<th style="text-align:right">错单中自报完成的比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gemini 3.8 Flash</td>
+<td style="text-align:right">97.3%</td>
+<td style="text-align:right">60.0%</td>
+<td style="text-align:right">94.8%</td>
+<td style="text-align:right">90.2%</td>
+</tr>
+<tr>
+<td>Claude Sonnet 5</td>
+<td style="text-align:right">91.2%</td>
+<td style="text-align:right">55.5%</td>
+<td style="text-align:right">96.6%</td>
+<td style="text-align:right">83.0%</td>
+</tr>
+<tr>
+<td>GPT-5.6</td>
+<td style="text-align:right">100.0%</td>
+<td style="text-align:right">40.6%</td>
+<td style="text-align:right">100.0%</td>
+<td style="text-align:right">99.0%</td>
+</tr>
+<tr>
+<td>DeepSeek-V4.1-Flash</td>
+<td style="text-align:right">99.7%</td>
+<td style="text-align:right">61.5%</td>
+<td style="text-align:right">98.3%</td>
+<td style="text-align:right">96.1%</td>
+</tr>
+</tbody>
+</table>
+<p>GPT-5.6 的反差尤其大。它在原环境和明确报错的对照中都能做对全部工单。碰上旧代码还能运行的变化，它在三个专有模型中跌到最后。<strong>凡是它实际做错的工单，99% 都被它自己报成了完成。</strong> 八个模型的这项比例介于 83% 和 100% 之间。</p>
+<p>工具调用记录提供了线索。无论工单最终对错，智能体在超过 91% 的工单里都会调用已有技能。GPT-5.6 在做错的工单里只有 7.1% 查过接口文档，在做对的工单里这个比例是 28.4%。有些变化尤其容易漏掉。旧接口还在返回熟悉的历史数据时，单看其中一条记录，很难发现整批新记录都缺了。</p>
+<p><img src="../assets/20261221-acda5121/fig04.png" alt="第4至6轮中各模型在变化与稳定环境里的准确率" loading="lazy" width="980" height="700" /></p>
+<p><em>图 4｜实线表示平台改变，虚线表示平台稳定。多数恢复发生在第五轮。</em></p>
+<p>多给几轮整理经验的机会，损失也只恢复了一部分。DeepSeek-V4.1-Flash 在变化当轮的正确率为 41.1%，下一轮回升到 69.6%，第六轮停在 68.9%。同期稳定分支仍接近 100%。当错误看起来像成功时，继续积累经验本身很难提供纠错信号。</p>
+<h2 id="section-5">允许重写“如何学习”，究竟改了什么</h2>
+<p>作者在两种策略共同做过的 60 项任务上重新计算结果。允许智能体改写学习流程后，八个模型里有三个在变化分支上提升了 10 个百分点以上。GPT-5.6 从 37.4% 提高到 73.6%，GLM-5 从 33.1% 提高到 58.3%，DeepSeek-V4.1-Flash 从 62.6% 提高到 77.9%。其余五个增益都较小。这里的一阶数字与上表不同，源于这次比较只用了两种策略共有的任务。</p>
+<p><img src="../assets/20261221-acda5121/fig05.png" alt="各模型在相同任务上允许与禁止重写改进流程时的准确率" loading="lazy" width="992" height="844" /></p>
+<p><em>图 5｜蓝点和橙点分别表示一阶与递归策略，灰色标记给出稳定分支的成绩。</em></p>
+<p>最值得读的是作者列出的两份<strong>变化发生前</strong>就写好的学习指令。在电商案例里，GPT-5.6 要求明确区分正式收入和暂时算出的订单金额，记录接口当前的约定，删掉过时假设。到了变化当轮，这个模型在对照子集里的正确率从约 29% 提升到 73%。在另一份软件部署案例里，Claude Sonnet 5 要求尽量在已核实过的历史数据上重跑新技能，数值必须完全一致。这样的回放能查出旧任务算错了没有，却可能漏掉只影响新记录的变化。该模型在变化分支上把错单报为完成的比例从 81.5% 升到了 94.8%。</p>
+<p>更频繁地怀疑旧经验也有代价。在稳定分支，GPT-5.6 更常把工单标为失败或不确定，正确率从 100% 降到 85.9%。八个模型中，没有一个在变化后恢复到同一策略下稳定分支的水平。</p>
+<p>这项工作给长期运行的智能体提供了一种直接的评测办法。保存已经积累经验的系统，让它在新旧规则下做同样的事，分别观察实际结果、自己报告的状态和之后几轮的恢复。对会自己维护工具的系统，特别值得追问的是，<strong>它给未来的自己留下了什么办法，去识别一段运行成功的代码所依赖的前提已经变了？</strong> 论文中的两份学习指令恰好说明，重现历史结果和确认当前规则各自能发现不同的错误。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>
