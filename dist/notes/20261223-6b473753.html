@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EvoSynth 如何把智能体反复犯的错变成下一轮训练题 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">同样再练 1,250 道题，为什么选题方式这么重要</a><a href="#section-3">一棵能力树怎样从错题中长出新分支</a><a href="#section-4">怎样让出题者和解题者查到同一组事实</a><a href="#section-5">学生学到了什么，能否换一套工具继续用</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>EvoSynth 如何把智能体反复犯的错变成下一轮训练题</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-12-23</span><span>8 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.29131" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　Yifan Zhou、Wenhao Wang、Ruiwen Hu、Yaxin Du、Yijun Lu、Lifeng Fan、Siheng Chen，<em>EvoSynth: Self-Evolving Data Synthesis for Tool-Use Agents via Capability Diagnosis</em>，arXiv，2026 年 12 月 17 日。</p>
+<p><a href="https://arxiv.org/abs/2612.29131" target="_blank" rel="noopener noreferrer">论文主页</a> ·  · <a href="https://github.com/justLittleWhite/EvoSynth" target="_blank" rel="noopener noreferrer">项目仓库</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>自动合成数据有助于提高大语言模型在需要长程规划的工具使用任务上的表现，但现有方法往往难以针对具体弱点，同时还依赖成本高昂的可执行环境。为解决这些问题，我们提出 EvoSynth，一种可以自我演化、无需实际执行工具的数据合成框架。它能根据模型当前的能力和弱点，动态调整所合成的训练数据的分布。EvoSynth 维护一棵层次化能力演化树（HCET），通过分析模型在评测中的失败案例，将概括性较强的能力节点细化为更具体的子能力节点，并用这些节点指导数据合成，从而有针对性地弥补模型的弱点。此外，我们引入一个基于大语言模型的世界模拟器，直接模拟模型与工具交互时从环境获得的观测结果。EvoSynth 将定向合成的轨迹与历史数据集结合，仅用监督微调训练 Qwen3-8B 模型，在 MCP-Universe、MCP-Atlas、Claw-Eval 和 Toolathlon 上取得的最大提升分别为 26.80、34.31、17.24 和 5.91 个百分点。该模型在多项基准测试中超过了所有参数规模在 80 亿至 140 亿之间的智能体训练基线，在部分任务上甚至超过了规模大得多的基础模型。</p>
+<h2 id="section-2">同样再练 1,250 道题，为什么选题方式这么重要</h2>
+<p>一个智能体已经会从不同来源查数据，还经常答错跨来源的问题。它可能没弄清哪条记录同时满足所有条件，也可能在做汇总前就选错了需要统计的对象。把这些错误一概归入“跨来源推理”，再多出一批跨来源的题，模型很可能反复练习早已学会的直接查询。</p>
+<p>EvoSynth 从错题里找出<strong>哪几条证据没有被正确地联系起来，再专门设计必须用到这种关系的新题</strong>。在 MCP-Atlas 上，第一批训练结束后，模型通过率为 33.95%。再加 1,250 条示范，不使用错题反馈时只能到 34.68%，按失败原因细分能力、重新分配题量后达到 40.88%。这里的<a href="https://arxiv.org/html/2602.00933v1" target="_blank" rel="noopener noreferrer">通过率 Pass@75</a> 指答案对参考要点的覆盖得分达到 75% 的任务比例。</p>
+<p><img src="../assets/20261223-6b473753/fig01.png" alt="传统数据合成与 EvoSynth 的反馈路径" loading="lazy" width="1449" height="837" /></p>
+<p><em>图 1｜下方的反馈路径把失败原因送回能力树，决定下一批任务的内容。</em></p>
+<p>新题还得能做出来。假设出题时，某个工具返回三条候选记录，另一个工具提供它们的属性。解题时若换了查询顺序，模拟器可能临时编出另一组属性，原来的标准答案就失去了依据。为此，作者把出题和解题安排在<strong>同一个模拟环境</strong>中，让两次查询能追溯到同一组事实。这样可以省去逐个搭建后台数据库和执行环境的工作。</p>
+<p><img src="../assets/20261223-6b473753/fig02.png" alt="任务生成、教师示范、学生训练和失败诊断之间的关系" loading="lazy" width="1449" height="756" /></p>
+<p><em>图 2｜左侧生成任务，中间筛选示范并训练模型，右侧根据新一轮评测调整能力树。</em></p>
+<h2 id="section-3">一棵能力树怎样从错题中长出新分支</h2>
+<p>先从评测任务里提取共同的推理结构。作者让 DeepSeek-V4-Pro 隐去领域名词，逐题写出哪些信息已知、哪些对象有待筛选、几份证据如何关联、最后要做什么运算，以及少做哪一步就可能选错。题目即使分属金融和出行，只要都需要先按一个指标选出排名第一的对象，再用它的标识去另一处查询，就可以练同一种能力。</p>
+<p>这些共同结构构成层次化能力演化树（HCET）的第一层。每个节点都带一条判定规则，规定工具返回的证据与最终答案之间应满足什么关系。例如，按极值选出对象再查询，就要同时满足两个条件。选中的对象确实在规定范围内取到极值，随后查出的属性也确实属于它。这个规则会一直传到最后筛选示范的环节。</p>
+<p>初轮训练后，诊断模型拿到失败题的题干、可用工具和学生的完整交互记录，寻找第一次关键失误。它会查看是否漏核对某个条件、使用了来历不明的标识、在还有工具可查时过早停止，或拿到了正确数据却算错结果。接下来要判断，<strong>现有的题目分类能否单独练到这一处失误</strong>。</p>
+<ul>
+<li>已有节点能准确描述任务时，给它累计一次失败，下一轮据此分配题量。</li>
+<li>现有类别太宽时，把反复出现、证据关系相似的错例归成一组，在原节点下另设子节点，写出更具体的判定规则。</li>
+<li>整棵树都没有对应类别时，先累计这类错误。只有未覆盖的失败占比达到 15% 且至少有两例，才触发增设一级类别。</li>
+</ul>
+<p><img src="../assets/20261223-6b473753/fig05.png" alt="MCP-Atlas 两轮演化中节点分化与配额变化" loading="lazy" width="1449" height="807" /></p>
+<p><em>图 5｜第一行的跨来源推理分出三个子类。第二轮，一个子类停止出题，另一个新子类加入。</em></p>
+<p>图 5 给出了实际发生的变化。初始数据中，跨来源链式推理占 9.4%，却集中了全部失败的 47.7%。其中 13 次可由原类别直接描述，另有 29 次需要细分。第一轮更新时，原类别保留 18.24% 的新题，另分出“按极值或排名确定后续查询对象”“先推定统计范围再汇总”“结合多个约束消除歧义”三支，各占 14.24%。合计约 <strong>61% 的新增示范</strong>都用来练这一组能力。</p>
+<p>第二轮，“先推定统计范围再汇总”已不需要新增题目，配额降至零，新出现的“汇总后组合查询”则分到 15.5%。这也解释了为什么作者需要保留历史数据。一个分支停止出新题后，它原来的正确示范仍参加下一轮训练。</p>
+<h2 id="section-4">怎样让出题者和解题者查到同一组事实</h2>
+<p>选定一个要练的子能力后，系统从 8 个领域、535 个服务器提供的 3,592 个工具里选取彼此相容的工具组合，再配上一个用户身份。这里的 MCP 是模型上下文协议。服务器通过它向模型说明有哪些工具、各工具能做什么、接受哪些参数。作者利用这些接口说明，为每道题生成一个最多含 8 个实体的小世界，每个实体都有唯一标识、类型和属性。</p>
+<p>以“结合多个约束消除歧义”为例，构造环境时就要放入几个各自只满足部分条件的候选。否则只要问一次、拿到唯一一条记录，模型就可以绕开本来想训练的能力。出题模型从一个初始对象出发，依次调用模拟工具，再从互相连得上的返回结果中编出问题和参考答案。答案用到的每个输入值都标记来源，精确到哪一次调用的哪个字段。交给解题模型的题干则隐去这些需要它自己查的值。</p>
+<p><img src="../assets/20261223-6b473753/fig03.png" alt="合成任务的用户身份、工具领域及交互长度分布" loading="lazy" width="1311" height="882" /></p>
+<p><em>图 3｜每条示范平均调用工具 8.39 次，涉及 3.84 种不同的工具。</em></p>
+<p>接下来，教师模型独立解题。它可以走出题者走过的路线，也可以换一种查法。模拟器把服务器、工具和规范化后的参数合在一起作为查询键。同一次任务里，相同的调用直接返回已保存的原始结果。遇到新调用，就依据初始实体和此前的观测生成返回值，再检查同一实体的属性能否对上、合计是否等于各项之和、汇总与明细是否吻合。不同统计时段或不同筛选范围的值可以不同。发生冲突时，模拟器依据具体字段修正，最多三次。</p>
+<p>这一安排的作用在固定题目、只改变模拟方式时最清楚。<strong>仅凭接口说明和本次参数生成返回值，教师最后答中参考答案的比例只有 3.5%。加入初始实体与观测缓存后，匹配率达到 78.5%，平均调用次数从 20.26 降到 8.39。</strong> 前后矛盾的返回值会让解题者反复查询。更有意思的是，即使教师一次都没有命中出题时所用的证据调用，仍有 58.3% 的题能答中。另一条查询路线也可以走到同一个答案。</p>
+<p><img src="../assets/20261223-6b473753/fig07.png" alt="不同缓存命中水平下的答案匹配率及跨工具一致性" loading="lazy" width="1305" height="513" /></p>
+<p><em>图 7｜左图按出题证据的复用比例分组，右图比较新调用在修正前后的跨工具一致性。</em></p>
+<h2 id="section-5">学生学到了什么，能否换一套工具继续用</h2>
+<p>诊断、出题、模拟工具、解题和判分这几个角色都由 DeepSeek-V4-Pro 承担。只有工具调用成功、满足节点的判定规则、最终答案也正确的交互过程，才会作为一条完整的示范进入训练集。学生 Qwen3-8B 学习的是教师在每一轮怎样调用工具和作答，用户提问和工具返回值只作为上下文。</p>
+<p><strong>跨轮积累的是能力树和示范库。</strong> 初轮有 5,000 条示范，此后两轮各新增 1,250 条。每一轮都从原始 Qwen3-8B 权重出发，用截至当时的全部示范做三遍全参数监督微调。因此第三次训练用到 7,500 条示范，上一轮学生的作用是通过它的失败记录决定新添哪 1,250 条。</p>
+<p><img src="../assets/20261223-6b473753/fig04.png" alt="模拟环境和能力树各部分的对照实验" loading="lazy" width="1200" height="555" /></p>
+<p><em>图 4｜左图比较模拟工具是否共享状态，右图比较相同新增题量下的几种选题方法。</em></p>
+<p>图 4 右侧把开头那组比较又拆开了一步。按失败分配题量却把子类并回大类，MCP-Atlas 的通过率为 35.77%。保留子类、给各类平均分配题量，得到 37.60%。让错例同时决定细分类别和题量，才达到 40.88%。这说明“下一轮具体练什么”和“各练多少”都会影响训练结果。</p>
+<p>作者分别用 MCP-Universe 和 MCP-Atlas 的失败记录指导两套独立训练。前者考查地图、金融、代码仓库和搜索等领域的多工具协作，后者要求在干扰工具中选择合适的工具并跨服务器完成任务。每套模型只从其中一个基准获得诊断信息，其余三个直接测试。下表为各基准按官方指标得到的三次运行平均值。</p>
+<table>
+<thead>
+<tr>
+<th>评测任务</th>
+<th style="text-align:right">原始 Qwen3-8B</th>
+<th style="text-align:right">依据 Universe 诊断</th>
+<th style="text-align:right">依据 Atlas 诊断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP-Universe 平均准确率</td>
+<td style="text-align:right">9.80%</td>
+<td style="text-align:right"><strong>36.60%</strong></td>
+<td style="text-align:right">29.41%</td>
+</tr>
+<tr>
+<td>MCP-Atlas 任务通过率</td>
+<td style="text-align:right">14.60%</td>
+<td style="text-align:right">34.31%</td>
+<td style="text-align:right"><strong>48.91%</strong></td>
+</tr>
+<tr>
+<td>Claw-Eval 平均得分</td>
+<td style="text-align:right">38.36%</td>
+<td style="text-align:right"><strong>55.60%</strong></td>
+<td style="text-align:right">53.80%</td>
+</tr>
+<tr>
+<td>Toolathlon 平均准确率</td>
+<td style="text-align:right">0.99%</td>
+<td style="text-align:right"><strong>6.90%</strong></td>
+<td style="text-align:right"><strong>6.90%</strong></td>
+</tr>
+</tbody>
+</table>
+<p><img src="../assets/20261223-6b473753/fig06.png" alt="两个学生模型在各自目标基准上的逐轮表现" loading="lazy" width="836" height="544" /></p>
+<p><em>图 6｜第 0 轮已经学过首批示范。此后两轮，Atlas 通过率再升 14.96 个百分点，Universe 准确率再升 7.19 个百分点。</em></p>
+<p>摘要里的四个最大提升取自上表每行的最好成绩。两套模型在四项评测中都超过了论文比较的 80 亿至 140 亿参数智能体训练基线。以 Universe 为目标的模型在三个基准上超过了 Qwen3-235B-A22B。尤其值得看的是，Claw-Eval 从未参与选题，模型在这套测试上的得分仍从初轮的 51.54% 进一步升到 55.60%。相较之下，在需要跨应用持续维护状态、完成长流程操作的 Toolathlon 上，两套模型最终都停在 6.90%。</p>
+<p>这组差别也点明了 EvoSynth 最值得借鉴的地方。一次失败可以留下两样能反复用的东西，<strong>一条说明新题必须怎样组织证据的出题条件，和一条判断示范有没有真正用对这些证据的规则</strong>。把这两样从原任务中提炼出来，换掉领域、对象和工具，依然能为同一处推理困难生成新的训练材料。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>
