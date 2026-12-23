@@ -1,36 +1,98 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZeoLlama：让小模型读懂沸石文献里的合成证据 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">为什么把检索和合成预测放在一篇论文里</a><a href="#section-3">怎样把已知骨架变成可训练的推理</a><a href="#section-4">能猜中多少骨架</a><a href="#section-5">同一个模型加上文献，为什么结果会反转</a><a href="#section-6">最值得迁移的部分</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T2</div><h1>ZeoLlama：让小模型读懂沸石文献里的合成证据</h1><div class="article-meta"><span>合成与工艺</span><span>收录 2026-12-18</span><span>5 分钟阅读</span></div><a class="original" href="https://doi.org/10.26434/chemrxiv.15013734/v1" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><ul>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZeoLlama 用合成配方训练小模型解释骨架选择，也让它更会利用检索到的文献 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">先看一条能生成 AFI 的配方</a><a href="#section-3">准确预测骨架与提出合理备选，相差有多远</a><a href="#section-4">检索到 15 段文献后，模型还要做一次选择</a><a href="#section-5">把同一个实验从两个方向读一遍</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T2</div><h1>ZeoLlama 用合成配方训练小模型解释骨架选择，也让它更会利用检索到的文献</h1><div class="article-meta"><span>合成与工艺</span><span>收录 2026-12-18</span><span>7 分钟阅读</span></div><a class="original" href="https://doi.org/10.26434/chemrxiv.15013734/v1" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><ul>
 <li>原题：Reasoning Supervision Enables Zeolite Synthesis Prediction and Improves Retrieval-Augmented Grounded Question Answering in Small Language Models</li>
 <li>作者：Aleyna Beste Ozhan、Mrigi Munjal、Jie Chen、Anirban Chandra、Elsa A. Olivetti</li>
 <li>来源：ChemRxiv，2026。 <a href="https://doi.org/10.26434/chemrxiv.15013734/v1" target="_blank" rel="noopener noreferrer">论文</a> · <a href="https://github.com/olivettigroup/zeollama" target="_blank" rel="noopener noreferrer">代码与训练数据</a></li>
 </ul>
 <h2 id="section-1">原始摘要完整中文翻译</h2>
 <p>沸石文献积累了数十年经实验检验的知识，包括凝胶配方、有机结构导向剂和晶化流程，但这些知识仍然难以大规模查询。我们发现，推理监督决定了小模型能否利用这些文献，既能否把它们作为检索所得的证据，也能否以它们为基础预测合成结果。我们在约四万篇经同行评议的沸石论文上构建了检索增强生成（RAG）流程，从四种经基准测试的检索策略中选择了检索深度为 15 的最大边际相关性检索，并将其与经过领域适应预训练（DAPT）和思维链（CoT）微调的 Llama-3-8B-Instruct 变体 ZeoLlama 配合使用。两种大语言模型分别对 100 道开放式问题评分。在三个经过领域适应的模型系列中，按 1–10 分的正确性量表计算，CoT 微调在有检索上下文时平均提升 1.50 分，在没有检索上下文时平均提升 0.53 分。因此，有检索时的收益是无检索时的 2.8 倍，四个 CoT 变体的效果方向一致。缺少 CoT 微调时，相同的领域适应模型从检索中得不到收益，准确性甚至下降。在根据合成条件预测骨架的任务上，同样的两阶段训练方案使首选预测的准确率比一个前沿模型高出 50% 以上，而参数规模仅为它的一小部分。预测还附有明确的理由，说明合成描述符如何关联到预测的骨架类型。结合 DAPT、CoT 和 RAG 后，这个可在本地部署的 80 亿参数模型能够给出以文献证据为依据、注明来源的回答。</p>
-<h2 id="section-2">为什么把检索和合成预测放在一篇论文里</h2>
-<p>沸石是具有规则孔道的晶体。合成时，同一种有机结构导向剂可以与多种骨架相容，产物还受到凝胶配比、无机前驱体、碱度和晶化条件共同影响。因此，读到一篇使用同种导向剂的论文，仍需要判断它的条件能不能支持当前问题中的结论。作者把这一能力拆成两个可测任务。给实际配方，让模型预测国际沸石协会的骨架代码并给出理由。给自然语言问题和检索段落，让模型依证据作答。论文最有意思的结果出现在第二个任务：给同一个领域模型补进文献，回答是变好还是变差，取决于它有没有受过第一个任务中的推理训练。</p>
-<h2 id="section-3">怎样把已知骨架变成可训练的推理</h2>
-<p>作者先用领域文本继续训练 Llama-3-8B-Instruct，比较全领域沸石摘要、聚焦合成的摘要和合成论文全文。接下来，从 ZeoSyn 数据库把每条实验记录转成结构化描述，列出凝胶元素和水的配比、前驱体、有机结构导向剂、晶化温度与时间。ZeoSyn 有实验报告的骨架标签，但缺少贯穿整组条件的解释。</p>
-<p>教师 GPT-5.2 同时看到合成条件和已知骨架，写一段把条件连到骨架的理由，并给出三个排序候选。第一位固定为已知标签，另外两位是教师根据化学条件给出的备选。训练学生时，输入只呈现合成条件，输出目标是教师写的理由与三个候选。作者用 QLoRA 在冻结的四比特底模上训练适配器，训练集和验证集分别有 6,145 和 356 条记录。预测时，学生同样从条件出发。例如一条验证记录中，模型把含胺模板的无硅铝磷酸盐体系、接近中性的晶化环境与 AFI 联系起来，将 AEL、CHA 排在其后。</p>
+<p>给一个已经读过沸石合成论文的模型再提供 15 段相关文献，它答得更准了吗？在 100 道开放题上，仅用合成摘要继续预训练的模型，正确性评分从 7.33 降到了 6.89。作者接着训练它根据凝胶配方和晶化条件推断产物骨架，并说明理由。再做同一组问答，提供文献就使分数从 7.76 升到了 8.21。</p>
+<p>训练时，模型要写出三个按可能性排列的骨架代码和一段化学解释。到了问答环节，输入换成来自不同论文的段落，输出也变成了自由文本。<strong>为什么在配方上练习比较几种可能的产物，会改变模型使用文献的能力？</strong></p>
+<h2 id="section-2">先看一条能生成 AFI 的配方</h2>
+<p>作者在验证集里给出一条不含硅的铝磷酸盐配方，体系接近中性，使用胺作有机模板。模型要根据这些线索和前驱体、晶化温度、时间，给出最可能出现的骨架。它把 AFI 排在首位，把 AEL 和 CHA 留作备选。三个字母是描述骨架连接方式的国际通用代码。这条实验记录最终得到的确实是 AFI。</p>
+<p>这里有两层不同的判断。元素组成先限定了能讨论哪一类材料。即便已经知道是铝磷酸盐，再给一个胺模板，也很难唯一确定晶化产物。模型还要把模板与凝胶环境放在一起考虑，解释为什么在几种可能性中作出这样的排序。ZeoSyn 数据库恰好有大量配方和最终得到的骨架，却很少有人为每次实验写下这段比较。</p>
+<p>作者把已有的答案用在了训练材料的制作上。先将每条记录中的元素、水、碱和氟的用量，连同前驱体、模板及晶化条件写成文字。给教师模型 GPT-5.2 看这组条件，<strong>同时告诉它实验得到了哪种骨架</strong>。教师必须把实验标签放在第一位，另列两个在相近条件下也可能出现的骨架，并写出解释。随后从输入中拿掉实验标签，保留教师的整份回答作为学生模型的学习目标。</p>
 <p><img src="../assets/20261218-c17943dc/fig01.png" alt="图 1：从沸石文本继续预训练，再用有标签的教师解释微调。" loading="lazy" width="712" height="582" /></p>
-<p>图 1　领域预训练与教师解释蒸馏。</p>
-<h2 id="section-4">能猜中多少骨架</h2>
-<p>在 200 多种骨架构成的标签空间里，合成摘要预训练再加推理微调的模型，首选精确匹配率为 7.30%，GPT-5.2 为约 4.8%，相对提升超过 50%。四种推理微调模型的前三候选命中率都超过 GPT-5.2，最高约 14%，来自直接推理微调的 Llama。首选的最佳结果来自聚焦合成的摘要，增加文本量、改用合成全文并未得到更高首选正确率。</p>
-<p>图 3b 另看猜错之后的候选。作者同时记录候选是否包括真实标签，以及是否与教师给的可能备选重合。比如合成摘要变体的 near-miss 为 23.3%，仅做推理微调的模型为 10.7%。这组比例衡量的是宽松的候选合理性，和按实验报告的骨架算出的 7.30% 分别回答两个问题。</p>
+<p><em>图 1｜中间一行的两份输入只差一个已知骨架标签。上面一份用来写答案，下面一份才是学生做题时看到的条件。</em></p>
+<p>这样做使 6,145 条训练记录都多了一份“为什么这样选”的示范。解释来自教师对已知产物的事后推断，实验直接证实的只有第一位骨架。比如 AFI 的例子可以展示模型如何组织线索，单凭这条记录无法推断改变哪一项条件就一定会转而生成 AEL。</p>
+<h2 id="section-3">准确预测骨架与提出合理备选，相差有多远</h2>
+<p>作者以 Llama-3-8B-Instruct 为起点，分别用覆盖整个沸石领域的摘要、聚焦合成的摘要、合成论文全文继续做下一词预测。这一步称为领域适应预训练（DAPT）。随后把底模量化到四比特并冻结，用 QLoRA 只训练少量新增参数，学习上面的推理示范（CoT 微调）。另有一组跳过领域预训练，直接学习示范。</p>
 <p><img src="../assets/20261218-c17943dc/fig03.png" alt="图 3：实验骨架命中率和教师备选重合分别如何变化。" loading="lazy" width="804" height="1148" /></p>
-<p>图 3　骨架精确匹配与候选合理性。</p>
-<h2 id="section-5">同一个模型加上文献，为什么结果会反转</h2>
-<p>检索端把约四万篇文章变成约 147 万个段落，并保留 DOI。输入问题后，系统取一批相关段落，连同问题交给生成模型，回答中可以列出来源。作者比较了关键词 BM25、向量余弦近邻、兼顾相关性和段落多样性的最大边际相关性（MMR），以及 MMR 与 BM25 的混合。MMR 每加入一段都考虑它与已选段落是否重复，让有限的上下文覆盖不同的合成证据。作者先用 30 道沸石合成选择题选择配置，MMR 在取 10 段和 15 段时都答对约 97%，最终采用 15 段。</p>
+<p><em>图 3｜a 只认实验报告的骨架，深蓝色要求排第一，浅蓝色允许进入前三。b 另行统计与教师备选的重合程度和解释质量。</em></p>
+<p>模型要从 200 多种骨架中作出选择。作者用 356 条验证记录检验预测结果。用合成摘要预训练再学示范，首选命中率最高，达到 <strong>7.30%</strong>，约为 26 条。GPT-5.2 在隐藏答案后自行预测，首选命中率为 <strong>4.78%</strong>，约为 17 条。摘要中“提高超过 50%”对应的是多猜对这 9 条记录。换用合成全文，首选命中率降到 5.90%。若允许三个答案，反倒是直接学习示范的模型最好，达到 14.04%，合成摘要组为 12.92%。</p>
+<p>那为什么还要专门读合成摘要？一个线索来自图 3b 的红色条。作者把一类错误单列出来，要求学生前三名都错过真实产物，却包含教师列出的另外两个备选，并且解释按机理评分达到 8 分。只学示范时，这类记录占 10.7%，先读合成摘要再学示范时占 23.3%。可见领域训练确实改变了模型在相近条件下会联想到哪些骨架，让它更接近教师的选择。要把这些备选用于设计实验，仍需验证它们各自的形成条件。</p>
+<h2 id="section-4">检索到 15 段文献后，模型还要做一次选择</h2>
+<p>图 2 以 ZSM-5 的典型合成条件为例。一个回答可以从不同段落中找出硅源、铝源、有机模板、碱性环境和晶化温度。但同一种骨架在文献里可能以商品名、常用名称或骨架代码出现。同样提到某个模板的两篇论文，又可能讨论不同的凝胶组成。只按词语重合搜，容易漏掉换了叫法的文献。只按语义相近程度搜，最前面的许多段落又可能在反复说同一件事。</p>
 <p><img src="../assets/20261218-c17943dc/fig02.png" alt="图 2：检索文献段落并把其与问题合成给模型。" loading="lazy" width="944" height="454" /></p>
-<p>图 2　从问题到段落检索和带出处回答。</p>
+<p><em>图 2｜约四万篇论文被切成约 147 万个段落，段落保留来源 DOI。生成器同时接收问题与选出的原文。</em></p>
+<p>作者固定原始 Llama，用 30 道合成选择题比较四种检索办法。关键词匹配用 BM25，语义检索按向量夹角选近邻，最大边际相关性（MMR）则每选一段都给与已选内容重复的段落降权。第四种方法把关键词与 MMR 的结果合并再排。</p>
 <p><img src="../assets/20261218-c17943dc/fig04.png" alt="图 4：四种检索方式随段落数量变化的选择题准确率。" loading="lazy" width="944" height="522" /></p>
-<p>图 4　检索方式与上下文深度的比较。</p>
-<p>开放题比较中，检索配置固定，只改变模型和是否给文献。同一个合成摘要预训练模型，没做推理微调时从 <strong>7.33 降到 6.89</strong>，做了推理微调则从 <strong>7.76 升到 8.21</strong>，超过原始 Llama 加检索的 <strong>7.30</strong>。三个领域预训练模型在加文献后都降分，四个推理微调模型都升分，另一位裁判 GPT-4.1 给出的变化方向相同。完整性比较也显示，微调模型通常能从同一批段落纳入更多切题的内容。</p>
+<p><em>图 4｜MMR 取 10 段和 15 段均答对约 97%。蓝线只按向量相似度取段落，超过 15 段后准确率迅速下降。</em></p>
+<p>最终统一取 MMR 的 15 段，再用来自 99 个 DOI 的另外 100 道开放题比较模型。这个安排把“能否找来有用的段落”和“拿到同样的段落能否答好”分开了。GPT-4o 和 GPT-4.1 各自按十分制评分。判正确性时只给问题、参考答案和回答，隐藏检索文本，照抄一段看上去相关的原文并不会自动得分。</p>
+<h2 id="section-5">把同一个实验从两个方向读一遍</h2>
+<p>下表取自论文表 3，使用 GPT-4o 的平均正确性评分。横向比较每一行，得到的是给同一个模型补充文献的作用。</p>
+<table>
+<thead>
+<tr>
+<th>预训练语料</th>
+<th>学过配方推理示范</th>
+<th style="text-align:right">无文献</th>
+<th style="text-align:right">加入 15 段文献</th>
+<th style="text-align:right">检索带来的变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全领域摘要</td>
+<td>否</td>
+<td style="text-align:right">7.26</td>
+<td style="text-align:right">6.52</td>
+<td style="text-align:right">−0.74</td>
+</tr>
+<tr>
+<td>全领域摘要</td>
+<td>是</td>
+<td style="text-align:right">7.68</td>
+<td style="text-align:right">8.04</td>
+<td style="text-align:right">+0.36</td>
+</tr>
+<tr>
+<td>合成摘要</td>
+<td>否</td>
+<td style="text-align:right">7.33</td>
+<td style="text-align:right">6.89</td>
+<td style="text-align:right">−0.44</td>
+</tr>
+<tr>
+<td>合成摘要</td>
+<td>是</td>
+<td style="text-align:right">7.76</td>
+<td style="text-align:right">8.21</td>
+<td style="text-align:right">+0.45</td>
+</tr>
+<tr>
+<td>合成全文</td>
+<td>否</td>
+<td style="text-align:right">7.08</td>
+<td style="text-align:right">6.48</td>
+<td style="text-align:right">−0.60</td>
+</tr>
+<tr>
+<td>合成全文</td>
+<td>是</td>
+<td style="text-align:right">7.83</td>
+<td style="text-align:right">8.13</td>
+<td style="text-align:right">+0.30</td>
+</tr>
+</tbody>
+</table>
 <p><img src="../assets/20261218-c17943dc/fig05.png" alt="图 5：加入同样的检索上下文前后，各模型的正确性。" loading="lazy" width="944" height="834" /></p>
-<p>图 5　同一检索条件下，推理微调改变了上下文的效果。</p>
+<p><em>图 5｜同一模型的橙条和灰条分别表示给文献和不给文献。另看最上方，跳过领域预训练、直接学习示范的模型也从 7.94 升到 8.08。</em></p>
+<p>三个领域模型都出现了方向反转。原始 Llama 加检索只从 7.26 变成 7.30，说明单纯多读领域文本甚至可能削弱它原先处理外来信息的能力。第二位评分模型也给出相同的变化方向。</p>
 <p><img src="../assets/20261218-c17943dc/fig06.png" alt="图 6：检索增强回答的正确性与完整性。" loading="lazy" width="944" height="732" /></p>
-<p>图 6　各模型的回答正确性和完整性。</p>
-<p>把比较方向换过来看，作者摘要中的 <strong>+1.50 和 +0.53</strong> 是在三个匹配的领域预训练系列内，比加入推理微调前后的平均差值，分别对应有文献和无文献。推理微调本身已有收益，而检索上下文放大了收益。这与作者的训练设计互相呼应：教师解释把配方里的多个线索组织成一个判断，检索给模型的是可供作出此类判断的额外证据。</p>
+<p><em>图 6｜横轴看是否答对，纵轴看回答是否充分。评完整性时裁判只看到问题和回答，既看不到参考答案，也看不到检索段落。</em></p>
+<p>再纵向比较同一语料的两行。合成摘要组不给文献，学习推理示范使得分增加 0.43。给了文献，增加值就成了 1.32。把三组分别求平均，得到论文的 <strong>0.53 分和 1.50 分</strong>。后者是前者的 2.8 倍，说明手头有额外证据时，接受过这种训练的模型优势更明显。</p>
 <p><img src="../assets/20261218-c17943dc/fig07.png" alt="图 7：相同底模有无推理微调的差值，检索放大了差异。" loading="lazy" width="944" height="324" /></p>
-<p>图 7　加入文献后，推理监督的收益更大。</p>
-<h2 id="section-6">最值得迁移的部分</h2>
-<p>遇到另一个有“实验条件—实验结果”记录的材料领域，可以复用这里的监督构造方式。让教师用已知结果写清哪些条件共同支持它，再把隐藏结果的输入与这份解释配对，训练小模型从证据走到结论。验证时固定同一组检索段落，交叉比较有无推理微调和有无检索。这样可直接观察模型是在已有知识上答得更好，还是也更能利用给进来的资料。对于大量文献已经可检索、但配方判断仍依赖人工阅读的领域，这个对照尤其值得借鉴。</p>
+<p><em>图 7｜空心点和实心点之间的距离表示推理微调的收益。右侧给出检索文献后，三个领域模型的距离都明显增大。</em></p>
+<p>这也解释了为什么骨架首选命中率还只有 7.30%，训练却已经能改善文献问答。模型很难仅从一张配方表预言最终晶相。检索问答中，论文已经报告了实验结果，模型要做的是判断哪些条件与问题相符、哪些结论能一起使用。配方示范给了它练习这种判断的机会。训练同时包含解释、正确标签和备选排序，现有对照能确认这整套示范的收益，单独写出解释贡献了多少仍有待拆分。</p>
+<p>落到具体配方上，系统能指出答案取自哪些正文段落和 DOI。精确用量若只写在补充材料里，这个索引就会漏掉它。因而最有用的下一步，是沿着出处核实各项条件是否来自同一套实验，再决定哪条路线可以复现。</p>
 </div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

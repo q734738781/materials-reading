@@ -1,93 +1,56 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MXene 纳米通道中，负电壁面与水形成更多氢键，为什么水反而扩散得更快？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">一个水分子能同时抓住壁面和多少个邻居？</a><a href="#section-3">如何在模拟中单独考察表面电荷的作用</a><a href="#section-5">看垂直方向的分层，还要看哪一端朝向壁面</a><a href="#section-6">氢键重新分配，怎样让整层水更容易移动</a><a href="#section-7">换掉表面，哪些现象还会出现</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T9</div><h1>MXene 纳米通道中，负电壁面与水形成更多氢键，为什么水反而扩散得更快？</h1><div class="article-meta"><span>非平衡态化学与微化工</span><span>收录 2026-12-14</span><span>7 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acsnano.6c07990" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Junyu Lian、Shuping Jiao、Jin Wang、Wanjian Yin、Ke Zhou，<em>Switching Water Diffusion via Polarization-Induced Global Hydrogen-Bond Network Reconstruction in Electrified MXene Nanochannels</em>，<strong>ACS Nano</strong>，2026 年 12 月 7 日。<a href="https://doi.org/10.1021/acsnano.6c07990" target="_blank" rel="noopener noreferrer">论文原文</a> ·  · <a href="https://doi.org/10.24435/materialscloud:j3-d7" target="_blank" rel="noopener noreferrer">机器学习势与输入文件</a></p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MXene 纳米通道中，负电壁面与水形成更多氢键，为什么水反而扩散得更快？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">水在一个方向上更有序，在另一个方向上更自由</a><a href="#section-3">少掉的半条氢键改变了什么</a><a href="#section-4">表面没有氧，还能加速吗？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T9</div><h1>MXene 纳米通道中，负电壁面与水形成更多氢键，为什么水反而扩散得更快？</h1><div class="article-meta"><span>非平衡态化学与微化工</span><span>收录 2026-12-14</span><span>6 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acsnano.6c07990" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Junyu Lian、Shuping Jiao、Jin Wang、Wanjian Yin、Ke Zhou，<em>Switching Water Diffusion via Polarization-Induced Global Hydrogen-Bond Network Reconstruction in Electrified MXene Nanochannels</em>，<strong>ACS Nano</strong>，2026 年 12 月 7 日。<a href="https://doi.org/10.1021/acsnano.6c07990" target="_blank" rel="noopener noreferrer">论文原文</a> ·  · <a href="https://doi.org/10.24435/materialscloud:j3-d7" target="_blank" rel="noopener noreferrer">机器学习势与输入文件</a></p>
 <h2 id="section-1">原始摘要完整中文翻译</h2>
 <p>从纳米流体输运到电化学环境，带电界面处水的结构、组织方式和动力学都至关重要。通过机器学习分子动力学模拟，我们发现，在 MXene 通道的极强纳米限域下，表面电荷的极性对水的扩散能力产生不对称的调控作用。通常预期，表面带电会增加界面氢键，通过黏性阻力阻碍流动。出乎意料的是，我们发现负表面电荷显著加快了水的扩散，而正电荷则强烈抑制扩散。</p>
 <p>我们证明，这一反常现象源于极化引起的分子重新取向，后者驱动了受限氢键网络整体拓扑结构的重构。正极化排斥氢原子，帮助受限水恢复理想的四面体结构，甚至形成过配位结构，进而锁定网络、减慢扩散。相反，负极化迫使水分子采取氢端朝向壁面的取向，使氢原子锚定在表面，大幅减少四面体构型，形成无序且高度灵活的面内氢键网络，加快了分子迁移。我们的研究确立了电荷驱动的拓扑重构是调节受限水迁移能力的一种基本机制，为智能膜和先进电化学界面的设计提供了启发。</p>
-<h2 id="section-2">一个水分子能同时抓住壁面和多少个邻居？</h2>
-<p>已有电压门控膜实验观察到，施加负电压时，水更容易透过 MXene 膜，正电压下则相反。按界面摩擦的直觉，带负电的表面吸引水中带部分正电的氢，水与壁面的氢键增加，水应当更难移动。作者在模拟中确实看到了更强的贴壁作用，却也看到水沿壁面跑得更快。</p>
-<p>理解这两个现象为什么能同时发生，关键在于区分<strong>水被限制在哪个方向，以及它把氢键给了谁</strong>。水分子只有两根 O–H 键。一根 O–H 朝向壁面、与表面氧形成氢键时，便少了一次与周围水分子形成氢键的机会。如果这件事发生在几乎每一层水里，整个水网络都会变得更容易重新排列。作者把这种氢键去向的变化与水的横向运动直接联系了起来。</p>
+<p>一个水分子把一根 O–H 伸向带负电的壁面，和表面氧形成氢键。只看这两个原子团之间的吸引，很容易推断水被牢牢固定住了。现在把视线移到它身旁的另一个水分子。原来朝它伸来的那根 O–H 转向了墙，它也就少受到一个邻居的牵制。这样的变化如果遍及整条通道，水沿墙移动究竟更容易，还是更困难？</p>
+<p>作者选择了一条几乎没有“内部”的通道。两片氧封端的 Ti₃C₂O₂ 构成狭缝，16.2 Å 的层间距扣除片层自身厚度，只剩 <strong>6.6 Å，恰能放两层水</strong>。每个水分子都紧邻一面墙。壁面改变第一层水的取向，也就改变了通道里几乎所有水分子彼此连接的方式。</p>
 <p><img src="../assets/20261214-f46bc76d/fig01.png" alt="电压门控膜和正负极化下的双层水" loading="lazy" width="1403" height="449" /></p>
-<p><em>图 1｜a 为电压门控膜示意，b、c 分别显示负、正极化时水分子的取向。白球是氢，红球是氧。</em></p>
-<h2 id="section-3">如何在模拟中单独考察表面电荷的作用</h2>
-<p>MXene 是一类导电的二维过渡金属碳化物或氮化物。作者选用两面都由氧原子封端的 Ti₃C₂O₂。片层间距为 16.2 Å，扣除片层自身约 9.6 Å 的厚度，水实际能占据的缝隙只有 <strong>6.6 Å</strong>，刚好容下两层水。两层都紧挨着壁面，任一侧水分子翻转都能改变通道内部的氢键连接。主模拟保持含水量和层间距固定，使用无离子的水，把离子水合、吸附和屏蔽的影响留给后续对照。</p>
-<p>实验中调的是栅极电压，模拟中控制的是体系总电子数。作者给含 31 个水分子、共 205 个原子的小体系设置五个总电荷状态。每个状态内电子总数固定，每一个原子构型的电子密度都重新自洽求解，允许电荷在片层和水之间重新分布。把分配到片层上的净电荷除以两面的总面积，得到五档表面电荷密度 σ。</p>
-<p>要从水分子短时间内的来回摆动中分辨出持续扩散，需要长轨迹和足够大的横向空间。作者把五个电荷状态各自的第一性原理分子动力学数据分别用于训练，得到<strong>五套机器学习势，每套对应一个电荷状态</strong>。在各自的势能面上，模型根据原子环境快速给出能量和力。作者先比较模型与第一性原理轨迹中水的分层、取向及两类氢键数，再把体系扩大到最多 13,120 个原子，每个电荷状态采样至少 3 ns，并用六组初始速度独立模拟。主要模拟在 390 K 运行，以减轻所用 PBE+D3 计算在室温下使液态水结构过于有序的倾向。</p>
-<h3 id="section-4">沿壁面能走多远</h3>
-<p>作者追踪每个水分子氧原子在片层平面内的坐标，计算经过一段时间后它离出发点的距离平方，再对分子取平均。在二维扩散区间，这个均方位移随时间增长的斜率等于自扩散系数 D 的四倍。作者拟合 50–100 ps 的斜率，得到不同横向尺寸 L 下的 D，再根据图 2a 中 D 与 1/L 的近似直线关系，取 1/L 趋近于零时的截距。这个量描述水分子在通道内部沿壁面自行扩散的快慢。</p>
-<p><img src="../assets/20261214-f46bc76d/fig02.png" alt="不同电荷密度下的扩散系数和面内自由能分布" loading="lazy" width="1914" height="1045" /></p>
-<p><em>图 2｜a–c 显示负电加速、正电减速。d、e 给出水分子沿壁面移动时的自由能起伏，浅蓝曲线对应负电最强的通道。</em></p>
-<table>
-<thead>
-<tr>
-<th style="text-align:right">表面电荷密度 σ（μC/cm²）</th>
-<th style="text-align:right">外推的面内自扩散系数相对中性通道的变化</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:right">−28.8</td>
-<td style="text-align:right">+56.82%</td>
-</tr>
-<tr>
-<td style="text-align:right">−17.6</td>
-<td style="text-align:right">+27.75%</td>
-</tr>
-<tr>
-<td style="text-align:right">0</td>
-<td style="text-align:right">基准</td>
-</tr>
-<tr>
-<td style="text-align:right">+13.1</td>
-<td style="text-align:right">−14.82%</td>
-</tr>
-<tr>
-<td style="text-align:right">+21.0</td>
-<td style="text-align:right">−32.70%</td>
-</tr>
-</tbody>
-</table>
-<p>在每个实际模拟的横向尺寸下，扩散快慢的次序都相同。为什么会有这么大差别？作者把水中氧原子在平面各位置出现的概率 P(x,y) 换算成自由能，取 −kBT ln P(x,y)，再将每张图的最低点设为零。水经常停留的位置对应低谷，很少到达的位置则对应高地。沿图 2d 的白色虚线看，经过表面氧位点上方时自由能较高，靠近钛和碳位点上方时较低。</p>
-<p>在同一条路径上，中性通道的自由能起伏为 <strong>36 meV</strong>，负极化最强时降至 <strong>18 meV</strong>，正极化最强时升至 <strong>56 meV</strong>。这说明在负电壁面附近，水分子横向换一个位置所经历的自由能变化更小。接下来要解释的，正是为什么壁面对氢的吸引加强，水在平面上感受到的起伏却会减弱。</p>
-<h2 id="section-5">看垂直方向的分层，还要看哪一端朝向壁面</h2>
+<p><em>原图 1｜a 是已有电压门控膜实验的构型。对照 b、c 中靠下壁的白色氢原子，可以看到极化反向时，朝向片层的 O–H 键转回水层。</em></p>
+<h2 id="section-2">水在一个方向上更有序，在另一个方向上更自由</h2>
+<p>先把两种运动分开看。沿垂直于片层的方向，把水分子按离壁面的距离分组。负极化越强，两层水的密度峰越尖，说明水确实更集中在特定高度。把氢和氧分开统计，氢还在更靠近壁面处多出一个峰。这个峰既可能来自一个氢朝下、另一个留在水层里的分子，也可能来自两个氢都朝下的分子。</p>
+<p>作者用水分子的偶极朝向和两氢连线的倾角来分辨这两种姿势。前者告诉我们两个氢总体偏向哪一侧，后者告诉我们两者离墙的距离差别有多大。负极化增加了图 3c 中的 I 和 II 两种朝墙姿势。正极化时，带部分正电的氢受到排斥，氧端靠墙的 IV、V 增多，更多 O–H 伸向了通道内部。</p>
 <p><img src="../assets/20261214-f46bc76d/fig03.png" alt="沿通道法向的密度与水分子取向分布" loading="lazy" width="1914" height="1407" /></p>
-<p><em>图 3｜a 和 d 从左到右由正极化转为负极化。最右侧水的分层最鲜明，朝壁面伸出氢的构型也更多。</em></p>
-<p>图 3a 最右侧的两个密度峰又高又窄，说明在负电表面附近，水分子沿垂直壁面的方向更集中在两个特定高度。把氢和氧分开看，红色的氢分布在靠墙一侧还多出一个小峰。水分子有一部分氢伸到了氧所在的水层之外，指向壁面。</p>
-<p>作者用两个方向来区分图 3c 的六种姿势。水分子的偶极方向反映两个氢总体朝哪边，两氢之间的连线则能分辨两个氢离墙是否一样近。负极化时，更多水分子以一根或两根 O–H 指向壁面，分别对应构型 II 和 I。正极化排斥氢，水更常以氧端靠墙，一根 O–H 直指通道内部的构型 IV 和两根 O–H 都远离壁面的构型 V 增多。<strong>正负极化切换时，原先朝墙的氢转向了其他水分子。</strong></p>
-<h2 id="section-6">氢键重新分配，怎样让整层水更容易移动</h2>
-<p>水分子要离开原来的位置，需要周围的氢键伙伴也能跟着调整。为此，作者沿轨迹逐帧区分水与表面形成的氢键和水分子之间的氢键。对水分子间的氢键，两个氧相距要小于 3.6 Å，供体的 O–H 与指向受体氧的方向夹角要小于 30°。把满足条件的分子连起来，就能数出每个水分子与多少个邻居发生联系，以及它在这些联系里扮演什么角色。</p>
+<p><em>原图 3｜a、d 从左到右由正极化变为负极化。右端水层在高度上最集中，d 中的取向分布则向左上方的朝墙构型转移。</em></p>
+<p>再沿平行于片层的方向追踪同一批水分子。作者把氧原子的位置投影到平面，计算它们在一段时间内移动的距离平方，再取平均。二维扩散区里，这条曲线的斜率就是自扩散系数 D 的四倍。结果恰好是<strong>分层最鲜明的通道，水横向跑得最快</strong>。</p>
+<p><img src="../assets/20261214-f46bc76d/fig02.png" alt="不同电荷密度下的扩散系数和面内自由能分布" loading="lazy" width="1914" height="1045" /></p>
+<p><em>原图 2｜a 每条虚线对应一种表面电荷密度，左端截距估计横向尺寸很大时的 D。d 给出水中氧原子在平面各处的相对自由能，e 沿白色虚线取剖面。</em></p>
+<p>要确定这个次序，计算上最费力的是改变片层的横向尺寸。小周期盒里的水会受到周期重复环境的影响，单纯延长一条轨迹解决不了这个问题。作者分别在五个固定总电子数下做第一性原理分子动力学，每个构型都允许电子密度自洽重排。用这些能量和力各训练一套神经进化势（NEP），就能在同一电荷状态下把体系从 205 个原子扩大到最多 13,120 个，做纳秒尺度的独立重复。主模拟固定含水量和层间距，去掉离子，并用 390 K 减轻 PBE+D3 在室温下使水过度有序的偏差。</p>
+<p>每个横向尺寸下都得到相同的快慢次序。将 D 对横向尺寸的倒数 1/L 作经验线性外推后，表面电荷密度为 −17.6、−28.8 μC/cm² 时，D 比中性通道高 27.75%、56.82%。转为 +13.1、+21.0 μC/cm² 则分别低 14.82%、32.70%。这些百分数描述单个水分子在缝内的自扩散，实验测得的整张膜透水率还受通道连通性、含水量和层间距等因素影响。</p>
+<h2 id="section-3">少掉的半条氢键改变了什么</h2>
+<p>从最强正极化切换到最强负极化，每个水分子参与的水–水氢键平均从约 3.3 条减到 2.7 条，同时水与壁面的氢键增加。平均只差 0.6 条，扩散系数却相差一倍以上。要理解这个差别，得看哪些连接方式变少了。</p>
 <p><img src="../assets/20261214-f46bc76d/fig04.png" alt="不同电荷下水分子的氢键连接、供受体状态与三体分布" loading="lazy" width="1914" height="1640" /></p>
-<p><em>图 4｜c 中红点和黑点的变化方向相反。f 给出水分子之间接受和供出氢键的组合，g 的红色区域表示容易出现的三分子几何构型。</em></p>
-<p>图 4c 是解释这个反常现象的第一步。随着壁面由负转正，水与壁面的氢键越来越少，每个水分子参与的水–水氢键平均数却从约 2.7 增加到 3.3。图 4b 显示，内部氢键数越高，扩散越慢。这个平均数只差约 0.6，背后却有相当多水分子换了连接方式。</p>
-<p>图 4f 把这种变化拆开。A 表示一个水分子用氧接受邻居的氢键，D 表示它用自己的 O–H 向邻居供出氢键。典型的 <strong>A₂D₂</strong> 构型接受两条、供出两条，四个邻居容易围成近似四面体。<strong>A₁D₁</strong> 则只与水网络形成两条氢键。这里只统计水与水之间的连接。</p>
+<p><em>原图 4｜c 中水–水氢键用左轴，水–表面氢键用右轴。f 统计一个水分子向其他水分子供出和接受的氢键数。h 把配位数与图 3 的分子朝向联系起来。</em></p>
+<p>最能限制邻居位置的一种常见构型是 A₂D₂。中心水分子用氧接受两条氢键（A），用两根 O–H 供出两条氢键（D），四个邻居可以沿近似四面体的四个方向排布。图 4h 里四配位的红线在偶极倾角余弦约为 0.6 时出现明显峰值，正好对应前面看到的构型 IV。正极化让水更常摆成这个姿势，也让受狭缝限制的水重新获得四面体配位，甚至出现五配位。</p>
 <table>
 <thead>
 <tr>
-<th>水网络中的连接状态</th>
-<th style="text-align:right">最强负极化</th>
-<th style="text-align:right">中性</th>
+<th>只计水分子之间的连接</th>
 <th style="text-align:right">最强正极化</th>
+<th style="text-align:right">中性</th>
+<th style="text-align:right">最强负极化</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>A₂D₂，接受两条、供出两条</td>
-<td style="text-align:right">18.63%</td>
-<td style="text-align:right">27.47%</td>
 <td style="text-align:right">35.84%</td>
+<td style="text-align:right">27.47%</td>
+<td style="text-align:right">18.63%</td>
 </tr>
 <tr>
 <td>A₁D₁，接受一条、供出一条</td>
-<td style="text-align:right">25.90%</td>
-<td style="text-align:right">16.57%</td>
 <td style="text-align:right">10.59%</td>
+<td style="text-align:right">16.57%</td>
+<td style="text-align:right">25.90%</td>
 </tr>
 </tbody>
 </table>
-<p>负极化时，向壁面伸出的氢占用了原本可以给邻居的供体位置。低连接状态增多，周围水分子互相限制的方向变少。正极化时，更多氢转向水层内部，四配位的 A₂D₂ 比例接近负极化时的两倍，连五条氢键的过配位状态也增多。整个网络更难重新排布。</p>
-<p>还有一个几何上的检验。取一个水分子的氧和它最近的两个邻居氧，看这三个氧构成的夹角，以及中心氧到两个邻居的平均距离。图 4g 显示，正极化时低自由能区域集中在接近四面体角 109.5° 的狭窄范围内。负极化时，这一低谷明显展宽，许多不同的夹角都能以相近的自由能出现。作者把这理解为结构熵增加，即分子有更多代价相近的排列可选，更容易在转动和横移时更换氢键伙伴。</p>
-<p>现在可以把图 3 和图 2 放到一起看。<strong>负极化让水在垂直方向分层更清楚，同时让它在横向有更多重新排列的选择。</strong> 两种变化都来自同一次分子翻转。正极化则把更多连接留在水层内部，水分子沿壁面迁移时需要协调更多邻居，扩散随之变慢。</p>
-<h2 id="section-7">换掉表面，哪些现象还会出现</h2>
+<p>转到负极化，A₂D₂ 的比例接近减半，A₁D₁ 增至两倍多。一个氢转向墙面，直接影响的是能供出几条氢键。邻居也纷纷这样转向，中心水分子能从邻居那里接受的氢键也会减少。这就解释了为什么局部取向的翻转会改变整个双层水网络。</p>
+<p>少了几条连接，水分子是否真的有更多摆法？作者取中心氧与最近两个邻居氧构成的夹角，再量出两段氧间距的平均值。图 4g 中，正极化时低自由能构型挤在四面体角 109.5° 附近，负极化时这片区域沿角度方向展宽。许多不同夹角都能以相近代价出现，作者据此推断网络的构型熵增加，分子转动或换位时更容易重新安排邻居。</p>
+<p>回看图 2d、e，这种灵活性也体现在位置上。将氧原子在不同位置出现的概率 P 换算为 −kBT ln P，同一条横向路径上的自由能起伏从正极化的 <strong>56 meV</strong> 经中性的 <strong>36 meV</strong> 降至负极化的 <strong>18 meV</strong>。水可以偏爱某个离墙高度，同时对这一高度上究竟停在哪个位置没那么挑剔。</p>
+<h2 id="section-4">表面没有氧，还能加速吗？</h2>
 <p><img src="../assets/20261214-f46bc76d/fig05.png" alt="石墨烯和氟封端 MXene 中水网络的变化" loading="lazy" width="1914" height="826" /></p>
-<p><em>图 5｜石墨烯和氟封端 Ti₃C₂F₂ 中，负极化后蓝柱在 c 中降低、在 d 中升高，分别对应水–水氢键减少和面内扩散加快。</em></p>
-<p>作者用小体系第一性原理轨迹比较了石墨烯、全氟封端和氧氟混合封端的 MXene，从中性转向负极化时，三者都出现了水–水连接减少、横向运动加快的趋势。把通道收窄并同时减少含水量，或固定钠含量再增加负极化，也观察到相同方向的变化。不同离子会改变效应的大小。</p>
-<p>这让电压门控膜有了一个可以直接检验的机制。调节电压时，作者建议用原位 X 射线衍射跟踪层间距，用振动光谱观察氢键环境，同时用准弹性中子散射测水分子的运动。若层间距、含水量和电解质组成可控，就能检验<strong>更强的水–壁面结合、更少的水–水连接和更快的面内扩散是否同步出现</strong>。这三项放在一起，才解释了为什么加强界面吸引也可能让水更容易沿通道迁移。</p>
+<p><em>原图 5｜石墨烯和氟封端 MXene 都换掉了原有的表面氧。由中性变为负极化，c 中水–水氢键数下降，d 中面内迁移加快。</em></p>
+<p>换成石墨烯后，水已经找不到 Ti₃C₂O₂ 表面那样的氧位点，负极化仍能改变取向，削弱水分子之间的连接。氟封端片层也有相同趋势。这些小体系第一性原理计算把两件事区分开了。特定表面氧可以接受氢键，更普遍的作用则是电场让 O–H 偏离原本有利于水分子互相连接的方向。</p>
+<p>固定 Na⁺ 含量再增加负极化，作者仍观察到同向变化，换离子则会改变幅度。要在真实膜中检验这一解释，可以在门控过程中用原位 X 射线衍射跟踪层间距，控制含水量和电解质组成，再把振动光谱中的氢键变化和准弹性中子散射测得的水分子运动对应起来。最有辨别力的结果，是在缝高不变时看到水层内部连接减弱与横向扩散加快同步发生。</p>
 </div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

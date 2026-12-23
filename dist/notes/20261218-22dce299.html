@@ -1,38 +1,46 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CASCADE 怎样把一次材料计算中学到的做法交给另一个模型 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">算过一次嵌锂电压，下一次能省掉哪些摸索？</a><a href="#section-3">一、第一次碰到陌生工具，怎样学到能跑通的解法</a><a href="#section-4">二、同用 GPT-5，解题差距出现在哪里</a><a href="#section-5">三、把正确解法留给另一个模型，究竟转移了什么</a><a href="#section-6">四、从检验机器学习势到操作自动化实验室</a><a href="#section-7">五、回到 LiₓCoO₂，换一个会话还能沿用什么</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>CASCADE 怎样把一次材料计算中学到的做法交给另一个模型</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-12-18</span><span>9 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s42256-026-01350-5" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Xu Huang、Junwu Chen、Yuxing Fei、Zhuohan Li、Philippe Schwaller、Gerbrand Ceder，<em>Cumulative agentic skill creation through autonomous development and evolution</em>，<em>Nature Machine Intelligence</em>，2026 年 12 月 16 日。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CASCADE 怎样把一次材料计算中学到的做法交给另一个模型 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">让第二次计算用上第一次讨论的构型选择</a><a href="#section-3">一条可执行的经验怎样产生</a><a href="#section-4">同样使用 GPT-5，哪些环节最影响首次求解</a><a href="#section-5">强模型留下的代码能帮小模型多少</a><a href="#section-6">没有公开文档时，第一份解法从哪里来</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>CASCADE 怎样把一次材料计算中学到的做法交给另一个模型</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-12-18</span><span>8 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s42256-026-01350-5" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Xu Huang、Junwu Chen、Yuxing Fei、Zhuohan Li、Philippe Schwaller、Gerbrand Ceder，<em>Cumulative agentic skill creation through autonomous development and evolution</em>，<em>Nature Machine Intelligence</em>，2026 年 12 月 16 日。</p>
 <p><a href="https://doi.org/10.1038/s42256-026-01350-5" target="_blank" rel="noopener noreferrer">论文原文</a> ·  · <a href="https://static-content.springer.com/esm/art%3A10.1038%2Fs42256-026-01350-5/MediaObjects/42256_2026_1350_MOESM1_ESM.pdf" target="_blank" rel="noopener noreferrer">补充材料</a> · <a href="https://github.com/CederGroupHub/CASCADE" target="_blank" rel="noopener noreferrer">CASCADE 代码</a> · <a href="https://doi.org/10.6084/m9.figshare.30924998" target="_blank" rel="noopener noreferrer">SciSkillBench 与逐题结果</a></p>
 <h2 id="section-1">原始摘要完整中文翻译</h2>
 <p>现代科学研究要求研究者熟练运用一个快速扩展的专业工具体系，涵盖数据库、模拟软件、机器学习模型乃至自主实验平台。大语言模型（LLM）智能体为获得这种熟练程度提供了一条有前景的途径。然而，在当前主流的“LLM + 工具使用”范式下，智能体依赖预定义的工具或尚处于早期阶段的工具生成方法，因而在应对复杂科学任务时，适应性和可扩展性受到限制。</p>
 <p>我们在此提出 CASCADE，一个能够自我演化的智能体框架。它是从“LLM + 工具使用”向“LLM + 技能习得”转变的早期实践之一。CASCADE 通过两种元技能让智能体掌握复杂的外部工具，并将知识整理为明确的形式。一种是通过网页检索、代码提取和记忆利用来持续学习，另一种是通过程序内省、知识图谱探索等方式进行自我反思。</p>
 <p>在由 116 项材料科学和化学研究任务组成的基准 SciSkillBench 上，即使不使用记忆，采用 GPT-5 的 CASCADE 也达到了 94.5% 的成功率，使用相同底层大语言模型的 Codex 和 OpenClaw 则分别为 85.3% 和 82.8%。启用记忆后，技能可以在多次运行中积累，并可由不同模型在重复或相关任务中复用。GPT-4.1-mini 从 GPT-5 建立的记忆中检索时，成功率从 72.8% 提高到 96.6%。我们展示了这一系统在计算分析、自主实验室实验和复现已发表结果中的实际应用。通过人类与智能体的协作，CASCADE 积累起能够在智能体和科学家之间共享的可执行技能，推动人工智能辅助科研走向规模化。</p>
-<h2 id="section-2">算过一次嵌锂电压，下一次能省掉哪些摸索？</h2>
-<p>研究者让 CASCADE 用机器学习原子间势计算 LiₓCoO₂ 的平均嵌锂电压。它找到了一款合适的势，也写出了能运行的程序，却准备从数据库里分别取 LiCoO₂ 和 CoO₂。研究者提醒它，<strong>这里的 CoO₂ 应该从同一个 LiCoO₂ 母相中脱去锂得到</strong>。这样，两端的能量差才对应所关心的那条脱锂路径。直接查该组成下最稳定的晶体，可能连钴氧骨架都换了。</p>
-<p>一次对话里纠正这个选择很容易。换个会话、换一种势，再加上半脱锂的中间组成，谁来保证这条经验还能用上？作者把“会做这类计算”拆成了两个可以分别检验的问题。<strong>第一次遇到任务时，智能体能否自己学会怎样做？解决以后，能否留下足够具体的做法，让另一个模型也接着做？</strong></p>
-<h2 id="section-3">一、第一次碰到陌生工具，怎样学到能跑通的解法</h2>
-<p>CASCADE 预先配备的是搜索文档、提取代码、检查软件包和执行程序等通用工具。它把学习使用专业软件的方法称为“元技能”。研究者提出问题后，负责调度的智能体先找旧经验。已有做法稍加修改就能用时，由它直接改写代码并执行。问题复杂或执行失败时，交给负责深入求解的 DeepSolver。</p>
+<p>给一块 LiCoO₂ 脱去一半锂，有许多办法可以得到化学式完全相同的 Li₀.₅CoO₂。若要算两段平均嵌锂电压，随手删掉一半锂原子，程序能运行，得出的电压也有单位和小数点。究竟哪里会出错？</p>
+<p>设每个 Co 对应的半脱锂结构能量偏高了 0.1 eV。算从 CoO₂ 嵌锂到 Li₀.₅CoO₂ 的电压时，这个结构是产物，电压会偏低 0.2 V。再从 Li₀.₅CoO₂ 嵌锂到 LiCoO₂，它成了反应物，电压又会偏高 0.2 V。两段都只转移半个电子，所以能量误差折算为电压时放大一倍，<strong>算全程平均值时两项误差却恰好抵消</strong>。只复核全程电压，发现不了中间构型选错了。</p>
+<p>这正是科研智能体积累经验时最难保存的一类知识。研究者第一次带着它算电压时，可以教它如何挑选结构。换一个会话、换一种势，甚至换掉负责写程序的语言模型，怎样让下一次计算沿用这套判断？CASCADE 把技能保存在模型之外，让程序、选择依据和使用它们的任务一起留存。论文分别用一次人机协作和一组跨模型实验，展示了这种做法能传递什么。</p>
+<h2 id="section-2">让第二次计算用上第一次讨论的构型选择</h2>
+<p>第一次对话里，研究者先纠正了一个端点。数据库中 CoO₂ 这一组成下最稳定的晶体，可能和 LiCoO₂ 脱锂后保留的钴氧骨架不同。要研究给定母相的脱锂过程，CoO₂ 应从同一 LiCoO₂ 结构中移除锂得到。这样，计算两端能量差、扣除金属锂参考能时，比较的才是目标过程。</p>
+<p>半脱锂中间态更棘手。研究者要求先建 2 × 2 × 1 超胞，在每个锂位点上设 Li 和空位各占一半。这个分数占位结构定义了允许的组成，实际弛豫还需要逐个指定哪些位置有锂。于是程序枚举有序排布，先用 Ewald 求和计算周期离子体系的静电能，保留最低的五个，再交给机器学习势分别弛豫，选取代表结构。便宜的静电估算负责缩小范围，局部结构调整后的能量才进入电压计算。</p>
+<p><img src="../assets/20261218-22dce299/fig05.png" alt="一次对话中补足锂空位排布方法，另一次对话中扩展至四种势和两个区间" loading="lazy" width="1587" height="1938" /></p>
+<p><em>原文图 5｜a 中研究者补充了脱锂端点和空位排布的构造步骤。b 中新会话改用四种势，还增加了前一次没有计算的贫锂区间。</em></p>
+<p>第一次用一种 SevenNet 势算得全区间 3.37 V、富锂半区间 3.065 V。新会话直接要求比较四种 SevenNet 势，并补算另一个半区间。系统取回此前的解法，得到全区间电压 3.37、3.70、3.38 和 4.08 V，其中使用 r²SCAN 数据的 SevenNet-MF-0 最接近实验参照 4.21 V。作者沿用了已发表研究的分段比较方式，原研究比较四种密度泛函，这里换成了四种机器学习势。</p>
+<p>两次对话都使用 o3。这个例子显示同一个模型能在新会话中沿用研究者教过的办法。要判断这些办法能否交给能力不同的模型，还得把首次求解、保存和再次使用分开测量。</p>
+<h2 id="section-3">一条可执行的经验怎样产生</h2>
 <p><img src="../assets/20261218-22dce299/fig01.png" alt="CASCADE 怎样检索经验、选择求解方式和调试代码" loading="lazy" width="1587" height="1245" /></p>
-<p><em>图 1｜调度器先查记忆。复杂问题交由 DeepSolver 求解，初次执行失败时再并行调试。</em></p>
-<p>第一种元技能是<strong>持续学习</strong>。负责设计方案的智能体搜索文档，从网页或笔记本中提取示例代码和周围的解释，找出需要的软件包及其调用方法。执行智能体装好依赖，先原样运行一次，把代码、输出和错误一起交给下一步。</p>
-<p>第二种是<strong>自我反思</strong>。这里的关键动作是向真实的软件环境求证。例如文档给出的字段名已经过时，程序取值时报错，智能体可以在出错处打印实际对象有哪些字段。如果连函数在哪里都不清楚，还可以解析本地源码，把类、函数、参数和导入关系连成一张图，沿图寻找当前版本可调用的接口。这种让程序检查自身对象和接口的办法叫作“内省”。</p>
-<p>初次运行失败时，三个调试智能体并行探索修法。负责整理结果的智能体检查哪份代码跑通了、所需数据是否齐全，并优先采用多条修复路径得到的一致结果。最终留下的是一份可执行的解法及其输出。</p>
-<h2 id="section-4">二、同用 GPT-5，解题差距出现在哪里</h2>
-<p>作者构建的 SciSkillBench 有 76 道数据任务和 40 道计算任务。以 600 K 下 Na₂O 和 TiO₂ 反应为例，题目要求给出反应自由能变化最负的产物组成和相应的数值。详细问法会提示从哪一类数据取能量、用哪个类构建有限温度相图、调用哪个接口分析反应。简略问法只指定计算依据和目标，智能体要自己接上这些步骤。</p>
-<p>作者先关闭记忆，每题独立做三次，按题目要求的单位和容差对照参考答案。下表按<strong>所有尝试中答对的比例</strong>统计，五组均用 GPT-5。</p>
+<p><em>原文图 1｜b 中调度器根据问题和已有经验选择直接执行或交给 DeepSolver。c 展开了 DeepSolver 从查找用法到运行、诊断和整理结果的过程。</em></p>
+<p>CASCADE 收到问题先查以往解法。已有代码只需小改时，调度器直接检查依赖并运行。遇到陌生问题或执行失败时，DeepSolver 先查文档和示例，把网页或笔记本里的代码连同周围解释一起取回。执行智能体准备依赖，只试跑一次，同时保留代码、实际输出和错误。失败时，三个调试智能体从同一份现场记录出发并行修复。</p>
+<p>作者把搜索和借鉴既有解法称为持续学习，把回到软件环境检查猜测称为自我反思。比如读取属性报错，先在出错处查看实际返回对象的类型和字段，能分清是名称写错，还是函数返回了另一种对象。若连入口都找不到，就解析本地软件包，把类、函数、参数和导入关系连成图，顺着调用所需的定义查找。前一种办法能看到这次运行实际产生了什么，后一种能查到程序尚未走到的分支。最后由一个智能体核对输出是否回答了问题，并优先采用多条修复路径一致的结果。</p>
+<p>两类材料任务说明了为什么这两种能力要配合使用。给定一个 I4/mmm 晶体，程序用 pymatgen 得到点群 4/mmm，由反演中心排除压电性。如果把这个解法推广到别的晶体，还要处理没有反演中心却也不压电的 432 点群。作者发现生成的代码已经把这个例外写进去了。一条只对当前结构给出“否”的记录，无法保留这层可复用的判断。</p>
+<p><img src="../assets/20261218-22dce299/fig03.png" alt="压电性判别与两种 CHGNet 原子间势对晶体体积和密度的预测" loading="lazy" width="1587" height="1110" /></p>
+<p><em>原文图 3｜上方是晶体对称性判断。下方比较两种 CHGNet 势，右侧两个直方图更容易看出体积误差与密度误差的相反方向。</em></p>
+<p>另一项任务要求先提出可验证的预期，再处理 10 个实验晶体。若 GGA/GGA+U 训练的势继承了晶格常数偏大的趋势，相同组成下体积就会偏大、密度偏低。弛豫后平均误差分别为 +0.248 Å³/原子和 −0.099 g/cm³。换成 r²SCAN 训练的势，误差变为 +0.003 Å³/原子和 −0.004 g/cm³。两项指标来自同一批弛豫结构，体积和密度的反向变化还可以用来核对计算是否自洽。</p>
+<h2 id="section-4">同样使用 GPT-5，哪些环节最影响首次求解</h2>
+<p>SciSkillBench 包含 76 项数据任务和 40 项计算任务。以 600 K 时 Na₂O 与 TiO₂ 的反应为例，要找出自由能变化最负的产物组成并给出数值。详细题目指明数据出处、构建有限温度相图的类和分析反应的接口，简略题目则把这些选择留给智能体。作者先关闭记忆，让五套系统各做 116 题、每题三次，按最终答案的单位和容差判定成功。</p>
 <table>
 <thead>
 <tr>
-<th>求解方式</th>
-<th style="text-align:right">总体成功率</th>
-<th style="text-align:right">只给较少步骤提示的 58 题</th>
+<th>使用 GPT-5 的求解方式</th>
+<th style="text-align:right">348 次尝试的成功率</th>
+<th style="text-align:right">提示较少的 58 题对应尝试成功率</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>写一次代码并执行一次</td>
+<td>写一次代码并执行</td>
 <td style="text-align:right">35.63%</td>
 <td style="text-align:right">31.61%</td>
 </tr>
 <tr>
-<td>允许搜索和反复自行调试</td>
+<td>搜索并反复自行调试</td>
 <td style="text-align:right">89.66%</td>
 <td style="text-align:right">85.06%</td>
 </tr>
@@ -42,31 +50,30 @@
 <td style="text-align:right">79.89%</td>
 </tr>
 <tr>
-<td>OpenClaw，接入与 DeepSolver 相同的工具</td>
+<td>OpenClaw 接入与 DeepSolver 相同的工具</td>
 <td style="text-align:right">82.76%</td>
 <td style="text-align:right">77.01%</td>
 </tr>
 <tr>
-<td>CASCADE 的 DeepSolver</td>
+<td>DeepSolver</td>
 <td style="text-align:right"><strong>94.54%</strong></td>
 <td style="text-align:right"><strong>91.38%</strong></td>
 </tr>
 </tbody>
 </table>
-<p>最大的跃升发生在允许查资料和反复改错之后。再加入代码检索、面向实际环境的诊断和专门的并行调试，成功率又提高了 <strong>4.88 个百分点</strong>。期刊论文新增的 Codex 和 OpenClaw 对照，还让作者能追问通用智能体在求解时做了哪些不同的选择。例如，Codex 在 25.6% 的会话中调用内置搜索。OpenClaw 和搜索与自行调试组接入了同一个搜索服务，前者在 18.4% 的会话中使用了它，后者在专门提示下达到 95.8%。面对经常需要查阅软件文档的问题，作者认为，怎样引导智能体主动查找用法是影响表现的一个重要因素。</p>
+<p>从一次执行到允许搜索与调试，成功率提高了 54.03 个百分点。在此基础上，DeepSolver 再提高 4.88 个百分点。给系统接上工具，也未必能让它在合适的时候用起来。OpenClaw 和搜索加自行调试组使用同一个搜索服务，实际发起搜索的会话比例分别为 18.4% 和 95.8%。这为解释两者的差异提供了线索，其他流程设计也同时在变。</p>
 <p><img src="../assets/20261218-22dce299/fig02.png" alt="SciSkillBench 任务组成与不同系统在各类任务上的表现" loading="lazy" width="1587" height="1488" /></p>
-<p><em>图 2｜下排统计三次至少答对一次的题目比例。右图从简单题到难题，比较各系统的下降幅度。</em></p>
-<p>图 2 换了一个更直观的问法。给每道题三次机会，有多少题至少做对了一次？在提示较少、各系统普遍觉得困难的 13 题里，DeepSolver 做对过 13 题，搜索与自行调试组 10 题，Codex 9 题，OpenClaw 8 题。对这些要拼接多种软件功能的问题，多条求解路径尤其有用。</p>
-<h2 id="section-5">三、把正确解法留给另一个模型，究竟转移了什么</h2>
-<p>CASCADE 把当前会话的对话历史和可以跨会话检索的经验分开。交互使用时，研究者认可一项解法后，系统可以保存它。基准测试中，由评分程序在答案正确后触发写入，每题只保存一次，保存的是<strong>解题方法和代码</strong>，排除最终答案数值。</p>
-<p>写入时，系统一边让模型提炼经验、更新材料与性质、软件与函数之间的关系，一边把提交保存的原始内容完整保留下来。下次检索时，向量库按语义找到相近的任务和原始代码，关系图补出涉及的实体及其联系。这样既能用一句自然语言问题找到过去的任务，也能拿到函数参数等容易在概括时丢失的细节。</p>
-<p>作者让两个模型各自在同一套题上积累自己的记忆。GPT-5 从第一轮的 95.69% 升到第三轮的 100%，GPT-4.1-mini 从 72.41% 升到 84.48%。接着，作者冻结 GPT-5 积累的技能库。此时 <strong>116 道题都已有经过评分的正确解法</strong>，GPT-4.1-mini 在同一套题上再做三轮，每轮只能读取这份库。</p>
+<p><em>原文图 2｜下排改看每题前三次中至少成功一次的比例。右下角按难度分组，可见困难题上各系统能解出的题目范围。</em></p>
+<p>在提示较少的 13 道困难题里，DeepSolver 三次内全部做对过，搜索加自行调试组、Codex 和 OpenClaw 分别做对过 10、9 和 8 题。对积累技能而言，一道难题只要有一次成功，就有机会为下一轮留下一份可用的解法。</p>
+<h2 id="section-5">强模型留下的代码能帮小模型多少</h2>
+<p>交互时由研究者认可后保存，基准测试则由评分器确认答案正确后写入，每题只存一次，保留方法与代码，去掉最终答案数值。系统一边提炼出材料、性质、软件、函数间的关系，一边保留提交的原始内容。检索时用自然语言找到相似任务，再取出完整代码，避免函数参数之类的细节在概括时丢失。</p>
+<p>各自边做边积累时，GPT-5 从第一轮的 95.69% 升到第三轮的 100%，GPT-4.1-mini 从 72.41% 升到 84.48%。此时 GPT-5 建好的库已覆盖全部 116 题。作者冻结它，让 GPT-4.1-mini 在同一套题上只读这份库，再做三轮。</p>
 <table>
 <thead>
 <tr>
-<th>GPT-4.1-mini 使用的经验</th>
+<th>GPT-4.1-mini 的经验来源</th>
 <th style="text-align:right">三轮总体成功率</th>
-<th style="text-align:right">平均每次用时</th>
+<th style="text-align:right">平均用时</th>
 </tr>
 </thead>
 <tbody>
@@ -76,32 +83,22 @@
 <td style="text-align:right">190 秒</td>
 </tr>
 <tr>
-<td>边做边积累自己的解法</td>
+<td>逐步积累自己的解法</td>
 <td style="text-align:right">79.31%</td>
 <td style="text-align:right">134 秒</td>
 </tr>
 <tr>
-<td>只读 GPT-5 已建好的技能库</td>
+<td>只读 GPT-5 的完整解法库</td>
 <td style="text-align:right"><strong>96.55%</strong></td>
 <td style="text-align:right">142 秒</td>
 </tr>
 </tbody>
 </table>
-<p>这个对照把<strong>探索解法</strong>和<strong>使用已有解法</strong>分开了。较小的模型可以从更强模型已经试通的代码出发，省去重新摸索接口的过程。作者还观察到跨题复用。Materials Project 数据库收录了用不同密度泛函近似算得的材料性质，智能体把原来查询 GGA/GGA+U 数据的代码稍加修改，就能查另一种近似 r²SCAN 的结果。有些失败也发生在检索之后，模型已经拿到正确的代码，却在执行前改坏了其中一部分。</p>
-<h2 id="section-6">四、从检验机器学习势到操作自动化实验室</h2>
-<p>在一个计算案例里，研究者给出 10 个具有实验晶体结构的样本，让 CASCADE 先预测两种 CHGNet 原子间势会怎样偏离实验，再用数据验证。两种势学自不同的密度泛函理论计算。CASCADE 提出，若以 GGA/GGA+U 数据训练的势继承了晶格常数偏大的倾向，弛豫后每个原子占据的体积就会偏大，相同质量对应的密度就会偏低。</p>
-<p><img src="../assets/20261218-22dce299/fig03.png" alt="压电性判别与两种 CHGNet 原子间势对晶体体积和密度的预测" loading="lazy" width="1587" height="1110" /></p>
-<p><em>图 3｜上方根据反演对称性排除压电性。下方两张误差分布图显示，蓝色的体积误差偏正，密度误差偏负。</em></p>
-<p>CASCADE 对结构做弛豫，再逐一减去实验值。GGA/GGA+U 势给出的平均体积误差为每原子 +0.248 Å³，平均密度误差为 −0.099 g/cm³。r²SCAN 势相应为 +0.003 Å³ 和 −0.004 g/cm³。这个任务把物理假设落到了两个方向相反、能同时检验的量上。</p>
-<p>在自动化实验室 A-Lab，困难变成了怎样使用一套没有公开文档的内部软件。研究者给定 Li₂Fe₀.₈Ni₀.₂Cl₄ 的目标组成和混料、加热等工艺要求。CASCADE 从本地源码弄清实验任务怎样组装，遇到自动配平函数故障时自行计算化学计量，最后把任务交给实验室调度系统。研究人员确认代码后启动设备，并完成电化学阻抗谱测量。</p>
+<p><strong>同一套题上，能执行和改写正确解法的任务，远多于能独立摸索出解法的任务。</strong> 这 23.77 个百分点衡量的是已有解法覆盖时的收益。相关新任务的迁移另有实例，例如把 Materials Project 中提取 GGA/GGA+U 数据的代码改成查询 r²SCAN 结果。检索命中后仍有失败，模型有时会把本可直接执行的代码改坏。</p>
+<h2 id="section-6">没有公开文档时，第一份解法从哪里来</h2>
+<p>自动化实验室 A-Lab 用内部软件 Alab-GPSS 组装实验流程，再交由 AlabOS 调度。测试时前者既未公开也没有文档。研究者给出 Li₂Fe₀.₈Ni₀.₂Cl₄ 的目标组成和工艺条件后，CASCADE 只能从本地文件和源码查清如何创建任务。自动配平函数出错，它转而自己计算化学计量，经几次尝试提交成功。研究人员核查代码后启动设备，并亲自测量电化学阻抗谱。</p>
 <p><img src="../assets/20261218-22dce299/fig04.png" alt="A-Lab 合成任务、实验测量与阻抗谱拟合" loading="lazy" width="1587" height="936" /></p>
-<p><em>图 4｜左侧是合成任务与测量数据的传递过程，右下角的红线是 CASCADE 对蓝色阻抗数据的拟合。</em></p>
-<p>研究者把阻抗数据和样品尺寸交回 CASCADE。它用指定的等效电路拟合电阻，再结合样品厚度和截面积，求得离子电导率为 <strong>7.02 × 10⁻⁷ S/cm</strong>。作者报告这段拟合分析比原有专家程序快约 60 倍，拟合优度 R² 从 0.989 提高到 0.991。</p>
-<h2 id="section-7">五、回到 LiₓCoO₂，换一个会话还能沿用什么</h2>
-<p>平均嵌锂电压取决于两个锂含量端点的能量差。计算时要扣除转移的锂在金属锂中的参考能量，再按转移电荷折算成电压。因此，除了开头的 CoO₂ 端点，若要把电压分成两段，<strong>半脱锂时选哪个 Li₀.₅CoO₂ 构型，会同时影响两段结果</strong>。</p>
-<p>研究者第二次纠正了构型选法。先把 LiCoO₂ 扩成 2 × 2 × 1 超胞，在锂位点上设置各占一半的锂与空位，再枚举具体排布。用 Ewald 求和估计周期晶体中离子的静电能，先选出静电能最低的五个构型，再用原子间势分别弛豫，从中选取代表结构。这就把“去掉一半锂”变成了另一位研究者也可以执行的选择程序。</p>
-<p><img src="../assets/20261218-22dce299/fig05.png" alt="一次对话中补足锂空位排布方法，另一次对话中扩展至四种势和两个区间" loading="lazy" width="1587" height="1938" /></p>
-<p><em>图 5｜a 中研究者给出端点与半脱锂结构的构造方法。b 中新会话沿用这套方法，比较四种势的全程和分段电压。</em></p>
-<p>第一次对话中，CASCADE 用一种 SevenNet 势算出全区间平均电压 3.37 V，富锂半区间为 3.065 V。进入新会话后，研究者要求换成四种 SevenNet 势，并补算贫锂半区间。CASCADE 从记忆中取回前一次的做法，算得四组全区间平均电压分别为 3.37、3.70、3.38 和 4.08 V，再按已发表研究的比较方式画出全程与分段电压。实验全程均值为 4.21 V，其中使用 r²SCAN 数据的 SevenNet-MF-0 最接近这一数值。</p>
-<p>这也是最能说明“技能”含义的例子。留给下一次计算的关键经验，是怎样构造彼此可比的端点，以及怎样从众多锂空位排布中选出有代表性的中间态。模型可以重新选，区间可以再细分，研究者第一次参与时补上的科学判断，已经能随代码一起进入下一轮计算。</p>
+<p><em>原文图 4｜左侧标出实验任务提交和数据回传的位置。右下角是实测阻抗与等效电路拟合曲线。</em></p>
+<p>拿到阻抗谱和样品尺寸后，系统用指定等效电路拟合电阻，按厚度与截面积换算，得到离子电导率 <strong>7.02 × 10⁻⁷ S/cm</strong>。相对实验室原有代码，这一段拟合用时约为原来的 1/60，R² 从 0.989 升至 0.991。</p>
+<p>实验室和电池案例恰好补上彼此缺少的一环。软件接口可以靠读源码、试运行和报错逐步查清。一个化学式究竟对应哪条脱锂路径，程序即使跑通也未必会提醒人。把研究者补充的结构选择原则写进能执行、能修改的程序，下一位使用者才能从已经讨论清楚的科学前提出发，继续改变材料、模型和计算范围。</p>
 </div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

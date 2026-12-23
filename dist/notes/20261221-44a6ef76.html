@@ -1,36 +1,32 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HIVE 如何在预测哈密顿量的同时，挑出最值得用 DFT 重算的结构 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">用一次预测回答两个问题</a><a href="#section-3">怎样让每一步都在估计同一个量</a><a href="#section-4">哪些结构的误差更大</a><a href="#section-5">为什么增加推演步数会提高精度</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>HIVE 如何在预测哈密顿量的同时，挑出最值得用 DFT 重算的结构</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-12-21</span><span>7 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.29050" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Mingran Kong、Bartomeu Monserrat，<em>Stepwise Refinement and Label-Free Error Ranking for Kohn–Sham Hamiltonians</em>，2026 年 12 月 17 日。<a href="https://arxiv.org/abs/2612.29050" target="_blank" rel="noopener noreferrer">arXiv 预印本</a> · </p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HIVE 如何在预测哈密顿量的同时，挑出最值得用 DFT 重算的结构 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">同样把 MoS₂ 扰动 0.03 Å，哪一帧需要重算？</a><a href="#section-3">一条斜率恰好等于终点的直线</a><a href="#section-4">多算几步，究竟是哪一步变准了？</a><a href="#section-5">把平均消去的那一项留下来</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>HIVE 如何在预测哈密顿量的同时，挑出最值得用 DFT 重算的结构</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-12-21</span><span>7 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.29050" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Mingran Kong、Bartomeu Monserrat，<em>Stepwise Refinement and Label-Free Error Ranking for Kohn–Sham Hamiltonians</em>，2026 年 12 月 17 日。<a href="https://arxiv.org/abs/2612.29050" target="_blank" rel="noopener noreferrer">arXiv 预印本</a> · </p>
 <h2 id="section-1">原始摘要完整中文翻译</h2>
 <p>用机器学习预测 Kohn–Sham 哈密顿量，可以绕过昂贵的密度泛函理论（DFT）自洽计算，但实际应用还需要识别误差较大、应当用 DFT 重新计算的预测结果。我们提出 HIVE（哈密顿量迭代速度估计器），一种等变哈密顿量预测模型。它还能给出误差排序，在生成预测的逐步推演之外，无需额外求值速度场。训练时，模型只看到从零到目标哈密顿量的确定性路径上随机采样的一个点。推理时，我们把同一个速度场反复作用于模型不断更新的哈密顿量预测，这个过程称为逐步推演。采用这一策略，各步估计的均值给出最终哈密顿量，估计值的离散程度则提供一个无需标签的分数，可据此排列预测可能失准的先后次序。</p>
 <p>我们在四个采用 PBE 和 HSE06 标签的周期性体系基准上测试了 HIVE。就哈密顿量的平均绝对误差而言，HIVE 在其中三个基准上优于已报道的最佳结果，在第四个上与之持平。增加步数无需重新训练就能提高精度，主要原因是更细的推演产生了更准确的估计，取平均消除噪声的贡献较小。在新用 DFT 标注、结构发生偏移的数据上，用离散程度对各结构的误差排序，所得结果与真实误差的 Spearman 秩相关系数在三个 PBE 体系中均达到 0.98–0.99。总体而言，HIVE 能够同时给出准确的哈密顿量预测和实用的不确定性信号，无需另行训练一个模型。</p>
-<h2 id="section-2">用一次预测回答两个问题</h2>
-<p>假设手头有一批略微变形的单层 MoS₂ 结构，希望知道晶格形变怎样改变能带。常规 DFT 要从猜测的电子密度出发，构造描述电子运动的哈密顿量，求解电子态，更新密度，反复计算直至自洽。机器学习可以从原子结构直接预测收敛后的哈密顿量，再由它求能带。可是一批结构里，恰好有些局部环境偏离了训练数据。<strong>如果只能挑一部分结构做自洽计算，应该先算哪些？</strong></p>
-<p>通常可以独立训练几个模型，把彼此预测差得最远的结构放到前面。HIVE 把比较放进一个模型的推理过程里。它让同一个网络沿一条路径反复估计同一个终点，用每一步的回答更新下一步的输入。最后，<strong>这些回答的均值就是预测结果，它们彼此相差多远则用来给结构排队</strong>。</p>
-<h2 id="section-3">怎样让每一步都在估计同一个量</h2>
-<p>以文中的单层 MoS₂ 为例，一帧结构有 25 个钼原子、50 个硫原子，合计 1,125 个原子轨道。哈密顿量写成矩阵，每个元素描述一对轨道之间的耦合。作者把同一个原子上各轨道的矩阵块放在图的节点上，原子之间以及与相邻晶胞中原子之间的矩阵块放在边上。网络满足旋转等变性，即整体旋转晶体时，预测矩阵随轨道基底按相应的规则变换。</p>
-<p>训练时，作者用固定尺度把 DFT 给出的目标矩阵归一化，记作 $Q$。从零矩阵向它画一条直线，进度为 $t$ 时，线上对应的矩阵就是 $tQ$。这条线在任何位置的斜率都是 $Q$。因此，网络只要学会从原子结构、当前矩阵和进度预测<strong>路径的斜率</strong>，每一步输出的恰好都是对完整目标矩阵的估计。这里的“速度”指矩阵随路径进度的变化率，整个过程中的原子位置固定。</p>
+<h2 id="section-2">同样把 MoS₂ 扰动 0.03 Å，哪一帧需要重算？</h2>
+<p>取 18 帧单层 MoS₂，沿随机方向挪动原子，扰动幅度都设成 0.03 Å。各帧实际偏离原结构的均方根位移略有不同。按这个距离给它们排队，和按预测哈密顿量的真实误差排队，两个次序的秩相关仅为 <strong>0.09</strong>。用 HIVE 在预测过程中留下的一组中间结果排序，相关性升至 <strong>0.94</strong>。</p>
+<p>两种排法都不用提前拿到新结构的 DFT 结果。前一种量的是原子挪了多远，后一种问的是，<strong>同一个网络看到自己上一步算出的矩阵后，会在多大程度上改变对最终答案的判断？</strong> 要让后者有意义，得先让每一步都在回答同一个问题。</p>
+<h2 id="section-3">一条斜率恰好等于终点的直线</h2>
+<p>在局域原子轨道基组下，Kohn–Sham 哈密顿量是一张矩阵。文中的单层 MoS₂ 超胞有 25 个钼和 50 个硫，共 1,125 个轨道。同一原子上各轨道间的矩阵块放在图的节点上，不同原子间的耦合块放在边上，跨周期边界的相互作用也包含在内。旋转整块晶体时，网络让这些矩阵块随轨道基底一起变换。</p>
+<p>常规 DFT 从电子密度猜测出发，反复构造并求解哈密顿量，更新密度直至自洽。这样的迭代中，前后两步的矩阵本来就应该变化。作者想把各步间的差异拿来估计风险，于是另外构造了一条容易比较的路径。</p>
+<p>把已经自洽的 DFT 矩阵按固定尺度归一化，记为 $Q$。从零矩阵到 $Q$ 画一条直线，进度 $t$ 处的矩阵为 $tQ$。沿线任一点，矩阵对进度的导数都等于 $Q$。因此只要训练网络预测这条路径上的“速度”，它在每一步给出的就恰好是对<strong>完整目标矩阵</strong>的估计。变化的是矩阵，原子坐标全程固定。</p>
 <p><img src="../assets/20261221-44a6ef76/fig01.png" alt="图 1 从零矩阵出发的确定性路径和各步估计之间的分散程度" loading="lazy" width="1648" height="440" /></p>
-<p><em>图 1　b 中每个结构对应一条直线，d 中小箭头的方向和长度反映各步估计。</em></p>
-<p>这个构造借用了流匹配的直线路径。给定晶体结构，起点固定为零，终点也由该结构的 DFT 结果确定。每个训练样本只需随机抽一个进度。抽到 $t=0.4$ 时，把 $0.4Q$ 连同结构和进度一起送入网络，监督目标是 $Q$。训练时可以直接写出中间矩阵，省去了从头走完整条路径的成本。</p>
-<p>到了预测新结构时，已知的只有几何和初始的零矩阵。以四步推演为例，网络第一次给出估计 $q_0$，程序把它的四分之一加到零矩阵上。第二次，网络看到原来的几何、更新后的矩阵 $q_0/4$ 和进度 $1/4$，给出新的完整估计 $q_1$。再把 $q_1/4$ 加到当前矩阵上。这样走完四步，累加结果恰好是 $(q_0+q_1+q_2+q_3)/4$。最后乘回归一化尺度，得到物理单位下的哈密顿量。</p>
+<p><em>图 1｜b 中每种结构对应一条从零出发的直线。d 中各步箭头可以彼此比较，所有箭头共同偏向一侧时，箭头间的差异看不出这种偏差。</em></p>
+<p>训练时，每个样本随机抽一个进度即可。例如抽到 0.4，直接把几何、0.4 和 $0.4Q$ 送给网络，让它输出 $Q$，无需模拟前面走过的路。预测新结构时没有 $Q$ 可用。假定分四步走，网络从零矩阵给出第一份完整估计 $q_0$，程序只把它的四分之一加入当前矩阵。到进度 1/4，网络读入 $q_0/4$，重新估计终点，得到 $q_1$。再走一步，矩阵就变成 $(q_0+q_1)/4$。如此累加到最后，终点恰好是四次估计的平均值。乘回原来的尺度就得到哈密顿量。</p>
 <p><img src="../assets/20261221-44a6ef76/fig02.png" alt="图 2 同一网络按步更新矩阵并计算分歧，供选择结构做 DFT" loading="lazy" width="1648" height="872" /></p>
-<p><em>图 2　中间的蓝框反复调用同一个网络，绿色框输出各步估计。右侧用这些估计的分歧为候选结构排序。</em></p>
-<h2 id="section-4">哪些结构的误差更大</h2>
-<p>作者将每一步给出的<strong>完整估计</strong>减去它们的均值，在真实轨道对应的矩阵元素及所有步骤上取均方根，得到离散度 $D_M$。这区分了两件容易混淆的事。推演时，累加得到的中间矩阵会从零一路增长，这是有意设计的。各步对最终矩阵的估计却应当接近，估计之间的分歧才是风险信号。计算分数只用到推理时已经产生的输出。</p>
-<p>他们为单层石墨烯、单层 MoS₂ 和双层石墨烯各选 18 个初始结构。每个结构生成一组随机原子位移，沿同一组方向取 0、0.03、0.1、0.3 和 1 Å 五种扰动幅度。每个体系因此有 90 个结构。模型用八步推演算出矩阵和分数，作者再用 OpenMX 重新做 DFT，把每个结构的矩阵元平均绝对误差（MAE）当作排序依据，与模型给出的顺序比较。</p>
-<p><img src="../assets/20261221-44a6ef76/fig03.png" alt="图 3 真实矩阵误差随各步分歧增大，右下角小图显示三模型集成" loading="lazy" width="1648" height="640" /></p>
-<p><em>图 3　彩色点表示五档扰动下重新标注的结构，灰点表示原测试集。小图采用三个独立训练模型之间的分歧。</em></p>
-<p>在各体系内部汇总五档扰动，真实误差跨越约三个数量级。两套排序的 Spearman 秩相关系数在三个体系中依次为 <strong>0.988、0.988 和 0.981</strong>，越接近 1 表示顺序越一致。分别训练三个模型、每个走八步，用模型间分歧来排序，得到 0.987、0.984 和 0.989。HIVE 用一个模型的八次计算，就能在这组结构扰动上得到相近的排序。</p>
-<p>值得细看的是同一档扰动内的比较。大幅度挪动原子通常就会增加误差，单靠原子偏离初始位置的程度，跨档排序也能达到 0.97 以上。可在 MoS₂ 的 <strong>0.03 Å</strong> 这一档，各结构几何扰动相近，实际位移大小与预测误差的秩相关只有 <strong>0.09</strong>，而 $D_M$ 与误差的秩相关达到 <strong>0.94</strong>。在这一组看起来偏离程度相仿的结构中，模型自身的分歧帮忙挑出了最容易出错的那几帧。</p>
-<p><img src="../assets/20261221-44a6ef76/fig05.png" alt="图 5 对照原子位移幅度和各步分歧给出的误差排序" loading="lazy" width="1648" height="1088" /></p>
-<p><em>图 5　上排按几何位移比较，下排按各步分歧比较。中列蓝点对应 MoS₂ 的 0.03 Å 扰动。</em></p>
-<p>这个分数最直接的用途是分配复算顺序。如果每一步都把同一个矩阵元估偏了相同的量，取平均后这部分误差还在，步骤间却没有分歧。因而要把分数换成“误差超过多少 meV 就送回 DFT”的阈值，还需要用目标体系的标签校准。在原始测试集较窄的误差范围内，三个体系的秩相关也分别变为 0.902、0.705 和 0.425。</p>
-<h2 id="section-5">为什么增加推演步数会提高精度</h2>
-<p>把整段路径分得更细，网络就会在不同进度读到不同的中间矩阵。作者为每套基准单独训练模型，随后固定权重，只变更推理步数。前三项采用 PBE 泛函生成的标签，最后一项采用计算代价更高的杂化泛函 HSE06。表中数值都是哈密顿量矩阵元的 MAE，单位为 meV。</p>
+<p><em>图 2｜中间蓝框始终使用同一套权重。绿色框输出各步的完整估计，右边利用这些估计间的分歧挑选复算对象。</em></p>
+<p>这里有个潜在的捷径。只要把训练输入 $tQ$ 除以 $t$，似乎不看原子结构也能答对。可若推理时真的这么做，第二步会把 $q_0/4$ 除以 1/4，原样交回 $q_0$，以后每一步也只会重复第一份答案。</p>
+<p>作者特意把两个输入错配。拿 MoS₂ 的 A 帧构造中间矩阵，保持它不变，只把原子坐标换成 B 帧。若网络只做除法，输出应该纹丝不动。在 40 对测试结构上，从进度 1/8 到 7/8，换坐标引起的输出变化仍达到两帧真实矩阵差异的 <strong>95% 到 78%</strong>。越往后中间矩阵的影响越大，几何信息始终是主要依据。</p>
+<h2 id="section-4">多算几步，究竟是哪一步变准了？</h2>
+<p>第二次估计已经能读到第一步预测的轨道耦合。它本身有没有变准，把每一次的完整输出单独拿去跟 DFT 比较就知道了。单层 MoS₂ 四步推演中，第一次估计的均方误差为 0.0279 meV²，后三次分别为 0.0126、0.0113 和 0.0128 meV²。最后取平均得到 0.0110 meV²。<strong>即便只拿第二次的输出，误差也已经减半。</strong> 平均四次的额外收益小得多。</p>
+<p>这一点可以精确拆开。对任一矩阵元，各步估计相对真实值的均方误差，等于均值相对真实值的平方误差，加上各步围绕均值的方差。对所有有效矩阵元求平均，等式仍成立。于是，拿一步预测与多步均值比较，改善可以分成两份，一份来自沿途估计本身更准，另一份来自平均时消去了各步之间的分歧。</p>
+<p><img src="../assets/20261221-44a6ef76/fig04.png" alt="图 4 推演步数增加后均方误差改善来自哪些部分" loading="lazy" width="1648" height="660" /></p>
+<p><em>图 4｜a 和 c 分别追踪单步估计的波动与共同偏差怎样减小，b 单列平均消去的分歧。三个面板的纵轴尺度不同。</em></p>
+<p>在单层石墨烯上，从一步到八步，取平均消去的分歧只占均方误差改善的 21%。换成更常用的矩阵元平均绝对误差（MAE），下表给出同一套权重在不同步数下的表现，每个体系分别训练，单位为 meV。</p>
 <table>
 <thead>
 <tr>
-<th>体系</th>
-<th style="text-align:right">HIVE 一步</th>
+<th>体系与泛函</th>
+<th style="text-align:right">一步</th>
 <th style="text-align:right">四步</th>
 <th style="text-align:right">八步</th>
 <th style="text-align:right">此前文献最佳</th>
@@ -38,28 +34,28 @@
 </thead>
 <tbody>
 <tr>
-<td>单层石墨烯，PBE</td>
+<td>单层石墨烯 PBE</td>
 <td style="text-align:right">0.0815</td>
 <td style="text-align:right">0.0675</td>
 <td style="text-align:right">0.0665</td>
 <td style="text-align:right">Hot-Ham 0.07</td>
 </tr>
 <tr>
-<td>单层 MoS₂，PBE</td>
+<td>单层 MoS₂ PBE</td>
 <td style="text-align:right">0.1119</td>
 <td style="text-align:right">0.0653</td>
 <td style="text-align:right">0.0626</td>
 <td style="text-align:right">Hot-Ham 0.12</td>
 </tr>
 <tr>
-<td>双层石墨烯，PBE</td>
+<td>双层石墨烯 PBE</td>
 <td style="text-align:right">0.1325</td>
 <td style="text-align:right">0.1179</td>
 <td style="text-align:right">0.1172</td>
 <td style="text-align:right">Hot-Ham 0.15</td>
 </tr>
 <tr>
-<td>双层石墨烯，HSE06</td>
+<td>双层石墨烯 HSE06</td>
 <td style="text-align:right">0.1409</td>
 <td style="text-align:right">0.1129</td>
 <td style="text-align:right">0.1100</td>
@@ -67,9 +63,16 @@
 </tr>
 </tbody>
 </table>
-<p>八步结果在单层石墨烯上按 Hot-Ham 报告的小数位数持平，其余三项都有改善。MoS₂ 的变化最直观，从一步走到四步就降低了 <strong>41.6%</strong>。作者还把这四次输出分别拿去和 DFT 比较。第一次只有结构和零矩阵可用，均方误差为 0.0279 meV²。接下来三次能看到前面推演出的状态，误差分别降到 0.0126、0.0113 和 0.0128 meV²。把四个估计平均，最终误差为 0.0110 meV²。可见，后面几次估计单独拿出来，也已经比第一次准得多。</p>
-<p><img src="../assets/20261221-44a6ef76/fig04.png" alt="图 4 推演步数增加后均方误差改善来自哪些部分" loading="lazy" width="1648" height="660" /></p>
-<p><em>图 4　a、b、c 分别显示单步估计的波动降低、取平均消去的分歧和共同偏差减小所贡献的收益。</em></p>
-<p>作者进一步分解了四套基准上的均方误差。以单层石墨烯为例，从一步增加到八步，取平均消去各步分歧只占总改善的 <strong>21%</strong>。主要收益来自更细的推演让网络在沿途给出更好的估计。前几步收益最大，随后逐渐趋于平缓，双层石墨烯的 PBE 误差在超过 16 步后还略有回升。推演步数因此是可以随算力调整的参数。在一张 A100 上预测含 72 个原子的单层石墨烯，模型从一步的 137 毫秒增加到八步的 922 毫秒。</p>
-<p>这套设计还可以迁移到别的哈密顿量网络。作者将中间矩阵、进度输入和同一训练目标接入 DeepH-E3，在单层石墨烯上，各学习率阶段的最佳验证误差降低了 2.5%–7%，各步分歧与测试误差的秩相关达到 0.939。<strong>可复用的做法是让迭代中的每一次输出都有同一个物理含义</strong>。这样，原本用于改善预测的中间结果，也能告诉研究者应把有限的自洽计算优先用在哪些结构上。</p>
+<p>按此前报告的精度，八步在第一项持平，后三项更低。MoS₂ 前四步已把 MAE 降低 41.6%，再加四步只降低 0.0027 meV。双层石墨烯 PBE 超过 16 步后误差甚至略有回升。步数也直接影响用时。单张 A100 上处理 72 原子的单层石墨烯，从一步的 137 毫秒增加到八步的 922 毫秒。</p>
+<h2 id="section-5">把平均消去的那一项留下来</h2>
+<p>上面的分解里，只有各步围绕均值的方差完全不需要 DFT 真值。把它开平方，就得到作者用来排序的离散度 $D_M$。它比较各步给出的完整估计，避开了从零逐渐长大的中间矩阵。只要已经决定走八步，计算这个分数就不用再调用网络。</p>
+<p>作者给单层石墨烯、单层 MoS₂ 和双层石墨烯各取 18 个母结构。对同一个母结构固定一组随机位移方向，把扰动幅度依次设成 0、0.03、0.1、0.3 和 1 Å。每个体系得到 90 帧，用 OpenMX 重新做 PBE 自洽计算，逐帧计算矩阵元 MAE，才能知道真实误差排序。</p>
+<p><img src="../assets/20261221-44a6ef76/fig03.png" alt="图 3 真实矩阵误差随各步分歧增大，右下角小图显示三模型集成" loading="lazy" width="1648" height="640" /></p>
+<p><em>图 3｜横轴为八步估计的离散度，纵轴为真实 MAE。彩色点覆盖五档位移，灰色点是原测试集，插图用三个独立模型的分歧排序。</em></p>
+<p>混合五档后，误差跨约三个数量级。三个体系中 $D_M$ 与真实误差的 Spearman 秩相关依次为 <strong>0.988、0.988、0.981</strong>，三个模型集成则为 0.987、0.984、0.989。但分档本身就很容易。仅用几何位移，三个体系的总体相关性也都超过 0.97。</p>
+<p><img src="../assets/20261221-44a6ef76/fig05.png" alt="图 5 对照原子位移幅度和各步分歧给出的误差排序" loading="lazy" width="1648" height="1088" /></p>
+<p><em>图 5｜上排按实际位移排序，下排按离散度排序。中列蓝点是开头那批 MoS₂，比较同一颜色内各点的顺序才能排除扰动档位的影响。</em></p>
+<p>这正是开头那组 0.09 和 0.94 的意义。即使已经知道原子大致挪了多远，网络各步的分歧仍能补充信息。到了 1 Å 那一档，MoS₂ 的相关性却降至 0.25。这时许多预测的误差已经大到接近跃迁积分本身，挑出整批失效结构比给它们精细排序更可靠。</p>
+<p>更根本的限制也能从同一个等式读出。若八步把某个耦合都高估同样的量，方差为零，误差却完整地保留下来。原始测试集内，三个体系的秩相关分别只有 0.902、0.705 和 0.425。要按某个 meV 阈值自动决定是否复算，仍须在目标体系上校准。</p>
+<p>作者还做了一个小规模选样实验。把 100 个新构型混进原训练集，每轮选 20 个补充训练，按分歧选能避开大量旧样本，学习曲线接近直接按真实误差选。若候选全是新结构，五轮下来几乎人人都会选完这 100 个，分歧排序也没有稳定胜过随机抽样。<strong>发现当前模型在哪些结构上容易算错，与判断补算哪一个结构最能改善下一版模型，是两个不同的问题。</strong> HIVE 直接给出了前一个问题所需的信号。</p>
 </div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

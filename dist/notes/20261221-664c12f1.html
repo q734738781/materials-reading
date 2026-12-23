@@ -1,82 +1,96 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>机器学习无轨道 DFT 怎样从求电子密度走到优化分子结构 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">同一个能量，沿两个方向求导</a><a href="#section-3">原子移动时，哪些变化必须算进力里</a><a href="#section-4">把核梯度拿来训练，实际求解时还能受益吗</a><a href="#section-5">追到能量极小值，结构能有多准</a><a href="#section-6">把分子放大，和改变成键方式，难度差在哪里</a><a href="#section-7">一个甲基为什么值得单独扫一遍</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>机器学习无轨道 DFT 怎样从求电子密度走到优化分子结构</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-12-21</span><span>9 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acs.jctc.6c01673" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Tobias Kaczun、Christof A. Gehrig、Manuel V. Klockow、Fred A. Hamprecht、Andreas Dreuw，<em>Analytic Nuclear Gradients for Machine-Learned Orbital-Free DFT</em>，<em>Journal of Chemical Theory and Computation</em>，2026 年 12 月 14 日。<a href="https://doi.org/10.1021/acs.jctc.6c01673" target="_blank" rel="noopener noreferrer">论文</a> · <a href="https://github.com/sciai-lab/structures25-nuclear-gradients" target="_blank" rel="noopener noreferrer">代码</a> · <a href="https://huggingface.co/sciai-lab/structures25-nuclear-gradients" target="_blank" rel="noopener noreferrer">模型</a></p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>无轨道 DFT 怎样算出与电子能量一致的力，让分子沿势能面走到平衡结构 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">算一次力，先要把电子密度优化到什么程度？</a><a href="#section-3">固定系数，电子云依然会动</a><a href="#section-4">把同一个导数用作训练目标</a><a href="#section-5">怎样单独量出走错位置的代价？</a><a href="#section-6">一个甲基转错近 60°，意味着势能面错了多少？</a><a href="#section-7">更大的分子与会断键的分子</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T5</div><h1>无轨道 DFT 怎样算出与电子能量一致的力，让分子沿势能面走到平衡结构</h1><div class="article-meta"><span>电子结构学习</span><span>收录 2026-12-21</span><span>9 分钟阅读</span></div><a class="original" href="https://doi.org/10.1021/acs.jctc.6c01673" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Tobias Kaczun、Christof A. Gehrig、Manuel V. Klockow、Fred A. Hamprecht、Andreas Dreuw，<em>Analytic Nuclear Gradients for Machine-Learned Orbital-Free DFT</em>，<em>Journal of Chemical Theory and Computation</em>，2026 年 12 月 14 日。<a href="https://doi.org/10.1021/acs.jctc.6c01673" target="_blank" rel="noopener noreferrer">论文</a> · <a href="https://github.com/sciai-lab/structures25-nuclear-gradients" target="_blank" rel="noopener noreferrer">代码</a> · <a href="https://huggingface.co/sciai-lab/structures25-nuclear-gradients" target="_blank" rel="noopener noreferrer">模型</a></p>
 <p></p>
 <h2 id="section-1">原始摘要完整中文翻译</h2>
 <p>要将机器学习无轨道密度泛函理论（ML-OFDFT）拓展到分子结构预测，准确且内部自洽的核梯度至关重要。我们为采用原子中心密度表示的 ML-OFDFT 推导了解析核梯度，并引入核梯度损失，用于以改善核梯度为目标的微调。所得模型保持了稳定的变分密度优化，相较先前最先进的方法显著降低了总能量误差，并在先前的 ML-OFDFT 泛函无法收敛的情况下得到了收敛的几何结构。与各自的基础泛函相比，使用核梯度损失微调后的泛函具有更低的梯度误差，对于 eSEN 架构，还能得到更准确的优化几何结构。在从 QM7X 测试集选出的 20 个分子上，采用严格判据重新优化时，微调后的 eSEN 泛函达到 95% 的数值收敛率，相对于 Kohn–Sham（KS）参考结果，键长误差小于 1 皮米，二面角平均误差为 0.6°，并且能够泛化到尺寸大得多的 QMugs 化合物。基于 eSEN 的模型还能够定量再现多种甲基旋转的能量曲线。虽然剧烈重排和成键连接关系的改变仍具挑战，可能使计算收敛到与 KS 参考结果不同的极小值，但这些结果已经表明，ML-OFDFT 是优化中性有机分子几何结构的可行工具。支持本研究的源代码和训练好的模型均已公开。</p>
-<h2 id="section-2">同一个能量，沿两个方向求导</h2>
-<p>给定一组原子坐标，求出能量最低的电子密度，解决的是电子怎样分布。要让分子从一个扭曲的构型走向平衡结构，还要回答一个问题。如果让某个原子沿某个方向挪一点，电子重新达到基态后，总能量会升高还是降低？这个变化率就是<strong>核梯度</strong>，取负号就是原子所受的力。</p>
-<p>无轨道密度泛函理论直接优化电子密度，省掉了常规 KS-DFT 中逐个求解占据轨道的工作。困难在于，通常借助轨道计算的电子动能，现在也得从密度得出。作者用神经网络学习这部分能量及交换关联能。本文的进展是让<strong>同一套泛函既能稳定地求出电子基态，又能给出驱动原子移动的、与该能量一致的力</strong>，并用实际的几何优化和扭转扫描检验这两步能否配合起来。</p>
+<p>在 100 个 QM7X 小分子上，两套 eSEN 泛函都让几何优化器报了 100 次收敛。再把每个分子沿各个振动方向轻轻推一下，结果就分开了。基础泛函有 14 个结构还能往低能方向走，加入核梯度训练后只剩 6 个。两套泛函都很擅长算总能量，为什么找极小值的能力还会差这么多？</p>
+<p>分子优化器每一步都要根据势能面的<strong>斜率</strong>决定原子往哪儿走。即使两条能量曲线只相差很小，在接近谷底、真正的斜率已经接近零时，微小起伏就可能改变力的方向。对于直接从电子密度算能量的模型，这里还有一个容易忽略的问题。原子移动时，用来描述密度的基函数也跟着移动。漏掉这部分变化，优化器拿到的力和它试图降低的能量就对不上了。</p>
+<h2 id="section-2">算一次力，先要把电子密度优化到什么程度？</h2>
+<p>常规 Kohn–Sham DFT 借助轨道算电子动能。无轨道 DFT 直接调整电子密度，作者用网络从密度和核构型预测动能与交换关联能之和，另行计算电子间库仑排斥、电子与核的吸引和核间排斥。电子密度展开在原子中心的高斯函数上，权重记作 $p$，核坐标记作 $R$。这样，分子的总能量就是同一个函数 $E(p,R)$。</p>
 <p><img src="../assets/20261221-664c12f1/fig01.png" alt="图1 电子密度优化与几何优化的双循环" loading="lazy" width="1600" height="1273" /></p>
-<p><em>图 1　蓝色内循环更新电子密度，粉色外循环移动原子。右下图展示一个较大分子的能量和核梯度如何随优化下降。</em></p>
-<p>以图 1c 的 QMugs 分子为例，先用力场给出大致几何，再把电子密度写成许多以各原子为中心的高斯函数之和。每个函数的权重组成向量 $p$。固定原子坐标 $R$，将元素种类、坐标和这组密度系数输入网络。把网络给出的能量与直接计算的电子间静电排斥、电子与原子核的吸引、核间排斥加在一起，就有了总能量 $E(p,R)$。</p>
-<p>内循环沿能量对 $p$ 的梯度调整电子分布，每次都扣除会改变总电子数的分量，直到在允许的方向上无法继续降低能量。外循环随后计算能量对 $R$ 的导数，由几何优化器决定各原子下一步怎样移动。由于相邻两步的结构接近，上一轮收敛的密度系数可以直接用作下一轮的初值。图 1c 中最终结构与 KS 优化结果的全原子均方根偏差为 0.11 Å。</p>
-<h2 id="section-3">原子移动时，哪些变化必须算进力里</h2>
-<p>设内循环找到的最优密度系数是 $p_0(R)$。对外循环真正关心的能量求导，得到</p>
+<p><em>原文图 1｜a 中蓝色循环固定原子、调整电子，粉色循环用收敛密度算力、移动原子。c 是从力场几何出发优化一个较大 QMugs 分子的过程，终点与 KS 参考相差 0.11 Å。</em></p>
+<p>内循环每次沿能量下降方向修改 $p$，先投影掉会改变总电子数的分量。收敛后得到 $p_0(R)$。外循环实际沿着电子始终处于基态时的能量曲线走，它的导数为</p>
 <p>$$
 \frac{dE(p_0(R),R)}{dR}
 =\left.\frac{\partial E}{\partial R}\right|_{p_0}
-+(\nabla_p E)^\mathsf{T}\frac{dp_0}{dR}.
++(\nabla_pE)^{\mathsf T}\frac{dp_0}{dR}.
 $$</p>
-<p>右边第二项看起来需要追踪整段电子优化。当内循环已经收敛，能量沿所有保持电子数的系数变化方向都达到驻点。平移一个高斯函数不会改变它的积分，所以核位移引起的最优系数变化仍然保持电子数。这使第二项恰好为零。</p>
-<p>第一项里还有个容易漏掉的变化。想象把一个氧原子拉开一点，即使所有系数都固定，原本以氧为中心的高斯函数也会跟着移动。它与其他原子上高斯函数的重叠会变，空间中的电子密度随之改变。过去只取 Hellmann–Feynman 项的做法考虑了核位置变化直接引起的静电作用变化，漏掉了基函数随核移动产生的贡献，后者常称为类 Pulay 项。</p>
+<p>如果右边第二项必须显式计算，每移动一个核都要追踪最优电子密度怎样响应。好在平移高斯函数不改变其空间积分，核移动前后电子总数又相同，$dp_0/dR$ 因此落在保持电子数的方向上。在这些方向上，内循环收敛恰好意味着能量的一阶变化为零。<strong>变分条件消去的是最优系数对坐标的响应。</strong> 实际计算若提前停掉内循环，这个消去也就只近似成立。</p>
+<h2 id="section-3">固定系数，电子云依然会动</h2>
+<p>以拉长一根 C–O 键为例。即使冻结所有权重，氧上的高斯函数也会随氧核远离碳，两个中心的密度重叠随之变化。电子间的库仑能会变，电子与核的吸引能也会变。只计算核势移动对给定空间密度的作用，再加核间排斥的导数，就漏掉了这部分基函数响应。它属于图 2 中的类 Pulay 项。</p>
 <p><img src="../assets/20261221-664c12f1/fig02.png" alt="图2 解析核梯度中的显式核坐标与基函数响应" loading="lazy" width="1370" height="430" /></p>
-<p><em>图 2　黄色是核位置直接改变静电作用的贡献。粉色覆盖基函数移动和学习泛函等额外贡献。</em></p>
-<p>图 2 左下角还有一项与网络输入有关。原子中心的高斯函数彼此重叠，作者用随几何变化的矩阵 $X(R)$ 变换密度系数，网络实际收到的是 $X(R)p$。这样做让系数之间的距离更好地反映两份电子密度的差别。求核梯度时，即使 $p$ 已固定，$X(R)p$ 仍然会变。作者把这一变化沿网络求导，再与网络直接感受到的原子坐标变化、各项静电积分的导数汇总，得到解析核梯度。</p>
-<h2 id="section-4">把核梯度拿来训练，实际求解时还能受益吗</h2>
-<p>作者在原有近平衡构型之外加入大量扰动结构。几何优化经过的键长与扭转角常常偏离平衡值，恰好需要这些样本告诉模型，沿哪个方向移动能把结构拉回来。总计 771,447 个构型都含至多 20 个非氢原子，参考计算统一采用 PBE/6-31G(2df,p)。</p>
+<p><em>原文图 2｜上排把总能量拆成四项，下排按相同次序求导。最左下角把网络对坐标的直接依赖与经由输入变换产生的间接依赖分开。</em></p>
+<p>网络里还藏着一处坐标依赖。作者为改善密度表示，将原始系数变为 $q=X(R)p$ 再输入网络。原子靠近或远离时，基函数之间的关系变了，变换矩阵 $X$ 也要更新。因此冻结 $p_0$ 后，网络给出的动能加交换关联能 $F$ 对核坐标的导数仍有两项，</p>
+<p>$$
+\left.\partial_R F\right|_{p_0}
+=\left.\partial_R F\right|_{q}
++(\nabla_qF)^{\mathsf T}(\partial_R X)p_0.
+$$</p>
+<p>把这两项与各项静电积分的完整导数相加，取负号，就得到外循环需要的力。求导过程中可以省掉整条密度优化轨迹，同时保留基函数和网络输入随几何改变的效应。下一步移动原子后，用上一步的密度系数起步，重新做电子优化。</p>
+<h2 id="section-4">把同一个导数用作训练目标</h2>
+<p>解析求导保证力与模型自身的能量一致，模型的斜率离 KS 还有多远，则要靠参考数据约束。平衡几何上各原子的总受力几乎为零，单看这些点，很难学到一根键被拉长后应有多大的回复力。作者在 771,447 个构型里加入大量扰动结构，其中 QM7X 和 QMugsX 合计占 67.6%，参考计算采用 PBE/6-31G(2df,p)。</p>
 <p><img src="../assets/20261221-664c12f1/fig03.png" alt="图3 平衡与扰动结构组成的训练集" loading="lazy" width="1458" height="751" /></p>
-<p><em>图 3　QM7X 和 QMugsX 提供的扰动结构合计占 67.6%。</em></p>
-<p>作者比较两种图神经网络。Graphormer 利用近邻在各原子周围建立局部坐标系。eSEN 让特征按规定的旋转规律变化，使分子整体转动时能量保持不变。两者都先学习能量及能量对密度系数的导数，再各自微调一份，加入核梯度损失（NGL）。具体地，从 KS 的总核梯度扣掉无轨道方法已直接算出的经典贡献，剩下的就是网络应当补足的导数。微调让网络在每个原子的三个坐标方向上逼近这个目标。</p>
-<p>训练若在参数每次更新后都重新求一遍电子基态，成本很高。作者直接在预先保存的 KS 基态密度上计算这项损失。这样就产生了一个可检验的问题，模型实际使用时要自己优化电子密度，届时微调带来的梯度改善还能保留多少？</p>
-<p><img src="../assets/20261221-664c12f1/fig04.png" alt="图4 QMugs分子上的每原子总能量误差" loading="lazy" width="1423" height="924" /></p>
-<p><em>图 4　按分子量分组，紫色为上一代 STRUCTURES25，橙色和棕色为两个 eSEN 模型。</em></p>
-<p>先看内循环。对 800 个至少含 21 个非氢原子的 QMugs 分子，新泛函全部完成密度优化。上一代 STRUCTURES25 的分子总能量平均绝对误差为 14.76 kcal/mol，更新训练数据和模型后，eSEN 为 1.50，eSEN NGL 为 1.59 kcal/mol。能量精度的大幅改善在基础 eSEN 上已经出现，核梯度微调的收益集中在势能面的斜率上。</p>
+<p><em>原文图 3｜右下和左下两组提供偏离平衡的构型。所有训练分子最多含 20 个非氢原子。</em></p>
+<p>作者先让 Graphormer 和 eSEN 分别学习能量及其对密度系数的导数，再各取一份模型加入核梯度损失（NGL）微调。对每个核的每个笛卡尔方向，从 KS 总梯度扣掉无轨道表示下显式计算的经典项，余量交给网络去拟合。这样定义目标有个好处，KS 与无轨道方法用不同方式表示密度，即使分项的导数有差异，网络也能把它补进总梯度。</p>
+<p>微调时作者直接使用存好的 KS 参考密度，省去每更新一次网络就重新寻优的代价。真正使用时网络只能拿到自己求出的密度。要确认训练有效，就得检验换掉密度以后梯度的改善还能保留多少。</p>
 <p><img src="../assets/20261221-664c12f1/fig05.png" alt="图5 在参考密度和模型自洽密度下比较核梯度误差" loading="lazy" width="1600" height="668" /></p>
-<p><em>图 5　左图给模型 KS 密度，右图用模型自己求得的密度。深色柱显示加入核梯度监督后的误差。</em></p>
-<p>再看力。作者从 QM7X、QM9 和 QMugsX 各取 250 个留出样本。左右两图中，同一种模型的柱高相近，说明换成模型自己求得的密度后，梯度改善仍然保留。例如在 QM9 的自洽密度上，eSEN 的核梯度分量平均绝对误差从约 0.65 降至 0.33 kcal/(mol·Å)。采用相同设置继续训练、只去掉核梯度损失时，改善幅度小得多。</p>
-<h2 id="section-5">追到能量极小值，结构能有多准</h2>
-<p>作者从 QM7X 选取 100 个小分子。训练集中见过这些分子的相关构型，这一步检验模型能否沿熟悉的势能面稳定走到最低点附近。常规宽松判据下，两个 eSEN 模型都让 100 个结构收敛。作者进一步计算能量对坐标的二阶导数，检查各方向的曲率。若沿某方向还能从驻点往下走，找到的便是鞍点。<strong>经过核梯度微调后，判为真正极小值的结构从 86 个增至 94 个。</strong></p>
-<p>对其中 20 个分子收紧判据，两个 eSEN 模型都收敛了 19 个，两个 Graphormer 模型分别收敛了 6 个和 7 个。以下误差以各自收敛的结构计算。iRMSD 是允许分子平移、旋转和等价原子重排后，与 KS 参考结构之间的全原子均方根偏差。</p>
+<p><em>原文图 5｜a 输入 KS 密度，b 让模型自己优化密度。每对柱中深色为加入 NGL 的结果，在两种输入下都更低。</em></p>
+<p>以 QM9 为例，用模型自洽密度算力，eSEN 的梯度分量平均绝对误差由约 0.65 降至 0.33 kcal/(mol·Å)。只按同样设置延长训练、去掉 NGL，改善要小得多。反过来看，总能量和电子密度的精度还有轻微损失。</p>
+<p><img src="../assets/20261221-664c12f1/fig04.png" alt="图4 QMugs分子上的每原子总能量误差" loading="lazy" width="1423" height="924" /></p>
+<p><em>原文图 4｜在超出训练尺寸的 QMugs 分子上，纵轴按每个原子折算能量误差。两条 eSEN 曲线都明显低于紫色的上一代 STRUCTURES25。</em></p>
+<p>这组测试的 800 个分子至少有 21 个非氢原子，新模型都完成了密度优化。按整个分子计，上一代泛函总能量平均绝对误差为 14.76 kcal/mol，基础 eSEN 已降到 1.50，加入 NGL 后为 1.59 kcal/mol。密度 $L^2$ 误差也从 0.054 略增至 0.058。<strong>更新训练数据和模型带来了主要的能量收益，额外监督核梯度改善的是沿势能面移动所依赖的力。</strong></p>
+<h2 id="section-5">怎样单独量出走错位置的代价？</h2>
+<p>回到开头那 100 个小分子。训练中有同一批分子的相关构型，适合先检查模型在熟悉区域能否稳定优化。常规判据下两个 eSEN 都全部收敛，数值 Hessian 检查给出 86 和 94 个极小值。两个 Graphormer 虽也有 92 和 94 个结构收敛，判为极小值的只有 41 和 49 个。几何优化器停步时，残余力可以很小，沿某个方向的曲率却仍为负。</p>
+<p>作者另取其中 20 个分子收紧判据。两个 eSEN 都收敛 19 个，两个 Graphormer 只有 6 和 7 个。为了把终点的位置偏差与模型能量偏差分开，作者把模型终点 $R_{\rm ML}$ 交回 KS 做一次单点计算。在同一张 KS 势能面上比较它和 KS 终点 $R_{\rm KS}$，就知道只因几何不同损失了多少能量。在同一几何 $R_{\rm ML}$ 上比较两种方法，则能单独量出泛函误差。</p>
+<p><img src="../assets/20261221-664c12f1/fig06.png" alt="图6 将几何误差与能量泛函误差拆开及甲基转动个例" loading="lazy" width="1600" height="1321" /></p>
+<p><em>原文图 6｜a 中橙色曲线上两点的高度差衡量几何代价，右侧蓝橙两点的高度差衡量泛函误差。c 中骨架几乎重合，右端三个氢却明显错开。</em></p>
 <table>
 <thead>
 <tr>
-<th>QM7X 严格优化</th>
-<th style="text-align:right">平均 iRMSD</th>
-<th style="text-align:right">键长平均绝对误差</th>
-<th style="text-align:right">键角平均绝对误差</th>
-<th style="text-align:right">二面角平均绝对误差</th>
+<th>严格优化中各自收敛的结构</th>
+<th style="text-align:right">eSEN</th>
+<th style="text-align:right">eSEN 加 NGL</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>eSEN</td>
+<td>全原子平均 iRMSD</td>
 <td style="text-align:right">0.04 Å</td>
-<td style="text-align:right">0.04 pm</td>
-<td style="text-align:right">0.10°</td>
-<td style="text-align:right">0.77°</td>
+<td style="text-align:right">0.02 Å</td>
 </tr>
 <tr>
-<td>eSEN NGL</td>
-<td style="text-align:right">0.02 Å</td>
+<td>键长平均绝对误差</td>
+<td style="text-align:right">0.04 pm</td>
 <td style="text-align:right">0.02 pm</td>
-<td style="text-align:right">0.06°</td>
+</tr>
+<tr>
+<td>二面角平均绝对误差</td>
+<td style="text-align:right">0.77°</td>
 <td style="text-align:right">0.62°</td>
+</tr>
+<tr>
+<td>几何偏差的平均绝对能量代价</td>
+<td style="text-align:right">0.019 kcal/mol</td>
+<td style="text-align:right">0.013 kcal/mol</td>
+</tr>
+<tr>
+<td>同一几何上的泛函平均绝对误差</td>
+<td style="text-align:right">0.069 kcal/mol</td>
+<td style="text-align:right">0.069 kcal/mol</td>
 </tr>
 </tbody>
 </table>
-<p><img src="../assets/20261221-664c12f1/fig06.png" alt="图6 将几何误差与能量泛函误差拆开及甲基转动个例" loading="lazy" width="1600" height="1321" /></p>
-<p><em>图 6　a 将两种优化结果放到同一条 KS 势能曲线上比较。c 中右端甲基转动使氢原子明显错开。</em></p>
-<p>图 6a 提供了一个很实用的比较办法。把机器学习优化的构型交回 KS 做单点计算，与 KS 自己优化出的构型比较，两者的能量差就单独衡量了几何偏差的代价。在上述严格优化中，这项平均绝对偏差从 0.019 降至 0.013 kcal/mol，而两种泛函在各自优化构型上的能量预测误差同为 0.069 kcal/mol。微调确实使找到的结构更接近 KS 极小值。</p>
-<h2 id="section-6">把分子放大，和改变成键方式，难度差在哪里</h2>
-<p>作者再从 QMugs 选出 22 个含 21–31 个非氢原子的分子，尺寸都超过训练上限。基础 eSEN 收敛 21 个，微调后收敛 20 个。收敛结构的平均 iRMSD 从 0.21 降到 0.15 Å，二面角误差从 2.15° 降到 1.13°，几何偏差的能量代价从 0.36 降到 0.13 kcal/mol。图 7b 的同一个分子在四种泛函下都能收敛，经过微调的 eSEN 将结构偏差从 0.87 降到了 0.35 Å。</p>
-<p><img src="../assets/20261221-664c12f1/fig07.png" alt="图7 训练尺寸之外QMugs分子的结构变化与能量比较" loading="lazy" width="1600" height="1134" /></p>
-<p><em>图 7　左图横轴是初始结构偏差，纵轴是优化后偏差。位于虚线下方的点比初始结构更接近 KS 结果。</em></p>
-<p>换成分子式相同、连接方式各异的 C₈H₁₄N₂O₃ 构造异构体，模型面对的困难就变了。一些初始结构会在 KS 优化中断键、成键，甚至分裂。两个 eSEN 模型都达到 98% 的数值收敛率，微调也将几何偏差的能量代价从 4.48 降到 2.15 kcal/mol。但图 8d 中，KS 优化让原先相距 1.46 Å 的两个氧分开到 3.82 Å。微调模型仍停留在靠近起始结构的极小值，与起点相差 0.33 Å，与 KS 的结果相差 1.38 Å。作者据此指出，若要进一步用于反应路径计算，训练数据还需要覆盖这类伴随成键变化的大幅重排。</p>
-<p><img src="../assets/20261221-664c12f1/fig08.png" alt="图8 构造异构体测试与大幅重排的例子" loading="lazy" width="1600" height="1555" /></p>
-<p><em>图 8　右下角叠合图展示同一个分子经两种方法优化后走向不同的结构。</em></p>
-<h2 id="section-7">一个甲基为什么值得单独扫一遍</h2>
-<p>图 6c 中的 3-戊炔-2-醇是严格优化里最显眼的偏差。远端甲基比 KS 结果多转了近 60°，使全原子偏差达到约 0.39 Å，可两种构象用 KS 计算只差约 0.025 kcal/mol。要判断模型能否描述这种很软的运动，需要知道甲基转动一整圈时，沿途每一点的能量怎样变化。</p>
-<p>作者每隔 15° 固定一个二面角，放开其余自由度重新优化。在与杂原子相邻、与芳杂环相连的例子里，eSEN 模型能重现能量随角度起伏的形状和幅度。所有受约束扫描点与对应 KS 结构的全原子偏差最大仅 0.012 Å。三键旁的甲基则有一道极低的旋转势垒，KS 只给出 0.0183 kcal/mol。微调后的 eSEN 高估了 0.0224 kcal/mol，连曲线峰谷所在的角度也发生了偏移。这样就能理解，为何分子骨架几乎重合，放开这个转角后，模型仍会选中另一个朝向。</p>
+<p>iRMSD 在平移、转动和原子置换后衡量两套坐标的差别。微调使这项平均偏差减半，同一几何上的能量误差却没变。把两笔误差分开，才看得出梯度训练让原子停在了更合适的位置。</p>
+<h2 id="section-6">一个甲基转错近 60°，意味着势能面错了多少？</h2>
+<p>图 6c 的 3-戊炔-2-醇给出一个看似严重的例外。三键另一端的甲基转了近 60°，全原子偏差约 0.39 Å，可两种构象在 KS 下只差约 0.025 kcal/mol。作者把甲基每转 15° 固定一次，放松其他自由度，直接追踪整圈能量变化。</p>
 <p><img src="../assets/20261221-664c12f1/fig09.png" alt="图9 不同局部化学环境下的甲基弛豫扭转扫描" loading="lazy" width="1600" height="886" /></p>
-<p><em>图 9　上排比较旋转能量，中排显示相对能偏差，下排比较结构。右列三键旁甲基的能量起伏尤其小。</em></p>
-<p>这项工作把电子密度、单点能量和结构弛豫放在了同一个变分计算里。原子中心基函数随核移动的贡献被纳入解析导数后，训练时就能直接约束这套泛函给出的力。对近平衡的中性有机分子，作者展示了从模型自身优化出的电子密度出发，沿这些力反复移动原子，确实能找到接近 KS 结果的平衡结构，还能分辨不同化学环境中的扭转势垒。</p>
+<p><em>原文图 9｜上排比较扭转曲线，下排比较受约束结构。三列的能量纵轴量程相差很大，尤其要看右列峰谷所在的角度。</em></p>
+<p>杂原子旁和芳杂环上的甲基，两个 eSEN 泛函都重现了主要的能量起伏。三键旁的甲基，KS 势垒却只有 0.0183 kcal/mol。微调模型仅高估了 0.0224 kcal/mol，就已经超过整道真实势垒的高度，峰谷位置也跟着错开。所有受约束扫描点与 KS 几何的偏差最大才 0.012 Å，说明在指定转角下其余原子能摆得很准。一旦放开这个极软的自由度，最有利的转角仍会选错。</p>
+<h2 id="section-7">更大的分子与会断键的分子</h2>
+<p>换到 22 个含 21–31 个非氢原子的 QMugs 分子，基础 eSEN 和微调模型分别收敛 21 和 20 个。在各自收敛的结构中，平均 iRMSD 从 0.21 降到 0.15 Å，二面角误差从 2.15° 降到 1.13°，几何能量代价从 0.36 降到 0.13 kcal/mol。图 7b 中同一个大分子的偏差从 0.87 降至 0.35 Å。即使多了许多可转动的键，改善局部梯度仍能改善整体构象。</p>
+<p><img src="../assets/20261221-664c12f1/fig07.png" alt="图7 训练尺寸之外QMugs分子的结构变化与能量比较" loading="lazy" width="1600" height="1134" /></p>
+<p><em>原文图 7｜a 中落在对角线以下的分子，经优化比起点更接近 KS 终点。b 对照同一分子上各个方法找到的构象。</em></p>
+<p>C₈H₁₄N₂O₃ 构造异构体提出了另一种要求。有的初始连接方式在 KS 优化中会发生断键、成键乃至碎裂。两个 eSEN 仍有 98% 的数值收敛率，微调把几何代价从 4.48 降至 2.15 kcal/mol，但图 8d 中微调模型停在离起点仅 0.33 Å 的地方，与重排后的 KS 终点相差 1.38 Å。</p>
+<p><img src="../assets/20261221-664c12f1/fig08.png" alt="图8 构造异构体测试与大幅重排的例子" loading="lazy" width="1600" height="1555" /></p>
+<p><em>原文图 8｜d 中先比较上排的初始构型和 KS 终点，再看下排模型终点与二者的叠合。这里差异涉及整个局部成键环境。</em></p>
+<p>甲基旋转和异构体重排都可能留下较大的坐标偏差，化学含义却很不同。前者只要极小的能量误差就能改换朝向，后者要求模型在原有连接方式失稳时也能给出正确的下降方向。解析核梯度把求电子基态、计算原子受力和优化中性有机分子的平衡几何统一在同一套泛函里。进一步用于反应路径时，真正要补的是连接关系变化沿途的能量与力。</p>
 </div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

@@ -1,59 +1,55 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>微调机器学习势时，为什么早期要找罕见构型，后期才看模型分歧？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">四个势给出相似的力，什么时候值得信？</a><a href="#section-3">归一化流给已有构型打分，每轮只新增一次 DFT 计算</a><a href="#section-4">选样标准为何要变？从 44 个大误差里找到了几个</a><a href="#section-5">换到液态水，16 帧能否学到更昂贵的杂化泛函结果？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>微调机器学习势时，为什么早期要找罕见构型，后期才看模型分歧？</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-12-14</span><span>6 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.10220" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>Songze Huo、Xiao-Ming Cao</strong>  ·  <em>Identifying Informative Configurations for Training Machine Learning Potentials</em>  ·  2026 年 12 月 7 日<br />
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>机器学习势微调到哪一步，模型分歧才比构型稀缺更能预报大误差？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">只查四个模型分歧最大的构型，早期漏掉近九成大误差</a><a href="#section-3">先限定在哪些结构里挑，再比较四个势的力预测</a><a href="#section-4">用一半的杂化泛函标注，水的平衡密度能算到多准</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>机器学习势微调到哪一步，模型分歧才比构型稀缺更能预报大误差？</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-12-14</span><span>6 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.10220" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>Songze Huo、Xiao-Ming Cao</strong>  ·  <em>Identifying Informative Configurations for Training Machine Learning Potentials</em>  ·  2026 年 12 月 7 日<br />
 <a href="https://arxiv.org/abs/2612.10220" target="_blank" rel="noopener noreferrer">arXiv 预印本 2612.10220</a> · <a href="https://arxiv.org/abs/2612.10220">论文 PDF</a></p>
 <h2 id="section-1">原始摘要完整中文翻译</h2>
 <p>识别信息量大的构型，是用少量数据训练机器学习势（MLP）的关键。当模型对目标体系的了解有限时，依赖模型的不确定性估计可能漏掉关键构型，而构型分布稀疏也未必意味着训练价值高。我们发现，随着微调推进，构型密度与模型委员会分歧这两种指标在识别大预测误差方面的相对有效性会发生逆转。</p>
 <p>利用这种互补性，我们建立了一个联合概率框架，让构型选择从连续归一化流支持的密度引导探索，逐渐转向由不确定性驱动的模型细化。对于 Pt₁₃，用选出的 256 个构型微调即可找回 PBE 参考势能面的全局最低能结构基元，而仅靠委员会分歧或最远点采样选取训练数据得到的势，在弛豫时都无法保持这一结构基元。对于液态水，无需辅助的差分机器学习势（Δ-MLP），只用 16 个 revPBE0-D3 参考构型微调就能重现参考液态结构，所得平衡密度也比两种基线方法各使用 32 个构型时更准确。我们的发现表明，考虑构型信息量在学习过程中的变化，可以有效利用有限数据来适配预训练机器学习势。</p>
-<h2 id="section-2">四个势给出相似的力，什么时候值得信？</h2>
-<p>用预训练势去搜索 13 个铂原子组成的团簇，手头有一批候选构型，下一笔密度泛函理论（DFT）计算经费该花在哪个构型上？一个常见做法是把同一个预训练势独立微调几次，让这组模型组成一个“委员会”。对同一结构，如果各模型预言的原子受力很不一致，就优先给这个结构做 DFT 计算。这个策略叫委员会查询（QBC）。</p>
-<p>这里有个很容易漏掉的情况。预训练的 MACE-OMAT-small 把 Pt₁₃ 的最低能结构认错了，甚至从正确结构出发做弛豫，也会把它推向别处。微调刚开始时，几个势继承了同一个起点，可能一致地把力预测错。作者发现，<strong>在训练初期，找出已有数据很少覆盖的几何构型，更容易发现大误差。等势逐渐学会这个体系，几个模型彼此有多大分歧才更有用。</strong></p>
+<p>把密度泛函理论（DFT）算出的 Pt₁₃ 最低能结构交给机器学习势，让它从这个位置开始做几何优化。如果铂原子自行挪动，最后连邻接关系都变了，给全局搜索再多几百次尝试又能怎样？即使偶然到达正确的位置，下一次弛豫也会把团簇带走。</p>
+<p>预训练的 MACE-OMAT-small 就有这个问题。更棘手的是，用这个势先跑搜索、再挑结构去算 DFT，连手里有哪些候选也受它支配。作者只看搜索轨迹中的原子坐标，估计每种构型在整批候选里有多常见。最密集的区域恰好围着 MACE 认错的最低点。构型越少见，MACE 给出的能量往往越高，两者的秩相关系数高达 0.96。<strong>原势对稳定性的误判，已经影响了下一轮可以学到什么。</strong></p>
+<h2 id="section-2">只查四个模型分歧最大的构型，早期漏掉近九成大误差</h2>
+<p>如果在同一批 DFT 数据上独立微调四个势，可以用它们预测的原子力有多分散，决定下一次把哪个结构送去算 DFT。这叫委员会查询（QBC）。几个模型从同一套预训练参数出发，遇到训练数据很少涉及的结构时，完全有可能一起沿用原势的错误判断。于是作者另找了一个独立于力预测的信号，衡量候选构型在<strong>已经做过 DFT 的样本</strong>中有多罕见。</p>
 <p><img src="../assets/20261214-83f1c1f1/fig01.png" alt="构型覆盖与模型分歧的关系" loading="lazy" width="1008" height="524" /></p>
-<p><em>图 1｜绿点所在区域样本稀少，紫点接近模型难以判定的边界，红点兼具两种特征。</em></p>
-<h2 id="section-3">归一化流给已有构型打分，每轮只新增一次 DFT 计算</h2>
-<p>作者先用预训练势做原子模拟，攒出一批候选。Pt₁₃ 的候选来自寻找不同局部极小值的轨迹，液态水的候选来自分子动力学。起初随机挑一个构型，用目标精度的 DFT 算能量和力。从这时起，同一份已标注数据分两路使用。</p>
-<p><strong>一路只看原子坐标，估计这种几何在已标注数据中有多常见。</strong> 连续归一化流（CNF）学习一套可逆的坐标变换，把简单的已知分布变成训练构型的分布。作者用流匹配训练网络，让它给出变换过程中每个原子该往哪里移动。给一帧候选坐标，就可以反向追溯到起始分布中的位置，再用沿途空间体积的膨胀或收缩修正起点的概率密度，得到这个构型的密度 q(x)。作者用负对数似然 −log q(x) 排序，分数越高，说明这类几何在当前训练集里越少见。</p>
-<p>这里的密度衡量的是<strong>已标注构型对几何空间的覆盖</strong>。把它用到 Pt₁₃ 上，流模型不需要知道能量，也不需要生成新的团簇，直接对已有的搜索轨迹打分即可。对整个候选池单独拟合一次流做诊断，作者发现样本最密集的地方恰好在预训练势偏爱的错误最低点附近。只在这里多取几帧，很容易反复学到同一类结构。</p>
-<p><strong>另一路用坐标、能量和力微调四个势，再比较它们给出的力。</strong> 作者把两路结果用在先后两步里。先按流模型的分数筛出最少见的一批候选，在这一批里才按力的分歧排序，取分歧最大的一个去算 DFT。把新结构和标签加回去，更新流模型和势，再选下一帧。作者把这套渐进式选择方法称为 pCNF-QBC。</p>
-<p><img src="../assets/20261214-83f1c1f1/fig02.png" alt="逐步放宽密度筛选的主动学习循环" loading="lazy" width="1560" height="642" /></p>
-<p><em>图 2｜沿右侧蓝框从下往上看，先按密度缩小候选范围，再让委员会从中选出一个构型。</em></p>
-<p>以 Pt₁₃ 为例，到积累 64 个标注构型为止，每轮只让剩余池里密度最低的 5% 进入分歧排序。随后逐步放宽，标注数到 256 时，范围扩大到 100%。<strong>改变的是哪些构型有资格参加比较。</strong> 早期，哪怕几个模型在罕见区域也相当一致，选出的构型仍来自这个区域。后期，常见结构中尚未学好的部分也有机会得到标注。</p>
-<h2 id="section-4">选样标准为何要变？从 44 个大误差里找到了几个</h2>
-<p>作者用已有的 DFT 结果检验这套想法。对每个剩余构型，先算四个势相对 DFT 的力均方根误差，再取四者的平均值，把误差最大的 10% 当作最想抓到的对象。现在假设分别按稀有程度或分歧大小，只查看排名靠前的四分之一，能覆盖其中多少个？</p>
+<p><em>图 1｜原文用分类边界示意两种选样理由。红点既远离样本密集区，又靠近模型难以判断的边界。</em></p>
+<p>两种信号谁更可靠，可以用剩余构型的 DFT 结果事后检验。作者沿同一次联合选样过程截取两个阶段，给每个待选结构算出四个势相对 DFT 的力均方根误差，再对四个误差取平均。把误差最大的十分之一圈出来，按两种信号各查排名最靠前的四分之一，看能找到圈中多少个。</p>
 <table>
 <thead>
 <tr>
-<th>已标注构型数</th>
-<th style="text-align:right">剩余构型中的大误差样本</th>
-<th style="text-align:right">看最稀有的四分之一</th>
-<th style="text-align:right">看分歧最大的四分之一</th>
+<th>已标注数</th>
+<th style="text-align:right">剩余构型数</th>
+<th style="text-align:right">查最罕见的四分之一</th>
+<th style="text-align:right">查分歧最大的四分之一</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>64</td>
-<td style="text-align:right">44 / 436</td>
-<td style="text-align:right"><strong>37 / 44（84.1%）</strong></td>
-<td style="text-align:right">5 / 44（11.4%）</td>
+<td style="text-align:right">436</td>
+<td style="text-align:right"><strong>37/44（84.1%）</strong></td>
+<td style="text-align:right">5/44（11.4%）</td>
 </tr>
 <tr>
 <td>256</td>
-<td style="text-align:right">25 / 244</td>
-<td style="text-align:right">3 / 25（12.0%）</td>
-<td style="text-align:right"><strong>17 / 25（68.0%）</strong></td>
+<td style="text-align:right">244</td>
+<td style="text-align:right">3/25（12.0%）</td>
+<td style="text-align:right"><strong>17/25（68.0%）</strong></td>
 </tr>
 </tbody>
 </table>
-<p>随机查看四分之一，平均也能找出约 25%。早期只看分歧，命中比例甚至低于这一水平。后期反过来，如果继续死守最稀有的区域，25 个大误差会漏掉 22 个。这里的四分之一用于比较两种指标的识别能力，实际选样时用的是图 2 中逐渐扩大的范围。</p>
+<p>第一次查，靠分歧找到的大误差只有 5 个，随机挑四分之一平均还能找到 11 个。第二次查，最罕见的一组中却只剩 3 个大误差。随着更多几何环境进入训练集，一个结构即便长得少见，模型也可能已经能把力算准。这时再坚持只找罕见结构，就会错过常见区域里几个模型仍有争议的细节。</p>
+<h2 id="section-3">先限定在哪些结构里挑，再比较四个势的力预测</h2>
+<p>这项观察给出了一个很具体的做法。微调之初，四个势已经参与选样，但它们只能在训练集覆盖最差的区域里选。等标注积累起来，再把选择范围逐步扩大到全部候选。这样既不要求早期的模型自己发现共同的盲点，也不必把罕见程度和力的分歧换算到同一尺度。</p>
+<p>判断覆盖程度用的是连续归一化流（CNF）。从一个概率密度已知的简单分布出发，作者训练等变网络 PaiNN，让它学会怎样连续移动原子坐标，使最终构型服从已标注样本的分布。实际打分时把这套变换倒过来走，追溯候选坐标来自起始分布的哪个位置。沿途还要记录一小团相邻坐标被压缩或拉伸了多少，同样的概率质量挤进越小的空间，密度就越高。由此求出候选的密度 q(x)，按 −log q(x) 从大到小排，就能找出已标注构型最少覆盖的区域。</p>
+<p><img src="../assets/20261214-83f1c1f1/fig02.png" alt="逐步放宽密度筛选的主动学习循环" loading="lazy" width="1560" height="642" /></p>
+<p><em>图 2｜原文 pCNF-QBC 的一次迭代。新结构的坐标更新密度估计，坐标连同能量和力更新模型委员会，右侧蓝框合并两路结果。</em></p>
+<p>以 Pt₁₃ 为例，随机标注第一帧后，每轮只新增一帧。积累到 64 帧时，剩余 436 帧中只有密度最低的约 22 帧能进入比较，四个势从中选出力分歧最大的一帧。此后逐步放宽比例，到 256 帧时全部候选都能参加。这里的 5% 到 100% 是预先设定的选样进度，表中的 25% 则是比较两种指标时统一采用的检查范围。</p>
 <p><img src="../assets/20261214-83f1c1f1/fig03.png" alt="铂团簇误差识别能力反转和不同起点的结构搜索" loading="lazy" width="1374" height="1389" /></p>
-<p><em>图 3｜a 中深蓝点是成功识别的大误差构型。b、c 展示候选池的采样偏向，d 的三颗星标出从不同几何出发首次找到目标结构的时刻。</em></p>
-<p>选样差异最终改变了势能面上<strong>哪种结构能稳定存在</strong>。作者让三种方法从同一个候选池各选 256 帧，用同样的自旋极化 PBE 计算标注，在相同条件下微调 MACE。第三种方法是最远点采样（FPS），每次在 MACE 的特征空间里，选出离已有样本集合最远的一帧。图 3b 的红点说明，按这个标准拉开距离后，仍有不少构型集中在预训练势偏好的区域。</p>
-<p>从二十面体、立方八面体和十面体分别出发，作者用每个微调势做 500 步极小值跳跃搜索，即反复跳出当前能谷，再弛豫到新的局部极小值。最后用 PBE 对所得结构重新计算单点能。pCNF-QBC 分别在第 73、232 和 138 步找到了参考最低能结构的同一种排列，具有一个镜面（Cₛ 对称性）。图 3d 展示的结构与参考值只差 0.004 eV。只用 QBC 或 FPS 都停在另一种 C₂ᵥ 构型，分别高出 0.140 和 0.143 eV。</p>
-<p>更有解释力的对照，是直接把正确答案交给三种势弛豫。只有 pCNF-QBC 保持了原来的原子连接关系。另两个势会把它扭曲，这就解释了为什么连搜索起点都换了，仍然找不回这个最低点。</p>
-<h2 id="section-5">换到液态水，16 帧能否学到更昂贵的杂化泛函结果？</h2>
-<p>对液态水，作者想把一个按 PBE 这类半局域泛函训练的势，直接微调到成本高出至少一个数量级的杂化泛函 revPBE0-D3 水平。以往可以另训一个差分势，专门补偿两种计算精度之间的偏差。这里直接更新原势，每个昂贵标签都要尽量用在能改变液态结构和热力学预测的构型上。</p>
-<p>作者用预训练势在 300 K 模拟 128 个水分子，从同一批快照中分别挑出 8、16 或 32 帧，按 revPBE0-D3 计算能量和力。微调后，在 300 K、1 bar 下让体积自由变化，观察水分子如何排列以及最终能压到多密。每种势独立模拟四次，每次取 30 ps 做统计。</p>
+<p><em>图 3｜a 中横虚线上方是误差最大的十分之一，右侧阴影是每种指标选中的四分之一。上下两行中深蓝点从左图转向右图。b、c 展示预训练势留下的采样偏好，d 给出三条独立搜索路径。</em></p>
+<p>回到开头的弛豫实验。三种方法各选 256 帧做自旋极化 PBE 标注，采用相同条件微调。只按分歧选，或者在 MACE 特征空间里每次选离已有样本最远的一帧（FPS），得到的势都会使正确结构变形。图 3b 解释了为什么强调多样性的 FPS 也可能失手。许多彼此在特征空间里相距较远的红点，仍聚集在原势偏爱的同一个能谷附近。</p>
+<p>联合选样得到的势既能保住参考结构，也能从别处找到它。从二十面体、立方八面体和十面体出发，反复跳出能谷再弛豫，分别在第 73、232、138 步首次到达具有 Cₛ 对称性的目标构型。用 PBE 重算单点能，图中所得结构只比参考最低点高 0.004 eV。另两种势搜索 500 步后找到的都是 C₂ᵥ 结构，QBC 和 FPS 分别高出 0.140 和 0.143 eV。选样方式改变了势能面上能保留下来的局部极小值，因而直接改变了搜索结果。</p>
+<h2 id="section-4">用一半的杂化泛函标注，水的平衡密度能算到多准</h2>
+<p>团簇搜索只要丢掉一个关键能谷就可能失败。液态水恰好考察另一面，许多构型的相对权重共同决定了平均结构和体积。作者从 128 个水分子在 300 K 下的模拟轨迹中挑帧，用昂贵的 revPBE0-D3 杂化泛函重算，直接微调原来的 PBE 级势，省去另训一个势来拟合两种泛函之差的步骤。</p>
 <p><img src="../assets/20261214-83f1c1f1/fig04.png" alt="液态水在两种标注预算下的氧氧径向分布函数" loading="lazy" width="1020" height="584" /></p>
-<p><em>图 4｜紫线为杂化泛函参考结果，绿线为 pCNF-QBC。左图放大第一峰，右图放大第一、第二配位壳层之间的谷底。</em></p>
-<p>氧氧径向分布函数表示，以一个氧原子为中心，在某个距离找到另一个氧的相对概率。第一峰反映最近邻集中在什么距离，紧随其后的谷底反映两层近邻之间有多少水分子。8 帧时，单用分歧选样把第一峰估得过高。到 16 帧，两种基线仍把谷底估得过低，pCNF-QBC 已经贴近参考曲线。</p>
-<p>再看对体积变化更敏感的平衡密度。目标泛函给出 <strong>1.026 g/cm³</strong>。pCNF-QBC 用 16 帧得到 <strong>1.002 ± 0.005 g/cm³</strong>，相差 0.024 g/cm³。即使把标注数翻倍到 32 帧，FPS 和 QBC 也分别只得到 0.988 和 0.987 g/cm³，偏差仍有 0.038 和 0.039 g/cm³。</p>
-<p>这两项任务给出的共同启发是，预训练势在新体系上最需要补的知识会发生变化。起初要让训练数据走出原势反复访问的那片结构空间，等模型已经见过足够多种几何，再把昂贵的计算集中到模型意见仍不一致的地方。对铂团簇，这决定了搜索时能否保住正确的能谷。对液态水，这决定了少量高精度标签能否同时改善局部排列和整体密度。</p>
+<p><em>图 4｜原文在 300 K、1 bar 下比较氧氧径向分布函数。8 帧时看左图约 2.8 Å 处的第一峰，16 帧时看右图约 3.5 Å 处的第一谷。紫线为 revPBE0-D3 参照。</em></p>
+<p>8 帧时，QBC 的第一峰过高，意味着最近邻氧过于集中在这一距离。增到 16 帧，几条曲线的峰顶已很接近，但 QBC 和 FPS 给出的谷底仍然偏低，低估了落在第一、第二配位壳层之间的氧原子比例。联合选样的绿线已经贴近参考值。</p>
+<p>让模拟盒在恒压下自行改变体积，差别更清楚。四条独立轨迹各统计 30 ps，联合选样用 16 帧得到 <strong>1.002 ± 0.005 g/cm³</strong>，与目标泛函的 1.026 g/cm³ 相差 0.024 g/cm³。FPS 和 QBC 用到 32 帧，分别得到 0.988 和 0.987 g/cm³，偏差仍有 0.038 和 0.039 g/cm³。这里检验的是对目标泛函的复现程度，实验密度约为 0.997 g/cm³，两种参照要分开看。</p>
+<p>水的结果说明，调整选样顺序也能节省迁移到更高电子结构精度所需的标注。至于在一个新体系里该何时放宽筛选，Pt₁₃ 给出的可迁移做法是用留出的参考力检查两种排序各能找回多少大误差。64 帧和 256 帧记录的是这个团簇上两次检查的时点，换体系后真正需要重新判断的是模型分歧从何时起能可靠地指向错误。</p>
 </div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

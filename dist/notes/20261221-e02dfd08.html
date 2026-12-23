@@ -1,60 +1,62 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用同一个 MatterGen 生成和筛选拓扑材料，为什么适度引导能找到更多候选 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">只见过晶体结构，模型怎么知道去哪里找拓扑材料</a><a href="#section-4">生成时偏向目标，偏多少才合适</a><a href="#section-5">为什么再筛一次，反而能保留更多目标结构</a><a href="#section-6">在数据库外，最终找到了哪些候选</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T1</div><h1>用同一个 MatterGen 生成和筛选拓扑材料，为什么适度引导能找到更多候选</h1><div class="article-meta"><span>材料生成与逆向设计</span><span>收录 2026-12-21</span><span>7 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s41524-026-02407-0" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Luis Brocai、Thomas D. Kühne、Andreas Knüpfer、Hossein Mirhosseini，<em>Generative-predictive models enable the discovery of topological materials</em>，<em>npj Computational Materials</em> <strong>12</strong>, 442 (2026)。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用同一个 MatterGen 生成和筛选拓扑材料，为什么适度引导能找到更多候选 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">同样生成两万个晶体，为什么命中率高的一组反而找回得少</a><a href="#section-3">一个只学过结构的模型，能看出多少电子性质</a><a href="#section-4">把一部分选择留到晶体长成以后</a><a href="#section-5">523 个拓扑候选，新在组成还是原子排列</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T1</div><h1>用同一个 MatterGen 生成和筛选拓扑材料，为什么适度引导能找到更多候选</h1><div class="article-meta"><span>材料生成与逆向设计</span><span>收录 2026-12-21</span><span>7 分钟阅读</span></div><a class="original" href="https://doi.org/10.1038/s41524-026-02407-0" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p>Luis Brocai、Thomas D. Kühne、Andreas Knüpfer、Hossein Mirhosseini，<em>Generative-predictive models enable the discovery of topological materials</em>，<em>npj Computational Materials</em> <strong>12</strong>, 442 (2026)。</p>
 <p><a href="https://doi.org/10.1038/s41524-026-02407-0" target="_blank" rel="noopener noreferrer">论文</a> ·  · <a href="https://github.com/luisbro/mattergen" target="_blank" rel="noopener noreferrer">代码</a> · <a href="https://data.casus.science/link/topohse" target="_blank" rel="noopener noreferrer">训练与评估数据</a> · <a href="https://rodare.hzdr.de/record/5021" target="_blank" rel="noopener noreferrer">候选结构和能带对称性数据</a></p>
 <h2 id="section-1">原始摘要完整中文翻译</h2>
 <p>我们提出了一种用于发现拓扑材料的统一生成与预测框架，在这一框架中，同一种预训练生成模型表征同时用于以拓扑性质为条件的采样和基于迁移学习的预测筛选。我们表明，在大规模结构预训练中学到的表征编码了与拓扑性质相关、具有化学和结构意义的特征，可以直接用于下游预测任务。为实现这一策略，我们将无分类器引导的生成方法与从同一潜在表征迁移学习得到的预测器相结合。我们利用采用杂化泛函的密度泛函理论（DFT）计算得到的拓扑分类结果微调扩散模型，使生成过程偏向材料空间中拓扑材料富集的区域，同时保持结构多样性。由此建立的流程得到 12,052 个晶体结构，其中 9,985 个被预测筛选器判为可能具有非平凡拓扑性质而保留下来。我们对 1,033 个候选进行了杂化泛函 DFT 验证，验证范围限于每个晶胞至多含 20 个原子的非磁性二元和三元化合物。其中 629 个候选可以明确分类，得到 523 个由 DFT 判定为具有非平凡拓扑性质的候选材料。</p>
-<h2 id="section-2">只见过晶体结构，模型怎么知道去哪里找拓扑材料</h2>
-<p>一块绝缘体内部有能隙，表面却可以存在受对称性保护的导电态。要判断一种晶体是否可能有这类性质，需要看电子波函数随晶体动量变化时的整体特征，也就是这里说的<strong>能带拓扑</strong>。逐个计算成千上万种晶体的电子结构代价很高，而在现有数据库里训练一个分类器，又容易把寻找新材料局限在已经收录的结构中。</p>
-<p>作者发现，学过怎样生成晶体的 MatterGen 已经能把不少具有相似电子拓扑性质的材料排到彼此附近。于是他们让模型承担两个角色。生成时给它适度的拓扑引导，让它多探索那些拓扑材料常出现的区域。等一批具体晶体生成出来，再取出同一个模型内部的结构特征，逐一判断哪些候选值得算能带。<strong>把一部分选择留到生成之后，可以让生成阶段保留更多不同的晶体，同时提高送往后续计算的候选质量。</strong></p>
+<h2 id="section-2">同样生成两万个晶体，为什么命中率高的一组反而找回得少</h2>
+<p>作者给晶体生成模型 MatterGen 指定了一个目标，希望得到电子能带拓扑非平凡的晶体。把生成要求调得更严格，能和测试集对上的晶体中，拓扑材料的比例从 71.0% 提高到 88.1%。可把找回的拓扑材料逐个数一遍，反倒从 66 个降到了 37 个。做材料发现，后面这笔账很重要。生成器一旦反复提出相似的晶体，后续再精确的电子结构计算也只能在很窄的范围内挑选。</p>
+<p>作者把对拓扑性质的要求分两次施加。先让扩散模型大致朝拓扑材料集中的区域采样，等原子种类、位置和晶格都确定下来，再请模型判断哪些结构值得花钱算能带。<strong>这两步能共用一套网络特征，因为 MatterGen 在学习如何搭出晶体的过程中，已经学到了能帮助区分能带拓扑的化学规律。</strong></p>
 <p><img src="../assets/20261221-e02dfd08/fig01.png" alt="生成、预测筛选与杂化泛函验证" loading="lazy" width="1404" height="430" /></p>
-<p><em>图 1　同一套晶体表征分别支持定向生成和性质筛选，最后用电子结构计算判定拓扑类别。</em></p>
-<h3 id="section-3">先看看未经拓扑训练的模型知道什么</h3>
-<p>作者从 TopoHSE 数据库里选出 5,816 个实验观测到的晶体，每个晶胞至多 20 个原子。已有的杂化泛函计算为它们给出了五类拓扑标签。为让模型先学会区分最基本的两类，作者把所有非平凡类型合为一组，约占 18.3%，其余归入拓扑平凡的一组。</p>
-<p>把一种晶体的组成和原子排布交给预训练好的 MatterGen，可以从网络内部读出一串 512 维的数值。每个结构对应这个空间中的一个点，两个点相近，表示网络提取出的特征相似。用已知拓扑材料作查询点，取每个点最近的五个邻居，平均有 <strong>76.2%</strong> 也具有非平凡拓扑，远高于全库的 18.3%。这些近邻中有 95.4% 的带隙小于 1 eV，85.7% 含过渡金属。虽然预训练时没有提供拓扑标签，模型学到的化学组成、成键环境和对称性特征，已经为筛选提供了线索。</p>
+<p><em>图 1｜中间上下两个任务共用 MatterGen 的晶体表示。右侧的杂化泛函计算独立检验入选晶体的电子结构。</em></p>
+<h2 id="section-3">一个只学过结构的模型，能看出多少电子性质</h2>
+<p>把 5,816 个已有杂化泛函计算结果的晶体交给未经拓扑微调的 MatterGen，每个晶体都可以从网络内部读出 512 个数。先把已有的拓扑标签放在一边，只按这 512 个数衡量晶体彼此有多像。然后挑出每个已知拓扑材料最相似的五个邻居，再揭开标签。全库中拓扑材料只占 18.3%，在这五个近邻里平均占到 <strong>76.2%</strong>。把范围扩大到五十个邻居，仍有 59.7%。</p>
 <p><img src="../assets/20261221-e02dfd08/fig02.png" alt="三种模型的晶体表征投影" loading="lazy" width="1404" height="414" /></p>
-<p><em>图 2　从左到右依次为 MatterGen、MatterSim 和 MACE。红点与蓝点分别代表拓扑非平凡和平凡材料，在各自的特征空间中部分分开。</em></p>
-<p>图 3 给出了更难分的例子。同一种化学式如果结晶成不同结构，电子能带的拓扑类别可能随之改变。图中同色的圆点和三角形组成相同、拓扑标签相反，许多仍靠得很近。这也解释了为什么作者把结构特征用于优先挑选候选，最后再从电子波函数判定各自的类别。</p>
+<p><em>图 2｜把高维特征投到两个主成分上，红色拓扑材料在 MatterGen、MatterSim 和 MACE 的表示中都呈现聚集。近邻统计用的是 MatterGen 完整的 512 维特征。</em></p>
+<p>一个更有意思的问题是，平凡材料在什么情况下会混进来？作者分别求出两类晶体的平均特征，看看每个样本离哪个中心更近。那些靠近拓扑类中心、实际却属于平凡类的晶体中，80.2% 的带隙小于 1 eV。归类正确的平凡晶体里，这个比例只有 12.4%。模型还偏爱重元素、过渡金属和特定空间群。换句话说，<strong>它能识别容易出现非平凡能带拓扑的化学环境，连误判的样品也带着这些特征。</strong></p>
+<p>可一旦固定组成，晶体如何排列就可能决定能带在高对称点怎样连接。图 3 里，同色的圆点和三角形有着相同化学式，实际拓扑类别相反，在结构表示里却常常几乎重合。这样的表示很适合圈定搜索范围。要分清两种多晶型，还要回到电子波函数本身。</p>
 <p><img src="../assets/20261221-e02dfd08/fig03.png" alt="同组成不同拓扑类别的多晶型" loading="lazy" width="1229" height="498" /></p>
-<p><em>图 3　同色圆点与三角形代表组成相同、拓扑类别不同的晶体。</em></p>
-<h2 id="section-4">生成时偏向目标，偏多少才合适</h2>
-<p>作者用其中 3,465 个训练样本微调扩散模型，另外 1,194 个用于验证、1,157 个用于测试。每一步去噪时，模型都可以针对当前还带噪声的晶体给出两个更新方向。一个只考虑怎样生成合理的晶体，另一个再考虑要求的拓扑类别。两者的差值刻画了加上这个目标后，去噪方向需要怎么变。把这个差值乘以引导系数 DGF，再加回原来的无条件方向，就能调节每一步有多偏向目标。这个过程直接用扩散模型自身给出的两个方向，称为<strong>无分类器引导</strong>。</p>
+<p><em>图 3｜右侧橙色的一对点和左侧多对点都显示，同一组成的不同晶型在投影中可以紧挨着，拓扑标签却不同。</em></p>
+<h2 id="section-4">把一部分选择留到晶体长成以后</h2>
+<p>作者用 3,465 个带标签的晶体微调扩散模型。面对一个尚带噪声的结构，同一网络分别在不给条件和指定非平凡拓扑时估计下一步该怎样去噪。两个估计相减，得到拓扑要求带来的修正。把修正乘以引导系数 DGF，再加回无条件估计，就能在每一步调节拓扑偏好。这里还用不到额外的分类器，所以称为无分类器引导。</p>
 <p><img src="../assets/20261221-e02dfd08/fig04.png" alt="不同引导方式下生成晶体的分布" loading="lazy" width="1246" height="945" /></p>
-<p><em>图 4　橙色为生成结构。无条件生成覆盖较广，指定平凡或非平凡拓扑后样本向不同区域移动，右下角的强引导使分布进一步收窄。</em></p>
-<p>每种设置都生成两万个结构。作者先在生成物中找出与留出测试集里的已知晶体匹配的结构，利用这些已有标签，观察调节引导强度能否改变生成偏好。无条件生成时，匹配到的 48 个结构中有 18 个是拓扑材料，占 37.5%。指定非平凡拓扑、将 DGF 调到 2 时，这个比例升至 71.0%。调到 5 时又升至 88.1%。</p>
-<p>再看每组两万个样本的整体情况，随引导增强，互不重复的结构占比从 <strong>97.3% 降到 81.2%，再降到 54.2%</strong>。作者还用机器学习势 MatterSim 弛豫晶体并估算总能，将每个原子的能量高出同组成下最稳定相组合少于 0.1 eV 的结构计作稳定。这项比例也从 72.7% 降到约 62% 和 58%。</p>
-<p><img src="../assets/20261221-e02dfd08/fig05.png" alt="拓扑富集与晶体多样性和稳定性的权衡" loading="lazy" width="1216" height="896" /></p>
-<p><em>图 5　蓝线只统计能匹配到测试集的结构。橙线和绿线分别统计整批样本的结构唯一性和预测稳定性。</em></p>
-<p>引导还会改变模型选择哪些元素。以铪为例，图 6 中 Hf 方格的值从 +2.3 升到 +3.4。这里用的是以 2 为底的对数，换算回来，含铪晶体出现的频率从参考集的约 5 倍升到约 11 倍。模型愈加偏好某些过渡金属和重元素，能生成的组成也随之集中。</p>
+<p><em>图 4｜橙点是生成结构。上排依次为无条件生成和指定平凡拓扑，下排指定非平凡拓扑，DGF 从左图的 2 增至右图的 5。</em></p>
+<p>图 4 下排右图左上角的橙点尤其密。看元素组成就能明白，这种聚集对应着很具体的化学选择。DGF 为 2 时，含 Hf 的晶体出现频率约为训练集的 5 倍。把系数调到 5，这个倍数升到约 11。与此同时，含 O 的结构从已经很少变成完全没有。那些本来就容易被模型漏掉的含氧拓扑材料，在生成阶段得到的机会也越少。</p>
 <p><img src="../assets/20261221-e02dfd08/fig06.png" alt="不同引导系数下各元素出现频率的变化" loading="lazy" width="1627" height="461" /></p>
-<p><em>图 6　红色表示相对参考集更常出现，蓝色表示更少出现。左图为 DGF = 2，右图为 DGF = 5。</em></p>
-<h2 id="section-5">为什么再筛一次，反而能保留更多目标结构</h2>
-<p>生成结束后，把弛豫好的完整晶体送回微调后 MatterGen 的<strong>无条件分支</strong>，读取最后一层的晶体特征。作者固定主网络，只用带标签的结构训练一个轻量分类器，输出该晶体属于非平凡拓扑类的概率，筛选阈值为 0.5。在作者的 A40 显卡上，预先算好特征后，训练这个分类器只需不到 10 秒。与从头训练的几种晶体图网络相比，它的预测表现相当，复用了生成器已有的特征。</p>
-<p>把筛选前后的数字放在一起，可以看清适度引导的好处。下表沿用上面的测试集匹配方法，每格的分子是匹配到的拓扑材料数，分母是匹配到的全部材料数。</p>
+<p><em>图 6｜每格是含该元素的晶体在生成集和训练集中出现频率之比的以 2 为底的对数。Hf 从 +2.3 升至 +3.4。</em></p>
+<p>收窄范围的代价还体现在重复和稳定性上。无条件、DGF 为 2、DGF 为 5，三批各两万个晶体中，互不重复的比例依次为 97.3%、81.2%、54.2%。用 MatterSim 弛豫并估算能量，以高出热力学凸包不足 0.1 eV/原子为标准，达到这一条件的比例也从 72.7% 降到 62.4% 和 57.6%。</p>
+<p><img src="../assets/20261221-e02dfd08/fig05.png" alt="拓扑富集与晶体多样性和稳定性的权衡" loading="lazy" width="1216" height="896" /></p>
+<p><em>图 5｜橙线和绿线覆盖整批生成物。蓝线只看能与留出测试集匹配的独特结构，因而不能用它估算所有新结构的拓扑命中率。</em></p>
+<p>生成时少给一点引导，难免会多带进一些平凡晶体。这时作者把弛豫好的结构再送回微调模型，关掉拓扑条件，取出最后一层的特征。固定主网络，只用带标签的数据训练一个轻量分类器，预测非平凡拓扑的概率，以 0.5 为界筛选。这样做还有一个好处，分类时网络看到的是完整晶格和原子环境，采样早期尚未确定的几何信息现在都可以用上。</p>
 <table>
 <thead>
 <tr>
-<th>每组生成两万个晶体</th>
-<th style="text-align:right">筛选前</th>
-<th style="text-align:right">筛选后</th>
+<th>生成条件</th>
+<th style="text-align:right">筛前拓扑数 / 匹配数</th>
+<th style="text-align:right">筛后拓扑数 / 匹配数</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>适度引导，DGF = 2</td>
+<td>指定平凡拓扑，DGF = 2</td>
+<td style="text-align:right">21/135（15.6%）</td>
+<td style="text-align:right">15/16（93.8%）</td>
+</tr>
+<tr>
+<td>指定非平凡拓扑，DGF = 2</td>
 <td style="text-align:right">66/93（71.0%）</td>
 <td style="text-align:right">61/66（92.4%）</td>
 </tr>
 <tr>
-<td>强引导，DGF = 5</td>
+<td>指定非平凡拓扑，DGF = 5</td>
 <td style="text-align:right">37/42（88.1%）</td>
 <td style="text-align:right">36/39（92.3%）</td>
 </tr>
 </tbody>
 </table>
-<p>适度引导先找到了 66 个已知拓扑材料和 27 个平凡材料。再筛一次，剔除了其中 22 个平凡材料，同时保住 61 个拓扑材料。强引导下，生成阶段总共只找回 37 个拓扑材料。<strong>两组筛完后的比例都在 92% 左右，适度引导留下的目标结构却有 61 个，强引导留下 36 个。</strong> 如果只看命中比例，就会错过两种策略在探索范围上的差异。</p>
-<h2 id="section-6">在数据库外，最终找到了哪些候选</h2>
-<p>作者选定 DGF = 2 的那批结构继续往下走。两万个晶体中，有 15,274 个能用常见形式氧化态配出电中性。结构去重后剩 12,052 个，再由分类器选出 9,985 个。与 Materials Project 和 Alexandria 比对后，6,051 个没有匹配结构。接着按参考集中已知拓扑材料的空间群筛选，并限定为每晶胞至多 20 个原子的二元或三元化合物，留下 2,350 个进入第一性原理计算。</p>
-<p>先用 PBE 泛函优化几何结构，挑出优化成功且电子数为偶数的 1,091 个晶体，再在 PBE 电荷密度上用 HSE06 杂化泛函计算能带，计入自旋与轨道运动之间的耦合。排除计算失败和出现磁性的结构后，得到 <strong>1,033 个非磁性候选的能带</strong>。程序 CheckTopologicalMat 读取晶体动量空间中高对称点的波函数，分析电子态在对称操作下如何变换，据此判断能带所属的拓扑类型。</p>
-<p>其中 629 个得到明确分类。<strong>406 个属于拓扑绝缘体，117 个属于对称性强制的半金属</strong>，后一类的能带在相应对称性和电子填充下必须发生交叉。另有 106 个是平凡绝缘体。合计 523 个拓扑候选，占明确分类者的 <strong>83.15%</strong>，占全部 1,033 个能带计算结果的 <strong>50.6%</strong>。两者之间相差的 404 个待定案例中，336 个需要更高的计算分辨率。</p>
-<p>这些候选在多大程度上拓展了已有晶体库？523 个结构中，有 379 个的最简化学式未在 Materials Project 中出现，按 Alexandria 查则有 228 个。再把原子排列与包含 MatterGen 预训练结构的 Alex-MP 库直接比较，按默认容差，523 个都没有匹配项，放宽容差后仍有 474 个保持独特。</p>
-<p>对材料逆向设计而言，这项工作最值得借鉴的是如何分配生成和筛选的任务。目标性质的计算代价高、结构样本丰富时，可以先在生成模型的预训练特征里找出与目标相关的化学和结构规律。生成时用它们引导探索，筛选时再用同一套特征挑出值得计算的晶体。采样预算固定后，比较不同引导强度下能找回多少种目标晶体，就能判断该给生成阶段多大的自由度，再用第一性原理计算检验新结构的电子性质。</p>
+<p>第一行是个很好的反向对照。刻意生成平凡晶体再筛，最后的百分比甚至最高，却只找回 15 个拓扑材料。第二行中，分类器从 27 个平凡材料里剔除了 22 个，只损失 5 个拓扑材料，留下 <strong>61 个</strong>。第三行即使筛选时一个都不损失，最多也只能留下 37 个。这里留出的是拓扑标签，晶体本身可能参加过结构预训练。要知道这个策略能否扩展已有材料库，还得单独看找不到匹配的新结构。</p>
+<h2 id="section-5">523 个拓扑候选，新在组成还是原子排列</h2>
+<p>作者沿用第二行的生成条件。两万个晶体中有 15,274 个能按常见氧化态满足电中性，去重后余下 12,052 个，预测筛选保留 9,985 个。其中 6,051 个在 Materials Project 和 Alexandria 都找不到匹配结构。只取已知拓扑样本中出现过的空间群，再限于每晶胞至多 20 个原子的二元和三元化合物，得到 2,350 个供 DFT 优化的晶体。</p>
+<p>经 PBE 几何优化后，1,091 个优化成功且电子数为偶数的晶体进入杂化泛函计算。作者在 PBE 电荷密度上用 HSE06 计算包含自旋–轨道耦合的能带，得到 1,033 个非磁性候选的结果。CheckTopologicalMat 程序分析布里渊区高对称点上波函数在晶体对称操作下怎样变换，由此判断占据能带的拓扑性质，以及对称性是否迫使能带发生交叉。</p>
+<p>其中 406 个被判为拓扑绝缘体，117 个为对称性强制的半金属，106 个为平凡绝缘体。前两类合计 <strong>523 个，占能明确分类的 629 个的 83.15%</strong>。另有 404 个尚无法定类，其中 336 个需要更高的计算分辨率。以已经算出能带的 1,033 个为分母，目前能确认的拓扑候选占 50.6%。</p>
+<p>再按不同层次查重，能看出生成器究竟探索了什么。在 Alexandria 中，523 个候选里有 514 个的元素组合早已有记录，但其中一批改变了元素比例，按最简化学式查有 228 个找不到。换成 Materials Project，有 379 个化学式查不到。直接比对包含预训练结构的 Alex-MP 库，即使放宽几何匹配容差，仍有 474 个找不到相同晶体。</p>
+<p>这就解释了为什么需要保留结构多样性。熟悉的元素组合里，化学计量和原子排列还有大量变化余地，同一化学式的不同晶型甚至会给出相反的拓扑判定。让生成器利用这些组合常见的化学特征，同时留出尝试不同排列的机会，才有可能把昂贵的能带计算用到更多不同的候选上。</p>
 </div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>
