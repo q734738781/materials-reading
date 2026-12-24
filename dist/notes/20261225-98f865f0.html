@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CatPaw 把催化计算拆成依赖图，逐步核对反应路径上各个中间体能否比较 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">乙腈加氢的第一步，氢加到碳上还是氮上？</a><a href="#section-3">一张计算图怎样保证分支之间能比较</a><a href="#section-4">氧空位留下的两个电子，怎样落实到两个 Ce 位点</a><a href="#section-5">同一个语言模型，能跑完多少计算，能答对多少题？</a><a href="#section-6">以前算过一个吸附物，能帮下一次算整条反应路径吗？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T8</div><h1>CatPaw 把催化计算拆成依赖图，逐步核对反应路径上各个中间体能否比较</h1><div class="article-meta"><span>智能体技术与科研系统</span><span>收录 2026-12-25</span><span>8 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.37106v1" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　Situo Zhang、Xuanze Lin、Lu Chen、Xianyang Zhang、Zichen Zhu、Hanqi Li、Bo Chen、Xueqing Gong、Yuqiang Li、Xin Chen、Kai Yu，<em>CatPaw: an agentic system for computational catalysis through graph engineering</em>，arXiv 预印本，2026 年 12 月。<a href="https://arxiv.org/abs/2612.37106v1" target="_blank" rel="noopener noreferrer">原文</a> · <a href="https://arxiv.org/abs/2612.37106v1">本地 PDF</a> · <a href="https://github.com/OpenDFM/CatPaw-public" target="_blank" rel="noopener noreferrer">代码与 CatBench</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>催化研究越来越多地采用密度泛函理论来揭示原子尺度的机理、加速催化剂发现，但将科学问题转化为可靠的计算研究，仍需要丰富的专业知识和大量人工协调。我们在此介绍 CatPaw，一个能自主开展端到端催化计算研究的多智能体系统。CatPaw 集成了 30 种科学与计算工具，支持结构建模、第一性原理计算、验证和分析。其分层架构将每项研究组织成一张可执行的有向无环图，通过分阶段验证协调具有依赖关系的计算，并将以往的结果、失败经历和恢复策略提炼为可复用的记忆。为评估这些能力，我们推出由专家编制的基准 CatBench，其中包含 72 项任务，涵盖结构优化、电子性质表征和反应建模。CatBench 评测显示，在多种计算任务中，CatPaw 的科学准确性和任务完成情况均持续优于已有智能体框架。我们还通过两个多相催化案例，进一步评估了 CatPaw 研究缺陷诱导的电子局域化和表面反应机理等科学问题的能力。这些能力共同使 CatPaw 成为一种实用的智能体基础设施，可辅助化学家工作，加快可靠的催化剂发现进程。</p>
+<h2 id="section-2">乙腈加氢的第一步，氢加到碳上还是氮上？</h2>
+<p>把 Ni(111) 表面的一颗 Ni 换成 Pd，乙腈电化学加氢生成乙胺会更容易吗？CatPaw 最初只考虑了一种加氢顺序。即使这条路线上的每个结构都能收敛，也可能错过 Pd 最重要的作用。吸附态乙腈（∗CH₃CN，星号表示吸附在表面）第一次接受一个质子和一个电子，可以在腈基碳上形成 C–H 键，也可以在氮上形成 N–H 键。<strong>如果两种表面偏好的第一步不同，强制它们走同一条路就会漏掉这种差别。</strong></p>
+<p>研究者在审核计划时要求系统比较可能的路线。CatPaw 重新规划后，为两个表面分别展开图 7a 的分支。第一次加氢得到的 ∗CH₃CHN 与 ∗CH₃CNH 在第二次加氢后都可能到达 ∗CH₃CHNH，也可以继续氢化同一个原子，分别走向 ∗CH₃CH₂N 和 ∗CH₃CNH₂。计算中，系统发现一个中间体不稳定，另一分支有稳定替代结构。研究者第二次介入，指定用稳定结构继续后续计算。</p>
+<p><img src="../assets/20261225-98f865f0/fig07.png" alt="两种表面的加氢分支、单原子 Pd 取代结构与自由能变化" loading="lazy" width="1440" height="1206" /></p>
+<p><em>原图 7｜a 展示两种表面上要考察的分支，b 给出 Pd 改性表面的吸附构型，c 只画出两条选定路线。蓝、红曲线第一次加氢后对应不同的化学物种，到第二次加氢后又具有相同的化学式。</em></p>
+<p>要把两条曲线画在一起，得先规定哪些计算可以共用。CatPaw 单独优化气相乙腈、乙胺和 H₂，两条路线都用这组分子作参照。另一边从同一套优化后的体相 Ni 出发，建立五层、4 × 4 的 Ni(111) 薄层模型，只在改性模型的顶层 16 个原子中换入一个 Pd。两边都固定底下两层，放开上面三层及吸附物，采用相同的自旋极化处理、520 eV 截断能和 2 × 2 × 1 表面 k 点网格。</p>
+<p>两种薄层的元素组成不同，因此每条曲线都以<strong>各自的洁净表面加气相乙腈和两分子 H₂</strong> 为零点。作者采用计算氢电极模型，在 298 K、0 V 下，每转移一对质子和电子就从参照中扣去半个 H₂。按附表 17 将相邻状态的自由能相减，可以看出 Pd 把哪几步变得更容易。</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th style="text-align:right">Ni(111) 的 ΔG（eV）</th>
+<th style="text-align:right">单 Pd 取代 Ni(111) 的 ΔG（eV）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>乙腈吸附</td>
+<td style="text-align:right">+0.57</td>
+<td style="text-align:right">−0.08</td>
+</tr>
+<tr>
+<td>第一次加氢</td>
+<td style="text-align:right">−1.47（先加到 C）</td>
+<td style="text-align:right">−0.26（先加到 N）</td>
+</tr>
+<tr>
+<td>第二次加氢，生成 ∗CH₃CHNH</td>
+<td style="text-align:right">−0.93</td>
+<td style="text-align:right">+0.09</td>
+</tr>
+<tr>
+<td>第三次加氢，生成 ∗CH₃CH₂NH</td>
+<td style="text-align:right">+0.31</td>
+<td style="text-align:right">−0.79</td>
+</tr>
+<tr>
+<td>第四次加氢，生成吸附态乙胺</td>
+<td style="text-align:right">−0.17</td>
+<td style="text-align:right">−0.59</td>
+</tr>
+<tr>
+<td>乙胺脱附</td>
+<td style="text-align:right">+0.88</td>
+<td style="text-align:right">+0.82</td>
+</tr>
+</tbody>
+</table>
+<p>在纯 Ni 上，前两次加氢把 ∗CH₃CHNH 的相对自由能降到了 −1.83 eV，第三次加氢反要回升 0.31 eV。在 Pd 改性表面，同一中间体的相对自由能为 −0.25 eV，第三次加氢反而下降 0.79 eV。这样，<strong>四次质子–电子转移中最上坡的一步由第三步移到第二步，ΔG 从 +0.31 降至 +0.09 eV</strong>。这解释了作者所说的电位决定步变化。两条路线最终都到达 −0.81 eV，Pd 改变了沿途各态的相对稳定性。乙胺脱附依然明显上坡，图中也没有过渡态能垒，单凭这组自由能还无法判定周转速率。</p>
+<h2 id="section-3">一张计算图怎样保证分支之间能比较</h2>
+<p>图 7a 里既有化学上的先后关系，也有计算上的依赖关系。例如，乙腈和体相 Ni 可以各自优化，吸附体系却要先拿到对应表面的结构。CatPaw 用有向无环图（DAG）记录后者。每个节点有自己的目标、上游依赖、文件和执行状态。需要共用薄层和计算精度的一组吸附构型可以归在同一节点。上游全部完成后，节点才具备执行条件，互不依赖的节点可以同时算。</p>
+<p><img src="../assets/20261225-98f865f0/fig01.png" alt="CatPaw 的全局调度、节点内结构和参数核验、经验提炼及评测框架" loading="lazy" width="1440" height="1569" /></p>
+<p><em>原图 1｜b 左侧的总控智能体决定要算什么，中间的协调者负责一个节点内的建模、核验、提交和分析，右下角把核验过的经验分开保存。</em></p>
+<p>在一个节点内，建模智能体先记录结构来源、切面和固定层等选择。另一个智能体既查单个结构，也查同组结构之间的关系。拿上面的 Pd 取代作例子，单看两份结构都可能很合理，放在一起才看得出两者是否只做了预期的替换。结构通过后，参数智能体准备 VASP 输入，再由独立角色检查参数是否适合目标性质、相关作业之间是否一致。有问题就退回相应环节修改，通过后才经 Slurm 提交。</p>
+<p>计算收敛后，仍需分析智能体提取所需物理量，写下成功结果，才能让下游继续。结构、参数、核验意见、作业状态和分析结果都以文件保留。一次电子迭代不收敛，可以在原节点调整收敛控制并记下依据。若研究者要求补算另一条加氢路线，总控则可以在原图上追加节点，保留已算好的分子和表面。两种操作都能从已有记录接着做。</p>
+<h2 id="section-4">氧空位留下的两个电子，怎样落实到两个 Ce 位点</h2>
+<p>另一个案例把同样的依赖关系用在了电子结构分析上。CatPaw 从优化后的萤石型 CeO₂ 构造 O 终止的 4 × 4 (111) 薄层，保留完整表面作对照，再分别移除表层或次表层的一个氧。三组模型都有五个 O–Ce–O 三层单元，固定底部两个单元，Ce 4f 采用相同的有效 U 值 4.0 eV。各分支先弛豫，再做静态自洽计算和态密度分析。两种缺陷模型少掉的氧一样多，可直接比较总能，次表层空位低 0.12 eV。</p>
+<p><img src="../assets/20261225-98f865f0/fig06.png" alt="CeO₂ 三条计算分支以及氧空位旁的自旋密度和带隙内电子态" loading="lazy" width="1440" height="1407" /></p>
+<p><em>原图 6｜c 的虚线圈标出空位，周围两处自旋密度与 d 中缺陷模型才有的带隙内小峰相呼应。</em></p>
+<p>如果只看 Bader 净电荷，两个特殊 Ce 从约 +2.38 e 变成 +2.11 至 +2.12 e，每个只差约 0.26 e，无法按整数电荷直接数出两个电子。再按位点检查，这两个 Ce 的局域磁矩各约 0.96 μB，其余 78 个都小于 0.01 μB。对带隙内已占据的多数自旋态做轨道投影积分，每个还原 Ce 上分别有约 0.88 个（表层空位）或 0.90 个（次表层空位）电子占据 Ce 4f 投影态。三种分析把电子局域化指向同一对位点。</p>
+<p>附表 14 还给出一个影响解释的选择。计算开始时，两个目标 Ce 各设了 2 μB 的初始磁矩，其余设为零。结果支持这样的双位点局域解，论文没有系统比较不同初始位点组合的能量，因而还不能据此选定所有可能组合中的最低能排布。</p>
+<h2 id="section-5">同一个语言模型，能跑完多少计算，能答对多少题？</h2>
+<p>两个案例的所有角色都用了 GPT-5.5。另行开展的 CatBench 对照统一采用 <strong>MiniMax-M2.7</strong>，ReAct、Claude Code、ChemCrow 和 CatPaw 使用相同的模型设置、专用工具、技能、计算环境和任务要求，每种框架每题运行一次。这里的 Claude Code 指组织任务的框架。比较的是四套组织和执行方式的整体效果。</p>
+<p><img src="../assets/20261225-98f865f0/fig02.png" alt="九类任务中四种框架的整题正确率和所需计算完成率" loading="lazy" width="1440" height="1086" /></p>
+<p><em>原图 2｜每格左边看整题答案，右边看所需计算。右上角的表面优化任务中，CatPaw 所需计算全部完成，最终却只答对 4/8 题。</em></p>
+<p>CatBench 共九类，每类八题。<strong>整题正确率</strong>要求交出有效报告，所有数值都落在事先设定的容差内，分类答案也要匹配。CatPaw 答对 47/72 题（65.3%），ReAct、Claude Code 和 ChemCrow 分别答对 19、24 和 26 题。<strong>完成率</strong>先按每题统一规定的计算清单，统计成功执行且交出所需输出的比例，再在类内平均，最后对九类等权平均。CatPaw 的 94.7% 衡量的是这份清单平均完成了多少。</p>
+<p><img src="../assets/20261225-98f865f0/fig03.png" alt="吸附能与反应能量剖面任务中的结构和参数核验结果" loading="lazy" width="1440" height="522" /></p>
+<p><em>原图 3｜反应能量剖面题中，CatPaw 的建模、参数通过率分别为 72.3% 和 70.9%，另外三种框架各项最高为 56.9% 和 45.6%。这两项同样按每题所需计算评分。</em></p>
+<p>接受过计算化学研究训练的评审者查阅执行记录，给出各项过程评分。把 CatPaw 内部的结构和参数核验角色同时撤掉，72 题里答对的从 47 题降到 35 题，完成率从 94.7% 降到 86.6%。参数通过率下降 9.0 个百分点，建模通过率下降 1.3 个百分点。两类检查一起撤掉的实验说明，核验环节对最终结果有帮助，其中参数选择的变化尤其明显。</p>
+<p><img src="../assets/20261225-98f865f0/fig04.png" alt="按建模、参数和工作流复杂程度分组的整题正确率" loading="lazy" width="1440" height="444" /></p>
+<p><em>原图 4｜c 从单次计算 W1、串行步骤 W2 到多分支 W3。W3 包括两道空位形成能题、八道吸附能题和八道反应能量剖面题，CatPaw 答对 8/18，最佳对照答对 4/18。</em></p>
+<h2 id="section-6">以前算过一个吸附物，能帮下一次算整条反应路径吗？</h2>
+<p>同一项研究里，后续计算要读取上一步得到的具体结构。换到另一项研究，更有用的可能是怎样选吸附位、何时要开自旋、哪一种收敛修复曾经有效。CatPaw 将这些经验分给三个角色。总控在拆解任务和追加分支前查工作流记忆，建模者查吸附位、摆放方向和表面约束，参数设置者查自旋、DFT+U、k 点和收敛处理。每条经验附有依据、适用范围、更新时间和置信度。核验者从检查过的结构、输入、修复过程和人工修订中提炼经验，调用时还要核对材料和任务是否匹配，以本次计算证据为准。</p>
+<p>作者用 38 个各含一次计算的任务积累经验，例如优化一个薄层或放置一种吸附物，然后<strong>冻结三个记忆库</strong>，用同样八道未参与积累的反应能量剖面题比较五种配置。</p>
+<p><img src="../assets/20261225-98f865f0/fig05.png" alt="冻结工作流、建模和参数记忆后，五种配置在八道题上的表现" loading="lazy" width="1440" height="507" /></p>
+<p><em>原图 5｜从灰色到蓝色只加入工作流记忆，黄色和橙色分别再加建模或参数记忆，紫色同时启用三者。左侧每多答对一题就增加 12.5 个百分点。</em></p>
+<p>只给工作流经验，完成率从 66.7% 升到 71.6%，仍答对 3/8。再给参数经验，参数通过率从 68.5% 升到 85.6%，依然只对 3 题。换成工作流加建模经验，答对 4 题。三类全开，完成率达到 85.2%，答对 <strong>5/8</strong>。这组小样本对照显示，从单项计算积累的经验可以帮到多步任务，但八题的比较还不足以估计这种收益在新体系中有多稳定。</p>
+<p>回到乙腈加氢，参数检查可以发现两套输入不一致，却很难凭一套完备的输入看出少算了先加氢到 N 的路线。CatPaw 把候选分支、共用参照和每一步的结构摆在同一张图上，让研究者能在遗漏发生的地方补上计算。这个案例里，决定扩大路径搜索范围的那一步仍由人完成。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

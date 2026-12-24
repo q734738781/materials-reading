@@ -1,0 +1,71 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>机器学习力场如何扩容更划算？TAS 把更多计算放在邻居信息汇总之后 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">一层网络里，哪些计算要重复约五十次？</a><a href="#section-3">同一个原子上的通道，怎样根据周围环境重新组合？</a><a href="#section-4">约十倍的速度差，具体和谁比？</a><a href="#section-5">力算得更准，势能面的曲率也更准吗？</a><a href="#section-6">从一盒水到膜中的水通道</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>机器学习力场如何扩容更划算？TAS 把更多计算放在邻居信息汇总之后</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-12-25</span><span>7 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.37931v1" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　Joshua Futterer、Johannes Maeß、J. Thorben Frank、Klaus-Robert Müller、Wolfgang Wenzel、Stefan Chmiela，<em>Atom-Wise Capacity Scaling Shifts the Accuracy–Cost Frontier for Machine Learning Force Fields</em>，arXiv 预印本，2026 年 12 月 22 日。<a href="https://arxiv.org/abs/2612.37931v1" target="_blank" rel="noopener noreferrer">原文主页</a> · <a href="https://arxiv.org/abs/2612.37931v1">本地 PDF（含附录）</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>机器学习力场（MLFF）正从针对特定体系的模型发展为可广泛迁移、用于分子动力学模拟的通用模型。要从日益多样的化学环境中学习，模型需要更大的容量。然而，随之增加的推理成本限制了分子动力学所能模拟的体系规模和时间长度。我们从模型架构入手，探究这一权衡的根源，重新考察等变架构内部如何分配模型容量。分析表明，逐原子变换尤其适合扩容。由此，我们开发了张量注意力堆栈（TAS），为高效提升等变架构的表征能力提供了一种通用机制。在四种具有代表性的先进机器学习力场上，TAS 显著改善了精度与成本之间的权衡。与传统的加宽消息策略相比，在精度相同或更高的情况下，力的计算速度可提高至原来的 2–10 倍。这些收益也出现在训练时未遇到的分子环境中，并使振动频率和分子间相互作用能的预测更加准确。引入 TAS 的模型还能再现凝聚相中涌现的性质，并支持对含水通道蛋白的膜体系开展纳秒尺度的水输运模拟。</p>
+<h2 id="section-2">一层网络里，哪些计算要重复约五十次？</h2>
+<p>作者用来测速的周期性水盒有 9,480 个原子。把 5 Å 内的邻居都连起来，按消息发送方向计数，一共有 487,792 条边。平均每个原子在一层网络里要收 <strong>51 条消息</strong>，却只需把收到的消息汇总成一份局部环境表示。</p>
+<p>这给扩容留下了两个位置。以 MACE 为例，作者先保留原有的三阶乘积基，把消息通道从 32 个加到 256 个。这样，每个邻居都能传来更多特征，近 49 万条边上的计算和中间数据也随之增加。另一组保留 32 个通道，把原来的逐原子更新换成 TAS，再逐步增加 TAS 内部的宽度。无论周围有多少邻居，新增的整套变换在每层只对这 9,480 份汇总结果各做一次，输出再投影回原来的宽度。</p>
+<p>为什么邻居信息已经求了和，还能从中提取更复杂的几何关系？设一个通道把各邻居的方向向量加权求和。把这个和向量与自身做内积，展开后，除了每个邻居自己的项，还有不同邻居方向之间的点积，里面就含有夹角信息。<strong>先汇总、再相乘，也能让不同邻居的信息发生关联。</strong> 当然，求和时丢掉的信息无法凭空恢复，因此传来的特征本身仍要足够丰富。</p>
+<p><img src="../assets/20261225-598473f0/fig01.png" alt="原图1展示逐原子更新、四种架构的扩容曲线及跨体系测试" loading="lazy" width="1332" height="1353" /></p>
+<p><em>原图 1｜a 中所有棕色箭头汇入同一个原子，右边的三步运算才开始。b 中的绿色圆点沿着固定消息宽度的曲线移动，横向虚线表示达到灰色方块的力误差时可节省多少时间。c–e 检查大分子片段、振动频率和分子间作用能。</em></p>
+<h2 id="section-3">同一个原子上的通道，怎样根据周围环境重新组合？</h2>
+<p>图 1a 的第一步是门控张量耦合（GTC）。向量的内积只留下一个标量，张量积还可以保留有方向的组合。GTC 先把不同角动量阶的特征投影到相同宽度，再逐通道做张量积，按旋转时的变换规律分出各阶结果。由标量特征算出的门控系数决定每个通道的新结果有多少加入原表示。</p>
+<p>中间的几何自注意力（GSA）决定接下来让哪些特征一起发挥作用。想象两个向量通道，长度都不变，方向从平行变为垂直。只看各自的模长就分不出这两种环境，通道间的内积却会从两者模长的乘积变成零。GSA 在各阶内计算这样的相关性，把所有阶的结果一起交给一个共享网络，为当前原子生成各阶自己的通道混合矩阵。整个体系一起旋转时，内积不变，混合权重也不变。对向量的三个分量使用同一套通道权重，混合后的向量便会跟着体系一起转动。</p>
+<p>这一步能按环境重组已有方向，但线性组合仍受原有通道张成的空间限制。于是最后再做一次 GTC，让第一步产生的二次特征经重组后彼此相乘，得到部分四次特征。中间保留的角动量阶和通道数决定了能构造哪些组合。作者还用低秩投影减少需要计算的通道内积和混合系数，避免宽通道下完整矩阵的开销。</p>
+<p>附图 S3 专门比较了把计算量花在哪里。固定消息传递网络、训练 20 轮，在耗时相近时，单个宽度 288 的 GTC 给出的力分量平均绝对误差为 0.528 kcal mol⁻¹ Å⁻¹。换成两个宽度仅 48 的 GTC，中间插入条件向量宽度为 112 的 GSA，误差降至 0.488。两者参数量也接近，分别为 192 万和 189 万。让局部几何决定两次耦合之间如何混合通道，比单纯加宽一次耦合更有效。</p>
+<h2 id="section-4">约十倍的速度差，具体和谁比？</h2>
+<p>回到 MACE 的两条扩容路线。作者在 OMol-4M 的 400 万个结构上从头训练 10 轮，用同一批 138,101 个验证结构计算力误差。下表把附表 S3 的实测结果与附表 S8 的配置放在一起。</p>
+<table>
+<thead>
+<tr>
+<th>MACE 配置</th>
+<th style="text-align:right">力分量 MAE（meV/Å）</th>
+<th style="text-align:right">能量和力耗时（μs/原子）</th>
+<th style="text-align:right">峰值显存（GB）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原始更新，32 通道</td>
+<td style="text-align:right">58.71</td>
+<td style="text-align:right">2.844</td>
+<td style="text-align:right">4.17</td>
+</tr>
+<tr>
+<td>原始更新，256 通道</td>
+<td style="text-align:right">34.03</td>
+<td style="text-align:right">22.420</td>
+<td style="text-align:right">27.33</td>
+</tr>
+<tr>
+<td>32 通道，TAS-S</td>
+<td style="text-align:right">46.84</td>
+<td style="text-align:right">1.757</td>
+<td style="text-align:right">4.30</td>
+</tr>
+<tr>
+<td>32 通道，TAS-L</td>
+<td style="text-align:right">31.59</td>
+<td style="text-align:right">2.171</td>
+<td style="text-align:right">4.55</td>
+</tr>
+</tbody>
+</table>
+<p>从 TAS-S 到 TAS-L，力误差下降约三分之一，耗时只增加约 24%。若与加宽到 256 通道的 MACE 直接比，TAS-L 的误差还略低，速度为其 <strong>10.3 倍</strong>。图 1b 标出的 11.2 倍则来自插值，作者沿 TAS 曲线找到误差恰为 34.03 meV/Å 的位置，再比较耗时。同样匹配误差后，eSEN、ViSNet、SO3former 分别得到 2.3、5.2、10.3 倍。</p>
+<p>这些数字来自单张 H200 NVL 上的 JAX 单精度测试，邻居表已预先建好，保守力场计入了对能量求导的时间。逐边计算仍要做，逐原子更新本身也有成本，所以每个原子约有 51 个邻居并不意味着能快 51 倍。真正节省的是<strong>为了进一步降低误差而追加的逐边计算和显存</strong>。</p>
+<p><img src="../assets/20261225-598473f0/fig02.png" alt="原图2分别展示能量和力的推理成本以及最大模型的参数分配" loading="lazy" width="1332" height="502" /></p>
+<p><em>原图 2｜左图只计能量前向计算，右图计能量和力。圆环显示 SO3former-XL 有 97% 的参数位于 TAS，其中几何自注意力占总参数的 93.2%。</em></p>
+<p>图 2 进一步放开了消息宽度、层数和截断半径，比较完整模型。SO3former 在边上复用一次滤波得到的标量消息，给方向特征加权，把较重的张量积留到汇总之后。训练 80 轮后，约 5,200 万参数的 XL 模型每个结构的能量 MAE 为 1.55 kcal/mol，力分量 MAE 为 0.20 kcal mol⁻¹ Å⁻¹。后者优于从能量求导的 eSEN-sm-cons（0.26），仍高于直接预测力的 eSEN-md-d（0.16）。图中的 13.1 倍对应前一种对照，在 0.26 处插值得到。这里多项架构设置一起变化，单独判断逐原子扩容的作用应看图 1b。</p>
+<h2 id="section-5">力算得更准，势能面的曲率也更准吗？</h2>
+<p>在另一组实验中，作者保留 SO3LR 的短程排斥、长程静电和色散项，只替换神经网络部分。训练结构的原子数中位数为 18，测试用的 5,624 个溶剂化 crambin 蛋白片段则达到 274。TAS-S 在这些片段上的力分量均方根误差为 0.813，低于加宽消息的 MP-L 的 0.860 kcal mol⁻¹ Å⁻¹，水盒测速耗时仅为后者的 19%。</p>
+<p>这组训练只监督力、分子偶极矩和 Hirshfeld 体积比，因而可以用未直接拟合的两类量检验势能面。把原子从平衡位置稍稍移开，力的变化反映局部曲率，进而决定谐振频率。对 QVib 的 1,366 个构象，从 MP-L 换成 TAS-L，频率 MAE 从 13.00 降到 <strong>4.48 cm⁻¹</strong>。再把二聚体拆开，保持两个单体的几何不变，用二聚体能量减去两个单体的能量，得到相互作用能。对 QUID 的 42 个平衡复合物，MAE 从 1.40 降到 1.07 kcal/mol。两项都与训练所用的 PBE0+MBD 理论水平比较，说明受益的还有能量差和局部曲率。</p>
+<h2 id="section-6">从一盒水到膜中的水通道</h2>
+<p>要预测水通过蛋白孔道的速度，先得知道模型把液态水描述得怎样。作者改用 SPICE 的电中性子集训练，在 395 个水分子的周期盒里检验密度、氧原子间距分布和扩散。</p>
+<p><img src="../assets/20261225-598473f0/fig03.png" alt="原图3展示水的扩散、密度、氧氧径向分布及39种有机液体的性质" loading="lazy" width="1332" height="989" /></p>
+<p><em>原图 3｜b 中空心与实心点分别为有限尺寸修正前后的扩散系数。c、d 对照水的密度和局部结构，e、f 对照 39 种有机液体的密度和汽化焓。</em></p>
+<p>298.15 K 下，五个独立训练的 SO3former-S 给出的水密度均值为 1.005 g/cm³。扩散则有个容易忽略的细节。SO3former-M 给出 2.28，与实验值 2.30 几乎重合，但周期性小盒会压低扩散系数。按实验黏度做有限尺寸修正后，预测值升到 2.58，S 模型的均值则为 2.80，单位均为 10⁻⁹ m²/s。原先的吻合有一部分来自误差抵消。</p>
+<p>作者随后用短程 SO3former-S 模拟嵌在脂质双层里的水通道蛋白 AQP1。训练集中最大的结构只有 150 个原子，膜体系有 <strong>84,552 个原子</strong>。在蛋白和脂质部分原子受到位置约束的条件下，作者沿膜法向施加约 ±99.5 MPa 的压差，每个方向各模拟 5 ns。</p>
+<p><img src="../assets/20261225-598473f0/fig04.png" alt="原图4展示膜蛋白孔道里的水取向、单分子通过轨迹和单通道渗透系数" loading="lazy" width="1332" height="1504" /></p>
+<p><em>原图 4｜c 中两种力场都再现了孔道中央附近水偶极取向的反转。d 的红线跟踪一个水分子穿孔，e 统计完整穿越次数，f 用相反压差下的净通量估算单通道渗透系数。</em></p>
+<p>四个孔、两个方向累计，机器学习力场记录到 90 次完整穿越，经典力场 CHARMM36m 记录到 71 次。渗透系数要看带方向的净通量如何随压差变化。由此得到的单通道渗透系数分别为 10.6 ± 1.3 和 9.2 ± 3.9，单位为 10⁻¹⁴ cm³/s，± 后为四个孔之间的样本标准差。两者都落在跨度较大的实验估计范围内。</p>
+<p>孔道外却出现了分歧。使用 SO3former-S 时，有 7 个水分子抵达脂质双层中面，其中 3 个完全穿过双层，经典力场轨迹中没有观察到这类事件。训练构象中只有 0.61% 含磷酸基团，脂质头部的质子化乙醇胺片段一次也没出现。五个模型在这两种环境中的力预测分歧中位数约为 2.9–3.0 kcal mol⁻¹ Å⁻¹，水氧上只有 0.88。模型间的分歧不能判定哪种力场更准确，却指出了下一步最值得补算量子化学参考力的位置。逐原子扩容让大体系轨迹变得可算，而同一条轨迹里，孔内水和脂质界面水的预测仍需分别验证。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

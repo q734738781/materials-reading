@@ -1,0 +1,62 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>通用机器学习势算 Al–Ge 共晶温度只差 1 °C，为什么配比仍偏了 6.2 个百分点？ · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">同一个共晶点，温度和配比给出两种判断</a><a href="#section-3">从 23 次自由能计算画出两支液相线</a><a href="#section-4">纯 Ge 熔点的误差来自哪一步？</a><a href="#section-5">Al–Ge 共晶温度还发生了另一次抵消</a><a href="#section-6">加入少量 Si，二元共晶点沿哪条路移动？</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T7</div><h1>通用机器学习势算 Al–Ge 共晶温度只差 1 °C，为什么配比仍偏了 6.2 个百分点？</h1><div class="article-meta"><span>采样与高性能原子模拟</span><span>收录 2026-12-25</span><span>8 分钟阅读</span></div><a class="original" href="https://doi.org/10.1016/j.commatsci.2026.115348" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　Kareem Abdelmaqsoud、Karim Gadelrab，<em>Phase Diagram Construction Using Universal Machine Learning Interatomic Potentials</em>，已获 <em>Computational Materials Science</em> 接收，278（2027），115348。<a href="https://doi.org/10.1016/j.commatsci.2026.115348" target="_blank" rel="noopener noreferrer">期刊 DOI</a> · <a href="https://arxiv.org/abs/2612.38088v1" target="_blank" rel="noopener noreferrer">arXiv 预印本，2026 年 12 月 23 日</a> · <a href="https://doi.org/10.1016/j.commatsci.2026.115348">本地 PDF</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>传统上，从原子尺度构建相图需要进行大量密度泛函理论（DFT）计算，为目标材料训练专用原子间势。这一步耗时且计算量大，成为整个流程的瓶颈。通用机器学习原子间势（uMLIP）使人们能够为多种材料构建相图，无需另行获取 DFT 数据。本文通过热力学积分计算 Al–Ge 和 Al–Si 二元相图以及 Al–Ge–Si 三元共晶谷，评估了四种通用机器学习原子间势。四种势均再现了两张二元相图的整体特征。以 PBE 数据训练的势低估了 Al、Ge 和 Si 的熔点以及二元共晶温度。对模拟构型直接进行 DFT 计算表明，Ge 和 Si 的误差大部分来自 PBE 本身，势函数也贡献了较小但不可忽略的一部分。将生成训练数据所用的泛函换为 r²SCAN 后，Ge 和 Si 的误差显著减小，二元共晶温度也接近实验值，其中部分吻合来自误差抵消。此外，通用机器学习原子间势能够定性再现 Si 浓度升高对三元共晶谷的影响趋势。由于参考泛函、训练集覆盖范围和势函数拟合质量带来的误差共同作用，无法从能量和力误差等静态基准推断通用机器学习原子间势所算相图的准确性。因此，相图可为通用机器学习原子间势的开发提供一项要求严格、与工程应用密切相关的热力学基准。</p>
+<h2 id="section-2">同一个共晶点，温度和配比给出两种判断</h2>
+<p>用 Al–Ge 合金密封微机电器件，选中共晶成分有一个好处。升温到约 424 °C，两种固相就能在同一温度下全部熔化。若配比偏离共晶点，升到这个温度只能熔掉一部分，还得继续升温才能消除剩余固相。实际芯片的铝层里又常有少量 Si，连这个最低熔化温度也会跟着变。</p>
+<p>作者直接拿四个现成的机器学习势来算。其中 TensorNet‑r²SCAN 给出 <strong>425 °C</strong>，但它把共晶液中的 Ge 原子占比从实验的 <strong>28.4%</strong> 推到了 <strong>34.6%</strong>。如果按模型选配比，在真实相图上就已落到富 Ge 一侧。这两个数字出自同一对曲线的交点，为什么能一个准、一个偏？</p>
+<p><img src="../assets/20261225-85d2858d/fig02.png" alt="Al–Ge 与 Al–Si 二元相图的四种势预测及实验参照" loading="lazy" width="3000" height="1860" /></p>
+<p><em>原文图 2｜星号是两支液相线的交点，绿色倒三角为实验值。左图紫色星号几乎压在绿色水平线上，却明显偏右。右图换成 Al–Si，紫色星号向右偏得更多。</em></p>
+<h2 id="section-3">从 23 次自由能计算画出两支液相线</h2>
+<p>直接加热一块无表面的周期晶体，即使超过平衡熔点，也可能因液相尚未成核而保持晶态。作者利用这一点，单独跟踪固体和液体各自的吉布斯自由能。对纯 Ge 而言，只要找到两条自由能随温度变化的曲线在哪里相交，就能确定熔点，无须等晶体在模拟中熔化。</p>
+<p>难点是从分子动力学轨迹得到可以跨相比较的自由能。作者用 calphy 和 LAMMPS，在零压下先选一个温度，把机器学习势描述的相互作用逐步切换到自由能已知的参考体系。固体采用爱因斯坦晶体作参考，让每个原子用弹簧连在各自的晶格位置上，液体则采用已知热力学性质的 Uhlenbeck–Ford 模型。沿切换路径正反各走一遍，用两程做功估计耗散，便能从已知参考值反推出目标相的自由能。再连续缩放相互作用强度，利用势能与热能的相对大小随之改变，换算出一段温度范围内的自由能。这样每种成分只需在一个温度上确定绝对值。为排查扫描期间的相变，作者还用局域键取向判断原子是否处于类固态环境，要求扫描起点和终点的类固态原子比例在液体中低于 5%，在固体中至少为 70%。</p>
+<p>对 Al–Ge，作者利用固态互溶度小、没有中间化合物的特点，将固相近似为面心立方 Al 和金刚石结构 Ge。液相从纯 Al 到纯 Ge，每隔 5 个原子百分点取一个成分。<strong>两个纯固相加上 21 个液相成分</strong>，就给出了画图所需的离散数据。作者先从液相自由能扣除两种纯液体的加权平均及理想混合贡献，剩下的非理想混合部分用二阶 Redlich–Kister 展开，把所有温度和成分一起拟合。这样在任一温度下，都能画出连续的液相自由能曲线。</p>
+<p>固定温度，以 Ge 含量为横轴，从左端纯固态 Al 的自由能点向液相曲线作下方切线。切点给出能与固态 Al 共存的液体成分，因为此时往液体中转移少量 Al 与让它留在晶体里的自由能代价相同。从右端固态 Ge 出发也能求得一个切点。改变温度，逐次记录两个切点，就得到图 2 的两支液相线。<strong>在共晶温度下，连接两个固相点的直线恰好与液相曲线相切，切点的横坐标就是共晶液成分。</strong> 所以，曲线在某个温度下刚好相切，仍可能切在错误的成分上。</p>
+<p>这里有一项重要近似。为避免液体在模拟中结晶，作者主要在约 930–2230 °C 采样，离共晶区很远。作者假设热容恒定，用 G(T) = a + bT + cT ln T 向低温外推，T 为绝对温度。延长模拟或换随机种子时，自由能变化在 0.2 meV/原子以内。另在较低温度直接计算，外推与直接结果的差异可达数 meV/原子，文中报告在 3.5 meV/原子以内。这个量级已超过作者给出的精确相界所需的 1–2 meV/原子，因而不能把 1 °C 的吻合当作方法本身的精度。</p>
+<p><img src="../assets/20261225-85d2858d/fig01.png" alt="四千原子铝晶胞中的分子动力学吞吐量" loading="lazy" width="1366" height="973" /></p>
+<p><em>原文图 1｜以 4000 个原子的固态 Al 测速。MACE 用 64 个 CPU 核，另两种架构各用一张 H100，硬件不同。各成分可以并行，据作者估计，完成一张相图需数个节点日。</em></p>
+<h2 id="section-4">纯 Ge 熔点的误差来自哪一步？</h2>
+<p>三种用 PBE 数据训练的势分别是 MACE‑MPA‑0、NequIP‑OAM‑M 和 TensorNet‑PBE。三者算出的 Ge 熔点彼此相差不超过 37 °C，Si 不超过 40 °C，却比实验低了 296–369 °C。保持 TensorNet 架构，用同一构型池中的 r²SCAN 数据训练，Ge 和 Si 熔点分别升高 311 和 150 °C。这个对照提示参考泛函影响很大，但 r²SCAN 训练集小约 10%，两个模型也未必同样准确地学会了各自的标签。</p>
+<p>作者于是从固体和液体轨迹中抽取构型，对同一批原子坐标分别做 PBE 和 r²SCAN 单点计算。比较时看<strong>液体相对于固体的能量差</strong>，这样两相共有的能量零点偏移会抵消。把两套 DFT 互相比，可以看出换泛函带来的变化。把每个势与自己的训练泛函比，就能看出势在这些热构型上偏了多少。</p>
+<table>
+<thead>
+<tr>
+<th>液固能量差的变化或偏差幅度（meV/原子）</th>
+<th style="text-align:right">Al</th>
+<th style="text-align:right">Ge</th>
+<th style="text-align:right">Si</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一批构型从 PBE 换到 r²SCAN</td>
+<td style="text-align:right">26</td>
+<td style="text-align:right">134</td>
+<td style="text-align:right">116</td>
+</tr>
+<tr>
+<td>三种 PBE 势相对 PBE 的最大偏差</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">28</td>
+<td style="text-align:right">39</td>
+</tr>
+</tbody>
+</table>
+<p>对这三种势，换泛函的影响明显大于模型偏离 PBE 的幅度。只用 0 K 弛豫数据训练的 MACE 在这项比较中最接近 PBE。训练集中包含高温构型的 NequIP 并未因此占优。至于 TensorNet‑r²SCAN，它把 Ge、Si 液体相对于固体的能量分别压低了 60 和 120 meV/原子，其中 Si 的拟合偏差已经与换泛函的影响相当。</p>
+<p>单点能差还不能直接换算成熔点。作者在模型熔点附近从每相另取 20 帧，用 DFT 与势函数之间的能量差分别修正固液两相的自由能，计入电子熵，再估计修正后的交点。结合文献中的 PBE 熔点，作者估计 PBE 本身会把 Ge、Si 熔点低估约 240–255 °C，三个势又在此基础上拉低约 40–130 °C。</p>
+<p>换成 r²SCAN，Ge 出现了相反方向的两项误差。按自由能微扰估算，r²SCAN 给出的 Ge 熔点约为 1084 °C，比实验高约 146 °C。TensorNet 又过度稳定了液体，使熔点下移约 150 °C。最后与实验相差不到 5 °C，恰恰掩盖了模型对参考泛函的偏离。</p>
+<h2 id="section-5">Al–Ge 共晶温度还发生了另一次抵消</h2>
+<p><img src="../assets/20261225-85d2858d/fig03.png" alt="共晶温度与共晶液成分预测误差的并列比较" loading="lazy" width="3000" height="1560" /></p>
+<p><em>原文图 3｜左图是计算温度减实验温度，右图是 Ge 或 Si 摩尔分数的同一差值。紫色柱在左图最接近零，在右图 Al–Si 一组却最高。</em></p>
+<p>两个实验共晶液中 Al 都占七成以上。看图 2 左侧，从纯 Al 熔点出发，加入 Ge 或 Si 越多，富 Al 支的液相线就降得越低。起点受 Al 熔点控制，下降幅度又受液体混合自由能和交点成分影响。三个 PBE 势把 Al 熔点低估了 46–102 °C，两个体系的共晶温度也都偏低，误差达 105–156 °C。</p>
+<p>TensorNet‑r²SCAN 则把纯 Al 熔点算高了 <strong>72 °C</strong>。沿着这条起点偏高的曲线向右走，模型预测的共晶液含 Ge 过多，使 Al–Ge 的共晶温度又多降了 <strong>71 °C</strong>。按作者的分解，两项相加只剩 <strong>+1 °C</strong>。在 Al–Si 中，同样的起点偏差遇到 <strong>92 °C</strong> 的额外下降，净偏差变成 <strong>−20 °C</strong>。此时模型给出的 Si 原子占比约为 22.9%，实验仅有 12.2%。</p>
+<p>这与纯 Ge 熔点的抵消发生在不同环节。纯 Ge 比较的是泛函相对实验的误差和势相对泛函的误差。共晶点比较的是纯 Al 起点和沿液相线下降的幅度。四种势都把共晶液的 Ge 或 Si 含量算高了，而端元固溶度和液体低温外推又是四组计算共有的近似，现有对照尚未单独确定每项近似对成分偏差的贡献。</p>
+<h2 id="section-6">加入少量 Si，二元共晶点沿哪条路移动？</h2>
+<p>Ge 和 Si 可以在同一种金刚石晶格上连续互溶。定压下，液体、纯 Al 和 (Ge,Si) 固溶体三相共存时，三元体系还剩一个自由度。改变固溶体中的 Si 比例，平衡温度和液体成分可以一起变化，二元图上的共晶点由此延伸成一条共晶谷。</p>
+<p>作者沿用三个二元边界的液体自由能，再算 14 个三元液体成分，拟合只有三种元素同时存在时才起作用的混合项。固相则在五个 Si 含量下各建三个准随机结构，用不同的 Ge、Si 占位来近似无序固溶体。随后逐步改变固相中的 Si 含量，要求液体中的 Al 化学势等于纯固态 Al 的每原子自由能，Ge 和 Si 的化学势各自在液体和固溶体中相等。逐点求出的温度和液体成分就描出了共晶谷，计算中没有用三元实验数据调参。</p>
+<p><img src="../assets/20261225-85d2858d/fig04.png" alt="固定合金中 Si 含量后观察共晶谷的三个截面" loading="lazy" width="3600" height="1980" /></p>
+<p><em>原文图 4｜从左到右，合金中的 Si 依次占 0、5、10 at%。横轴是 Ge 与 Si 的总原子分数，星号向左上方移动，意味着共晶温度升高、共晶液更富 Al。</em></p>
+<p>Si 优先进入金刚石结构的固溶体，提高了该固相的熔化温度。四种势都算对了共晶谷上升的方向，也都预测共晶液会更富 Al。可一旦问每增加一点 Si 需要升温多少，分歧又出现了。</p>
+<p><img src="../assets/20261225-85d2858d/fig05.png" alt="共晶谷温度和熔体铝含量随硅含量的变化及实验值" loading="lazy" width="3000" height="1680" /></p>
+<p><em>原文图 5｜绿色为 Song 和 Hellawell 的实验数据。左图紫线在不含 Si 时几乎与实验重合，随后逐渐分开。右图中各模型预测的共晶液 Al 含量均偏低。</em></p>
+<p>在实验最初的 0–2.6 at% Si 区间，Si 每增加一个原子百分点，共晶谷温度实测上升 15.1 °C。沿连续计算的共晶谷取同一区间，TensorNet‑r²SCAN 只给出 7.2 °C，NequIP 则给出 32.3 °C。<strong>在二元起点只差 1 °C 的模型，加入少量 Si 后预测的升温幅度还不到实测的一半。</strong> 用它判断含 Si 的铝层会提高共晶键合所需温度有依据，若要据此确定配比和温度窗口，最值得补验的是共晶液成分和低 Si 区间的升温斜率。单看二元共晶温度，这两项偏差都会被漏掉。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>

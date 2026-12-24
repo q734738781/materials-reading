@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用原子势自身的导数训练 Hessian 预测器，加快过渡态搜索和蛋白质优化 · AI for Materials 文献精读</title><meta name="description" content="AI for Materials、原子模拟与科研智能体的中文文献解读"><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.svg" type="image/svg+xml"></head><body><header><a class="brand" href="../index.html"><span class="mark">M</span><span>AI for Materials<small>文献精读 / RESEARCH NOTES</small></span></a><a class="header-link" href="../index.html#library">浏览文献 <span>↗</span></a></header><main class="article-layout"><aside><a href="../index.html#library">← 返回文献库</a><nav aria-label="文章目录"><a href="#section-1">原始摘要完整中文翻译</a><a href="#section-2">从反应物出发，怎样找到该沿哪个方向爬坡</a><a href="#section-3">自己教自己，为什么还能比原势更接近 DFT</a><a href="#section-4">一次算得快，大分子还得装得下</a><a href="#section-5">要加快反应发现，还得让路径验证跟上</a><a href="#section-6">同一个近似矩阵，可以帮忙找极小点，也可能凭空多出虚频</a></nav></aside><article><div class="eyebrow">RESEARCH NOTE / T6</div><h1>用原子势自身的导数训练 Hessian 预测器，加快过渡态搜索和蛋白质优化</h1><div class="article-meta"><span>机器学习势训练与泛化</span><span>收录 2026-12-25</span><span>9 分钟阅读</span></div><a class="original" href="https://arxiv.org/abs/2612.36853v1" target="_blank" rel="noopener noreferrer">论文原文 ↗</a><div class="prose"><p><strong>原文</strong>　Andreas Burger、Nikolaj Rønne、Luca Thiede、Austin H. Cheng、Abdulrahman Aldossary、Nandita Vijaykumar、Varinia Bernales、Arghya Bhowmik、Tejs Vegge、Alán Aspuru-Guzik，<em>Scaling Hessian Interatomic Potentials via Self-Distillation</em>，arXiv 预印本，2026 年 12 月 22 日。<a href="https://arxiv.org/abs/2612.36853v1" target="_blank" rel="noopener noreferrer">论文主页</a> · <a href="https://arxiv.org/abs/2612.36853v1">本地 PDF</a> · <a href="https://github.com/BurgerAndreas/hip-uma" target="_blank" rel="noopener noreferrer">HIP-UMA</a> · <a href="https://github.com/BurgerAndreas/hip-orb" target="_blank" rel="noopener noreferrer">HIP-Orb</a> · <a href="https://github.com/BurgerAndreas/HIPO" target="_blank" rel="noopener noreferrer">HIPO 求解器</a></p>
+<h2 id="section-1">原始摘要完整中文翻译</h2>
+<p>分子 Hessian 矩阵是能量的二阶导数，对几何优化、振动光谱、自由能计算和过渡态搜索至关重要。然而，目前尚无方法能兼顾精度、速度和广泛的化学适用范围。半经验方法速度快，但精度不足。对基础原子势模型进行自动微分可以达到密度泛函理论（DFT）水平的精度，但随着体系增大，计算成本迅速攀升。已有的 Hessian 原子间势（HIP）速度很快，但由于大规模生成 DFT Hessian 的代价过高，其适用范围局限于小型中性有机分子。我们发现，仅用能量和力训练的原子势所给出的 Hessian 就已经比半经验方法和低成本 DFT 方法更准确，因此现有原子势可以同时提供特征表示和训练标签。</p>
+<p>我们提出 HIP-UMA 和 HIP-Orb，在冻结的 UMA 和 OrbMol 主干网络上接入等变的 Hessian 预测头，保持原有能量和力不变。为覆盖广泛的化学体系，我们用自动微分生成的 1,100 万个 Hessian 进行预训练。再用几千个 DFT Hessian 微调，误差可以进一步降至自动微分的误差以下。所得 HIP 模型在 350 个原子的体系上比自动微分快 1,000 倍以上，单张 GPU 可以处理超过 10 万个原子的体系，将反应发现耗时从数小时缩短到数分钟，并能在对力求导会耗尽显存的体系上进行蛋白质二阶弛豫和简正模式分析。我们公开了全部权重、数据集和代码。</p>
+<h2 id="section-2">从反应物出发，怎样找到该沿哪个方向爬坡</h2>
+<p>只给一个反应物，不告诉程序产物，怎样找到可能发生的反应？作者先优化反应物，再尝试把氢原子朝另一个原子挪动、拉长一根键，或沿容易变形的方向扰动结构。每个分子生成六个搜索起点。接下来有个困难，若每一步都顺着力走，很容易回到出发时的能量极小点。要找到一阶鞍点，程序得沿一个方向爬坡，同时沿其余方向下坡。</p>
+<p>Hessian 能帮忙挑出这个方向。把原子 j 沿三个坐标轴各挪动一点，观察原子 i 受到的力在三个方向上怎样变化。取这些变化率的负值，就得到 Hessian 里的一个 3×3 原子对矩阵块。把所有块拼起来，便可求出哪些集体运动最容易发生。到达一阶鞍点时，应当恰好有一个方向的曲率为负，沿它向两侧下坡有机会分别走到反应物和产物。</p>
+<p>对一个含 350 个原子的分子，力有 1,050 个分量。逐个分量反向求导，算一次完整 Hessian 就要反向传播 1,050 次。并行求导可以少等一会儿，却要同时保留多组中间结果，很快会用完显存。作者提出把这个代价集中花在制作训练数据上，<strong>先让原子势给出自己逐项求导的答案，再训练一个小网络，从它已有的原子环境特征直接读出所有需要的矩阵块。</strong></p>
+<p><img src="../assets/20261225-bea036fd/fig01.png" alt="冻结原子势，利用自动微分标签训练两类 Hessian 预测头" loading="lazy" width="1446" height="624" /></p>
+<p><em>原文图 1｜a 中橙色虚线只在训练时使用。实际计算沿实线走，原模型照常给出能量和力，新增分支一次前向计算给出 Hessian。b、c 展示两种分支怎样组装矩阵。</em></p>
+<h2 id="section-3">自己教自己，为什么还能比原势更接近 DFT</h2>
+<p>先要确认原势值得学。作者在 895 个筛选后的非平衡结构上，用 ωB97M-D4/def2-TZVPD 的解析 Hessian 作参考。去除整体平移和转动、按原子质量加权后，UMA 和 OrbMol 自动微分所得矩阵的相对误差中位数分别为 0.43% 和 0.52%，同一测试中 r²SCAN-3c 为 1.5%，GFN2-xTB 为 10%。这两套原子势在训练时只见过能量和力，已经能提供质量相当好的曲率标签。</p>
+<p>于是作者从 OMol25 取出同一批结构，让 UMA 和 OrbMol 各自生成一套标签，每套 1,080 万个用于训练、20 万个用于验证。两个模型各自学习复现自己的导数，这就是自蒸馏。原先依靠 DFT 批量制备标签时，公开大数据集 HORM 只包含氢、碳、氮、氧。现在训练和验证数据合计覆盖 83 种元素，包含带电分子、开壳层自由基和金属配合物。</p>
+<p><img src="../assets/20261225-bea036fd/fig02.png" alt="自动微分数据与 OMol25 和 HORM 的分子大小、电荷、自旋、元素分布" loading="lazy" width="1446" height="381" /></p>
+<p><em>原文图 2｜绿色区域是自动微分标注的结构。看 b、c，原先 HORM 的虚线集中在中性单重态，新数据的净电荷从 −10 到 +10，自旋多重度最高为 11。</em></p>
+<p>训练这个分支时，有两处设计尤其重要。第一，分子转动后，原子间的力响应方向也得跟着转。HIP-UMA 把球谐特征组合为 3×3 矩阵，HIP-Orb 直接在笛卡尔坐标中处理向量和矩阵，并单独算出核排斥、阻尼库仑作用和电荷极化的贡献。第二，伸缩共价键产生的力变化很大，许多原子一起轻轻扭动产生的变化却很小。若把所有矩阵元素的误差直接平方相加，模型会优先学好硬键。HIP-Orb 还让一组原子同时做剪切、呼吸等运动，检查预测矩阵乘上这组位移并取负号后，能否给出正确的力响应。附录表 6 显示，在同样训练 2.5 万步时，改用包含集体运动的组合损失后，最低模式方向与 DFT 的余弦绝对值中位数从 0.450 升至 0.968。</p>
+<p><strong>超过原势的精度来自第二轮外部监督。</strong> 作者拿 3,451 个独立结构的解析 DFT Hessian 微调新增分支，同时穿插原来的自动微分样本。以 895 个测试结构为例，按每个结构先算振动空间内特征值的平均绝对误差，再对结构取中位数，结果如下。</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th style="text-align:right">原势自动微分</th>
+<th style="text-align:right">只做自蒸馏</th>
+<th style="text-align:right">再用 DFT 微调</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UMA</td>
+<td style="text-align:right">0.037</td>
+<td style="text-align:right">0.036</td>
+<td style="text-align:right">0.017</td>
+</tr>
+<tr>
+<td>OrbMol</td>
+<td style="text-align:right">0.040</td>
+<td style="text-align:right">0.040</td>
+<td style="text-align:right">0.015</td>
+</tr>
+</tbody>
+</table>
+<p>单位为 eV/(Å²·amu)，数据来自原文表 1。单靠自蒸馏，特征值精度基本持平。微调后，HIP-Orb 的频率平均绝对误差中位数也从原势的 5.5 降到 2.4 cm⁻¹。不过，这些结构没有重新优化，频率反映的是局部曲率。若要求负特征值个数与 DFT 完全相同，微调后的 UMA、Orb 也只有 46.7%、56.9% 的结构能做到。接下来要看它们在真正的鞍点附近表现如何。</p>
+<h2 id="section-4">一次算得快，大分子还得装得下</h2>
+<p><img src="../assets/20261225-bea036fd/fig03.png" alt="Hessian 的相对误差、吞吐量与显存占用" loading="lazy" width="1446" height="474" /></p>
+<p><em>原文图 3｜a 比较相对矩阵误差。b、c 对比 UMA 的不同实现，橙色曲线是自动微分，浅蓝和深蓝分别代表分块计算所有原子对和只算 20 Å 以内的原子对。</em></p>
+<p>在单张 H100 上，350 原子时，HIP-UMA 和 HIP-Orb 计算一次 Hessian 分别比各自的串行自动微分快约 4,900 和 1,200 倍。这组数字包含混合精度和专门优化的 GPU 算子。以 HIP-UMA 为例，单个结构用 FP32 需 57 毫秒，混合精度只需 14 毫秒。</p>
+<p>即使免去反复求导，把 20 万个原子的全部矩阵块存下来仍要约 1.44 TB（FP32）。作者先在 2,000 个结构上做了个试验，把原势 Hessian 中相距超过一定距离的非对角块清零，观察哪些模式会变。截到 8 Å 已会影响最低模式，放宽到 20 Å 时，UMA 最低模式与原结果几乎完全重合。于是 HIP-UMA 只输出 20 Å 内的块，再分批处理邻居。在 200,662 个原子的人 26S 蛋白酶体上，单卡用 24 GiB 显存、23 秒算完稀疏 Hessian。</p>
+<p><img src="../assets/20261225-bea036fd/fig04.png" alt="不同尺寸下的特征值和沿选定方向的曲率误差" loading="lazy" width="1446" height="447" /></p>
+<p><em>原文图 4｜a 有完整解析 DFT 矩阵可比。b 以 DFT 力的有限差分检查选定方向。c 在蛋白质上改用原势的力响应作参考，竖虚线标出训练结构的大小上限。</em></p>
+<p>这里的规模和精度有不同的证据。对 154 至 675 个原子的团簇，作者还能让 DFT 沿指定方向计算力的变化。到了最大 14,724 个原子的蛋白质，作者检查的是轻微集体形变时，预测的力响应与原势相差多少，典型误差为几个百分点。20 万原子一例验证了能在单卡上完成计算，完整矩阵的 DFT 精度仍无从检验。</p>
+<h2 id="section-5">要加快反应发现，还得让路径验证跟上</h2>
+<p>下面的应用默认用经过 DFT 微调的预测头。把它接入现有过渡态程序 Sella 后，寻找鞍点的耗时明显缩短。可一条反应还要经过两道检查。先数负曲率方向，再沿虚频方向向两侧追踪内禀反应坐标（IRC），确认连接了哪些结构。单换 Hessian 后，这些工作仍要串行做。附录表 13 的 20 分子试验中，找鞍点每分子用 28 秒，双向 IRC 和端点优化反而要 78 秒。</p>
+<p>作者于是把反应物优化、鞍点搜索、路径追踪和端点验证都改成 GPU 批处理。每当一条轨迹结束，就让下一个起点补进来。有些鞍点的虚频几乎只对应扭转，沿这个方向走，键长和近邻距离都很少改变。作者提前筛掉这类候选，在 600 分子的 UMA 搜索中，513 个去重候选有 193 个因此省去了 IRC。</p>
+<p><img src="../assets/20261225-bea036fd/fig05.png" alt="反应搜索效率、DFT 虚频抽检和两项蛋白质计算" loading="lazy" width="1446" height="375" /></p>
+<p><em>原文图 5｜a 越靠左，单个分子耗时越短，越靠上，找到的反应越多。b 的空心菱形是 DFT 检出多个负曲率方向的三个候选。c、d 分别看蛋白质能量下降和低频模式残差收敛。</em></p>
+<p>在同一张 H100 上，给同一批 30 个分子相同的搜索起点，<strong>串行 Sella 每分子耗时 220.32 秒，整套批处理 HIP-UMA 用 3.62 秒，双向 IRC 验证并去重后得到的反应从 9 条增至 16 条</strong>。即便同时运行六个 Sella 进程，批处理方案仍快约 20 倍。新增反应与路径验证有关，原程序在断键时可能遇到内坐标异常，改用笛卡尔坐标并预筛扭转后，送去追踪的路径中双向都收敛的比例从 41/97 提高到 21/22。两组送检数也不同，这个比例同时反映筛选和求解的效果。</p>
+<p>扩大到 600 个闭壳层、单组分有机及主族分子，Sella、批处理 HIP-UMA 和批处理 HIP-Orb 分别找到 156、247 和 626 条去重反应。这里的验证以模型势上的路径为准。作者从 HIP-UMA 结果抽取 100 个鞍点，在原坐标上用 ωB97M-D4/def2-TZVP 重算 Hessian，其中 97 个恰有一个负曲率方向。这个抽检支持局部曲率判断，尚未在 DFT 势能面上重新优化并追踪整条反应路径。</p>
+<h2 id="section-6">同一个近似矩阵，可以帮忙找极小点，也可能凭空多出虚频</h2>
+<p>以 7,516 个原子的蛋白质 1TIM 双链为例，作者始终用 UMA 计算能量和力，定期用 HIP 判断哪些方向能大步移动、哪些方向需要小步调整。与 ASE 的 L-BFGS 相比，优化至收敛的能量和力调用次数从 1,518 次降到 519 次，耗时从 2,316 秒降到 965 秒，末态在同一势上低了 6.12 eV。六个完成收敛比较的蛋白质中，五个找到了更低的极小点。</p>
+<p>可若直接拿 HIP 的矩阵算振动，问题就出现了。新增分支独立预测 Hessian，所得矩阵未必恰好等于原势给出的力对坐标的负导数。接近零的曲率稍有偏差就会变号。在 438 个原子的 1AMC 上，原势自动微分没有虚频，直接对角化 HIP 却给出 8 个虚频。</p>
+<p>作者让 HIP 先估计应当朝哪些方向修正振动模式，再沿这些方向对原势的力做中心差分，求出实际响应。Davidson 迭代不断用响应偏差修正模式，直到满足原势的振动方程。这就是用 HIP 做预条件。1AMC 最低十个模式的频率平均绝对误差从 23.2 降到 <strong>0.002 cm⁻¹</strong>，用时 33 秒，完整自动微分需 148 秒。对完整自动微分已经超显存的 1TIM，沿 247 个方向计算响应就收敛了最低八个模式。</p>
+<p>这两项蛋白质计算说明，快速预测的曲率最有用的地方，是让求解器用更少的力计算找到目标。若判断取决于一个微小的负特征值，仍值得沿相应方向回到原势复核。</p>
+</div></article></main><script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script><footer><span>AI for Materials 文献精读</span><span>材料 · 模拟 · 智能体</span></footer></body></html>
